@@ -9,7 +9,7 @@ plugins {
 
 android {
     namespace = "com.pracely.courier"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

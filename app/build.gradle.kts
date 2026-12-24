@@ -25,7 +25,7 @@ fun signingValue(propertyKey: String, envKey: String): String? =
 
 android {
     namespace = "com.pracely.android"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.pracely.android"
