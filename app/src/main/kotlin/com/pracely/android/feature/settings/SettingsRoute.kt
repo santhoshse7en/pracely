@@ -739,7 +739,7 @@ private fun PrivacyPromiseCard(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = "Everything stays on this device.",
+                    text = "Your delivery history stays on this device.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

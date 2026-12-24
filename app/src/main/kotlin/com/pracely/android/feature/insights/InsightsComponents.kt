@@ -61,7 +61,7 @@ import kotlinx.coroutines.delay
 fun InsightsHeader() {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "Calculated locally.\nNothing leaves your phone.",
+            text = "Calculated locally.\nYour insights stay on your phone.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -627,7 +627,7 @@ fun InsightsEmptyState() {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Track a few packages to unlock delivery trends.\n\nEverything stays on your device.",
+            text = "Track a few packages to unlock delivery trends.\n\nYour insights stay on your phone.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

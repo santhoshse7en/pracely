@@ -5,7 +5,7 @@
 Contracts for every MVP user-facing feature.  
 Aligned with `PRODUCT.md`, `STATUS_SYSTEM.md`, `PRIVACY.md`, `DATA_MODEL.md`.
 
-**Implementation status:** `1.0.4` — see status column per feature below.  
+**Implementation status:** `1.0.6` — see status column per feature below.  
 **Analytics note:** MVP ships **no third-party analytics SDK**. Events below are a **privacy-preserving taxonomy** for optional future first-party/local diagnostics—record enums only, never tracking numbers.
 
 ### Shipped beyond original MVP scope
@@ -461,5 +461,5 @@ Widgets, labels, import, SMS, AI, accounts, in-app maps, analytics SDK, scanner,
 
 | Field | Value |
 |-------|--------|
-| **Status** | Contract + implementation tracker (`1.0.4`) |
+| **Status** | Contract + implementation tracker (`1.0.6`) |
 | **Related** | `PRODUCT.md`, `ROADMAP.md`, `STATUS_SYSTEM.md`, `PRIVACY.md` |

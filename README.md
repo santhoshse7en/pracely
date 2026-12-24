@@ -11,7 +11,7 @@ Local-first · India-first · Android-first · Lightweight
 Read **[`POSITIONING.md`](./POSITIONING.md)** and **[`VISION.md`](./VISION.md)** first.
 ## Status
 
-**Version:** `1.0.4` — Play launch candidate. Core app is shipped; finish deploy + signing + device QA using [`docs/play/LAUNCH_CHECKLIST.md`](./docs/play/LAUNCH_CHECKLIST.md).
+**Version:** `1.0.6` — Play launch candidate. Core app is shipped; finish deploy + signing + device QA using [`docs/play/LAUNCH_CHECKLIST.md`](./docs/play/LAUNCH_CHECKLIST.md).
 
 **Thirteen couriers registered.** Nine track in-app directly; DTDC tracks in-app via the thin proxy once deployed; Trackon, India Post & ST Courier remain website deep-link until their DIRECT/proxy paths ship.
 

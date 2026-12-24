@@ -4,7 +4,7 @@
 
 **Build the trust standard for delivery tracking in India—phase by phase.**
 
-**Current build:** `1.0.4` — Play launch pack ready; finish privacy deploy, signed AAB, and device QA.  
+**Current build:** `1.0.6` — Play launch pack ready; finish privacy deploy, signed AAB, and device QA.  
 See `README.md` for the full capability inventory.
 
 Post–architecture review. Quality and privacy beat feature count. Relative sequencing until a launch calendar is set.
@@ -283,5 +283,5 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 | Field | Value |
 |-------|--------|
 | **Product** | Pracely |
-| **Status** | `1.0.4` — Play launch pack ready; deploy privacy URL + signed AAB + device QA |
+| **Status** | `1.0.6` — Play launch pack ready; deploy privacy URL + signed AAB + device QA |
 | **Related** | `ARCHITECTURE_REVIEW.md`, `PRODUCT.md`, `ARCHITECTURE.md`, `PRIVACY.md`, `DESIGN_SYSTEM.md`, `README.md`, `docs/play/` |

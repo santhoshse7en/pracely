@@ -105,7 +105,8 @@ androidx-camera-view = { group = "androidx.camera", name = "camera-view", versio
 
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
-maplibre-android = { group = "org.maplibre.gl", name = "android-sdk", version.ref = "maplibre" }
+# OpenGL edition: the default android-sdk needs Vulkan, which drops thousands of older devices on Play.
+maplibre-android = { group = "org.maplibre.gl", name = "android-sdk-opengl", version.ref = "maplibre" }
 androidx-benchmark-macro = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
 androidx-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
 

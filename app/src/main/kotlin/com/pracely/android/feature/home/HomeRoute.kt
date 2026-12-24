@@ -1787,7 +1787,7 @@ private fun HomePrivacySheet(onDismiss: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Your deliveries never leave your phone.",
+                text = "Your delivery history stays on your phone.",
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
