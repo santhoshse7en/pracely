@@ -1,173 +1,154 @@
-# README.md
+<p align="center">
+  <img src="docs/play/store/feature_graphic.png" alt="Pracely: every delivery in one place. Private package tracking for India." width="100%">
+</p>
 
-# Pracely
+<h1 align="center">Pracely</h1>
 
-**A local-first delivery tracker for India.**
+<p align="center">
+  <strong>A local-first delivery tracker for India.</strong><br>
+  Your delivery history stays on your phone. Not in our database.
+</p>
 
-Your delivery history stays on your phone. Not in our database.
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.pracely.android"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Google_Play-Download-0F766E?logo=googleplay&logoColor=white"></a>
+  <img alt="Version 1.0.6" src="https://img.shields.io/badge/version-1.0.6-1E3A8A">
+  <img alt="Android 8.0 and later" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
+  <img alt="Kotlin 2.3" src="https://img.shields.io/badge/Kotlin-2.3-7F52FF?logo=kotlin&logoColor=white">
+</p>
 
-Local-first · India-first · Android-first · Lightweight
-
-Read **[`POSITIONING.md`](./POSITIONING.md)** and **[`VISION.md`](./VISION.md)** first.
-## Status
-
-**Version:** `1.0.6` — Play launch candidate. Core app is shipped; finish deploy + signing + device QA using [`docs/play/LAUNCH_CHECKLIST.md`](./docs/play/LAUNCH_CHECKLIST.md).
-
-**Thirteen couriers registered.** Nine track in-app directly; DTDC tracks in-app via the thin proxy once deployed; Trackon, India Post & ST Courier remain website deep-link until their DIRECT/proxy paths ship.
-
-| Courier | Detection | In-app tracking | Notes |
-|---------|-----------|-----------------|-------|
-| Delhivery | ✅ | ✅ Direct (public web API) | Reference implementation |
-| Ekart | ✅ | ✅ Direct (session-bootstrapped public API) | CSRF token fetched from track page, no secrets |
-| Blue Dart | ✅ | ✅ Direct (public result page) | Server-rendered `trackdartresultthirdparty` page, parsed on-device — no key |
-| Xpressbees | ✅ | ✅ Direct (public track API + on-device ALTCHA PoW) | Same challenge the website widget solves; no secrets |
-| Shadowfax | ✅ | ✅ Direct (public track API + cookie bootstrap) | `sfxTrackStaticToken` from tracker SPA; no merchant secrets |
-| Valmo | ✅ | ✅ Direct (public track BFF) | `GET /api/valmo-web/track-order` — same surface as valmo.in/track |
-| Gati | ✅ | ✅ Direct (public mobile JSON) | `POST …/GatijsonDktTrack3.jsp` — no secrets |
-| Allcargo | ✅ | ✅ Direct (same JSON as Gati) | Post-merger Express brand; shared `GatijsonDktTrack3` surface |
-| Shree Maruti | ✅ | ✅ Direct (public track API) | SMILe `GET …/tracking/v2/{AWB}` — same as tracking.shreemaruti.com |
-| ST Courier | ✅ | 🔗 Website deep link | Cookie HTML form only; DIRECT mapper next — see `courier/.../stcourier/README.md` |
-| Trackon | ✅ | 🔗 Website deep link | CSRF HTML form only; DIRECT mapper next — see `courier/.../trackon/README.md` |
-| DTDC | ✅ | ✅ Private relay (merchant API) | `PROXY_REQUIRED` — see [`proxy/README.md`](./proxy/README.md); website fallback if proxy unset |
-| India Post | ✅ | 🔗 Website deep link | Track & Trace is CAPTCHA-gated; CEPT API is contractual → `PROXY_REQUIRED` |
-
-`PROXY_REQUIRED` couriers never ship merchant secrets in the APK (`PRIVACY.md`). Set `pracely.proxy.baseUrl` in `local.properties` after deploying the Worker.
-
-Contracts remain authoritative. Additional couriers should mostly be new provider + status mapper + fixtures.
-
-Read **[`VISION.md`](./VISION.md)** first.
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.pracely.android">Google Play</a> ·
+  <a href="https://santhoshse7en.github.io/pracely-pages/">Website</a> ·
+  <a href="https://santhoshse7en.github.io/pracely-pages/privacy/">Privacy policy</a> ·
+  <a href="ROADMAP.md">Roadmap</a>
+</p>
 
 ---
 
-## Current capabilities (app today)
+Shop online in India and your packages end up spread across half a dozen courier websites. Pracely puts them in one Android app: paste a tracking number, and follow the package to your door. No account, no ads, no analytics.
 
-### Screens & flows
+It is designed, built and maintained by one independent developer, with AI coding tools doing a lot of the typing. [More on that below](#how-its-built).
 
-| Area | Status |
-|------|--------|
-| **Home** | Paging list; Active / Completed / Favorites / **Archived** filters; shopping-category chips; full-screen search; weather-style delivery summary; swipe actions (archive, delete with undo, mark delivered, share, favorite); pull-to-refresh |
-| **Shipment detail** | Hero + package intelligence; timeline with human scan copy; **journey replay** + **in-app facility map** (MapLibre); rename, archive, delete, copy/share; per-shipment notifications; AWB successor handoff |
-| **Add shipment** | Universal paste (SMS / URL / AWB); Share target prefill; clipboard chip on Add focus; auto-detect courier; merchant + order preview; duplicate detection |
-| **Delivery Insights** | On-device stats: active/delivered/archived, typical delivery time, your couriers, journey route preview; richer dashboard unlocks after 5 delivered packages |
-| **Settings** | Privacy hero, notification + lock-screen redaction, light/dark/system theme, Material You toggle, refresh frequency, auto-delete, **JSON export + import**, delete-all, About link |
-| **About** | Story, privacy demo, shipped/coming roadmap, contact |
+<p align="center">
+  <img src="docs/play/store/01_home.png" alt="Home screen listing active deliveries" width="24%">
+  <img src="docs/play/store/02_detail.png" alt="Shipment detail screen" width="24%">
+  <img src="docs/play/store/03_timeline.png" alt="Tracking timeline" width="24%">
+  <img src="docs/play/store/05_insights.png" alt="Delivery insights screen" width="24%">
+</p>
 
-### Smart shipment detection (on-device)
+## Features
 
-- `ShipmentExtractor` — share or paste a delivery message, URL, or AWB → merchant, order ID, courier, tracking number
-- **No SMS permission** — inbox is never scanned; only text you explicitly paste or share
-- `MerchantCatalog` — ~53 Indian merchants across 10 shopping categories
-- Merchant-first Home cards, category chips, multi-field search
-- `PackageIntelligence` — smart titles (shoes, laptop, phone, card, Amazon, Apple, govt docs, etc.)
+- **Paste or share to track.** Drop in a tracking number, a link or a whole delivery message. Pracely finds the courier, merchant and order ID on the device.
+- **A timeline you can read.** Raw courier scans become plain language, with a journey replay and a map of the facilities your package passed through.
+- **Quiet notifications.** Updates when a delivery moves, with details hidden on the lock screen by default.
+- **Easy to organise.** Active, completed, favourite and archived views, search, and swipe actions.
+- **On-device insights.** Typical delivery time and the couriers you use most.
+- **Your data, portable.** Export and import as JSON, or delete everything from Settings.
 
-### Privacy & data
+## Privacy by architecture
 
-- Room SSOT; no account; no analytics/ads SDK
-- Clipboard suggest **only on Add screen** (not background)
-- Shared/pasted text processed in-memory; only confirmed fields saved
-- Lock-screen notification redaction (default redact)
-- Cloud backup + D2D transfer exclude shipment DB
+| | |
+|---|---|
+| **Stored on your phone** | Your full delivery history, in a local database excluded from cloud backup |
+| **Sent to fetch an update** | The tracking number, to the courier |
+| **Sent when you open the map** | Map tile requests, to OpenFreeMap |
+| **Never requested** | SMS, contacts, location or camera permission |
 
-### Not yet shipped
+The full contract is in [`PRIVACY.md`](PRIVACY.md).
 
-- Home screen widget (Glance)
-- Barcode scanner (`CAMERA` not in manifest)
-- Encrypted backup (JSON export and import are plain text)
-- Dedicated Privacy Center screen (distributed across Settings + About)
-- DTDC / India Post / Trackon in-app refresh (proxy or HTML mapper)
-- DHL, Ecom Express, FedEx providers
+## Supported couriers
 
----
+Pracely recognises 13 couriers and tracks 9 of them inside the app.
 
-## Document Index
+| Support | Couriers |
+|---|---|
+| **Tracks in the app** | Delhivery, Ekart, Blue Dart, Xpressbees, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti |
+| **Opens the courier's website** | DTDC, India Post, Trackon, ST Courier |
 
-### North Star & Product
+DTDC can also track in the app through the optional [proxy](proxy/README.md), which keeps merchant credentials on the server and out of the APK.
 
-| Doc | Purpose |
-|-----|---------|
-| [`VISION.md`](./VISION.md) | Permanent North Star for humans & AI agents |
-| [`POSITIONING.md`](./POSITIONING.md) | Category lock: local-first delivery tracker for India |
-| [`PRODUCT_PRINCIPLES.md`](./PRODUCT_PRINCIPLES.md) | v1 immutable: reliability > coverage · native · explainable |
-| [`EXECUTION.md`](./EXECUTION.md) | Next 90 days: trust filter · first milestone · evidence after launch |
-| [`ORDER_INBOX.md`](./ORDER_INBOX.md) | Smart shipment detection: extraction engine, merchant catalog, Share/paste (no SMS read) |
-| [`PRODUCT.md`](./PRODUCT.md) | Vision, users, MVP scope |
-| [`ROADMAP.md`](./ROADMAP.md) | Phased delivery |
-| [`COMPETITORS.md`](./COMPETITORS.md) | Living competitor landscape |
+Pracely is not affiliated with any courier. Courier names belong to their owners.
 
-### Contracts (lock before courier implementation)
+## How it's built
 
-| Doc | Purpose |
-|-----|---------|
-| [`STATUS_SYSTEM.md`](./STATUS_SYSTEM.md) | Canonical statuses (UI law) |
-| [`DATA_MODEL.md`](./DATA_MODEL.md) | Entities, Room, mapping |
-| [`API_SPEC.md`](./API_SPEC.md) | `CourierProvider` contract |
-| [`FEATURE_SPEC.md`](./FEATURE_SPEC.md) | MVP feature behaviors |
-| [`DESIGN_TOKENS.md`](./DESIGN_TOKENS.md) | Frozen visual tokens |
-| [`QUALITY.md`](./QUALITY.md) | DoD, checklists, budgets |
+Pracely is vibe-coded, with guardrails. AI tools make it possible for one person to move quickly; these keep the result dependable:
 
-### Architecture & Privacy
+- **Written contracts first.** Statuses, data model, courier API and privacy rules live in this repo, and code has to follow them.
+- **Real tests.** Courier parsers run against saved response fixtures, and database upgrades are tested from every past version.
+- **CI on every pull request.** Unit tests, Detekt, Android Lint, and debug and release builds.
+- **A short list of principles.** Reliability beats courier count. See [`PRODUCT_PRINCIPLES.md`](PRODUCT_PRINCIPLES.md).
 
-| Doc | Purpose |
-|-----|---------|
-| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | System design |
-| [`ARCHITECTURE_REVIEW.md`](./ARCHITECTURE_REVIEW.md) | Critical architecture review |
-| [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md) | UX language |
-| [`PRIVACY.md`](./PRIVACY.md) | Privacy & security contract |
-| [`REPO_REVIEW.md`](./REPO_REVIEW.md) | Pre-courier repo gate |
-| [`PRODUCTION_REVIEW.md`](./PRODUCTION_REVIEW.md) | Delhivery slice production review — the quality bar for every courier |
+### Stack
 
----
+Kotlin · Jetpack Compose · Material 3 · Hilt · Room · DataStore · Paging 3 · WorkManager · OkHttp · MapLibre
 
-## Modules
+### Modules
 
-```text
-:app :core :domain :courier :baselineprofile
-```
+| Module | Responsibility |
+|---|---|
+| [`:app`](app) | Screens, view models and navigation |
+| [`:core`](core) | Database, preferences, networking, notifications, background refresh and shared UI |
+| [`:domain`](domain) | Models, message extraction, insights and user-facing copy, with no Android framework dependency |
+| [`:courier`](courier) | One provider per courier, behind a shared contract |
+| [`:baselineprofile`](baselineprofile) | Startup benchmark and baseline profile |
 
-Stack: Kotlin · Compose · Material 3 · Hilt · Room · DataStore · OkHttp · WorkManager · Paging 3 · Timber · Detekt/ktlint
+The optional [`proxy/`](proxy) is a separate, stateless Node service.
 
-`minSdk 26` · `targetSdk 36`
+## Getting started
 
----
-
-## Setup
+You need JDK 17 and the Android SDK with platform 37.
 
 ```bash
 cp local.properties.example local.properties
-# set sdk.dir=  (JDK 17 required)
+```
 
+Set `sdk.dir` in that file to your Android SDK path, then build:
+
+```bash
 ./gradlew :app:assembleDebug
+```
+
+Run the tests and static analysis:
+
+```bash
 ./gradlew test detekt
 ```
 
-### Release AAB (Play upload)
+For in-app DTDC tracking, run the [proxy](proxy/README.md) and set `pracely.proxy.baseUrl` in `local.properties`. For signed release builds, follow [`RELEASE_SIGNING.md`](docs/play/RELEASE_SIGNING.md).
 
-```bash
-cp keystore.properties.example keystore.properties
-# fill storeFile / passwords — see docs/play/RELEASE_SIGNING.md
+### Adding a courier
 
-./gradlew :app:bundleRelease
-# → app/build/outputs/bundle/release/app-release.aab
-```
+1. Read the provider contract in [`API_SPEC.md`](API_SPEC.md) and the statuses in [`STATUS_SYSTEM.md`](STATUS_SYSTEM.md).
+2. Use the [Delhivery provider](courier/src/main/kotlin/com/pracely/courier/delhivery) as the reference.
+3. Add a provider, a status mapper, and tests with saved response fixtures.
+4. Never put merchant secrets in the app.
 
-Play listing assets and Data Safety answers: [`docs/play/`](./docs/play/).  
-Privacy HTML (GitHub Pages project): [`../pracely-pages`](../pracely-pages) → `https://santhoshse7en.github.io/pracely-pages/privacy/`.
+## What's next
 
----
+- Home screen widget
+- Barcode scanner
+- Encrypted backup
+- In-app tracking for more couriers
 
-## What happens next
+Details are in [`ROADMAP.md`](ROADMAP.md).
 
-1. **Deploy privacy + licenses pages** — [`docs/legal/DEPLOY.md`](./docs/legal/DEPLOY.md)  
-2. **Sign & upload AAB** — [`docs/play/RELEASE_SIGNING.md`](./docs/play/RELEASE_SIGNING.md)  
-3. **Fill Play Console** — [`docs/play/STORE_LISTING.md`](./docs/play/STORE_LISTING.md) + [`docs/play/DATA_SAFETY.md`](./docs/play/DATA_SAFETY.md)  
-4. **Device QA** — [`docs/play/LAUNCH_CHECKLIST.md`](./docs/play/LAUNCH_CHECKLIST.md)  
-5. **Thin proxy** — unlock DTDC / India Post in-app refresh (`PROXY_REQUIRED`)  
-6. **V1 polish** — Glance widget, barcode scanner, encrypted backup  
+## Documentation
 
-**Do not invent statuses, permissions, or cloud history along the way.**
-
----
+| Topic | Documents |
+|---|---|
+| **Product** | [Vision](VISION.md) · [Positioning](POSITIONING.md) · [Principles](PRODUCT_PRINCIPLES.md) · [Product](PRODUCT.md) · [Execution](EXECUTION.md) · [Competitors](COMPETITORS.md) |
+| **Contracts** | [Statuses](STATUS_SYSTEM.md) · [Data model](DATA_MODEL.md) · [Courier API](API_SPEC.md) · [Features](FEATURE_SPEC.md) · [Shipment detection](ORDER_INBOX.md) · [Quality](QUALITY.md) |
+| **Design** | [Design system](DESIGN_SYSTEM.md) · [Design tokens](DESIGN_TOKENS.md) · [Brand assets](brand/README.md) |
+| **Architecture** | [Architecture](ARCHITECTURE.md) · [Architecture review](ARCHITECTURE_REVIEW.md) · [Repo review](REPO_REVIEW.md) · [Production review](PRODUCTION_REVIEW.md) |
+| **Release** | [Play Store pack](docs/play/README.md) · [Launch checklist](docs/play/LAUNCH_CHECKLIST.md) · [Legal pages](docs/legal/DEPLOY.md) |
 
 ## License
 
-Independent software. Third-party notices: [`docs/legal/licenses.html`](./docs/legal/licenses.html).
+© 2026 M Santhosh Kumar. This repository does not include an open-source license.
+Third-party notices are on the [licenses page](https://santhoshse7en.github.io/pracely-pages/licenses/).
+
+---
+
+<p align="center">
+  Built with care in India by <a href="https://github.com/santhoshse7en">M Santhosh Kumar</a>, independent Android developer.
+</p>
