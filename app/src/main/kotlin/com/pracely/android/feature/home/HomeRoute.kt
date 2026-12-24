@@ -78,6 +78,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -201,6 +202,20 @@ fun HomeRoute(
     LaunchedEffect(viewModel) {
         viewModel.refreshError.collectLatest { message ->
             snackbar.showSnackbar(message, duration = SnackbarDuration.Short)
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.deletedShipments.collectLatest { deleted ->
+            val name = packageDisplayTitle(
+                deleted.shipment,
+                viewModel.courierDisplayName(deleted.shipment.courierId),
+            )
+            val result = snackbar.showSnackbar(
+                message = "$name deleted",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(deleted)
         }
     }
 
@@ -697,7 +712,7 @@ private fun HomeContent(
 
 /**
  * Progressive iOS Mail swipe: little → Archive, more → Delete,
- * full swipe → delete immediately. Right swipe still reveals Delivered + Share + Favorite.
+ * full swipe → delete with Undo. Right swipe still reveals Delivered + Share + Favorite.
  */
 @Composable
 private fun SwipeableShipmentCard(

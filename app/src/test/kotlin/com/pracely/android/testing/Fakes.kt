@@ -1,5 +1,7 @@
 package com.pracely.android.testing
 
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import com.pracely.domain.merchant.ShoppingCategory
 import com.pracely.domain.model.CourierId
@@ -9,6 +11,7 @@ import com.pracely.domain.model.ShipmentId
 import com.pracely.domain.model.TrackingNumber
 import com.pracely.domain.repository.RefreshCoordinator
 import com.pracely.domain.repository.ShipmentCounts
+import com.pracely.domain.repository.ShipmentFilter
 import com.pracely.domain.repository.ShipmentListQuery
 import com.pracely.domain.repository.ShipmentReadRepository
 import com.pracely.domain.repository.ShipmentWriteRepository
@@ -16,13 +19,15 @@ import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 
 class FakeShipmentWriteRepository : ShipmentWriteRepository {
     var addResult: Outcome<ShipmentId> = Outcome.Success(ShipmentId("new-id"))
     val added = mutableListOf<Pair<TrackingNumber, CourierId>>()
     val favoriteChanges = mutableListOf<Pair<ShipmentId, Boolean>>()
     val titleChanges = mutableListOf<Pair<ShipmentId, String?>>()
+    val deleted = mutableListOf<ShipmentId>()
+    val imported = mutableListOf<ShipmentDetail>()
     val adoptCalls = mutableListOf<ShipmentId>()
     var adoptResult: Outcome<TrackingNumber> = Outcome.Success(TrackingNumber("18051676204"))
     var onAdopt: ((ShipmentId) -> Unit)? = null
@@ -67,7 +72,10 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
 
     override suspend fun unarchiveShipment(id: ShipmentId): Outcome<Unit> = Outcome.Success(Unit)
 
-    override suspend fun deleteShipment(id: ShipmentId): Outcome<Unit> = Outcome.Success(Unit)
+    override suspend fun deleteShipment(id: ShipmentId): Outcome<Unit> {
+        deleted += id
+        return Outcome.Success(Unit)
+    }
 
     override suspend fun deleteCompletedOlderThan(cutoffEpochMillis: Long): Outcome<Int> =
         Outcome.Success(0)
@@ -76,20 +84,28 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
 
     override suspend fun importShipmentDetails(
         details: List<ShipmentDetail>,
-    ): Outcome<com.pracely.domain.repository.ImportBackupResult> =
-        Outcome.Success(
+    ): Outcome<com.pracely.domain.repository.ImportBackupResult> {
+        imported += details
+        return Outcome.Success(
             com.pracely.domain.repository.ImportBackupResult(
                 imported = details.size,
                 skippedDuplicates = 0,
             ),
         )
+    }
 }
 
 class FakeShipmentReadRepository : ShipmentReadRepository {
     val detailFlow = MutableStateFlow<ShipmentDetail?>(null)
 
+    /** What each list filter would return from the database. */
+    val shipmentsByFilter = mutableMapOf<ShipmentFilter, List<Shipment>>()
+
     override fun observePagedShipments(query: ShipmentListQuery): Flow<PagingData<Shipment>> =
-        emptyFlow()
+        flowOf(PagingData.from(shipmentsByFilter[query.filter].orEmpty(), fullyLoaded))
+
+    private val fullyLoaded = LoadState.NotLoading(endOfPaginationReached = true)
+        .let { LoadStates(refresh = it, prepend = it, append = it) }
 
     override fun observeShipment(id: ShipmentId): Flow<Shipment?> =
         MutableStateFlow(detailFlow.value?.shipment)
@@ -132,7 +148,7 @@ class FakeShipmentReadRepository : ShipmentReadRepository {
     override suspend fun listInsightShipments(): List<com.pracely.domain.insights.InsightShipmentInput> =
         emptyList()
 
-    override fun observeLastUpdatedAt(): Flow<Long?> = kotlinx.coroutines.flow.flowOf(null)
+    override fun observeLastUpdatedAt(): Flow<Long?> = flowOf(null)
 
     override suspend fun listAllShipmentDetails(): List<ShipmentDetail> =
         detailFlow.value?.let { listOf(it) } ?: emptyList()

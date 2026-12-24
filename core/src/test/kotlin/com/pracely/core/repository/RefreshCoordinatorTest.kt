@@ -198,6 +198,74 @@ class RefreshCoordinatorTest {
         assertEquals(2, provider.callCount)
     }
 
+    @Test
+    fun manuallyDelivered_staysDeliveredWhenCourierLagsBehind() = runBlocking {
+        db.shipmentDao().insert(entity(status = "IN_TRANSIT"))
+        db.shipmentDao().markDeliveredLocally(SHIPMENT_ID, now = 500L)
+        provider.enqueue(snapshot(CanonicalStatus.OUT_FOR_DELIVERY, "fp-1", listOf(event("e1"))))
+
+        coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
+
+        val stored = db.shipmentDao().getById(SHIPMENT_ID)!!
+        assertEquals("DELIVERED", stored.canonicalStatus)
+        assertEquals(500L, stored.deliveredAt)
+        assertEquals(0, notifications.notified.size)
+        // The courier's scans are still worth keeping.
+        assertEquals(1, db.trackingEventDao().forShipment(SHIPMENT_ID).size)
+    }
+
+    @Test
+    fun markedDeliveredWhileRefreshIsInFlight_staysDelivered() = runBlocking {
+        db.shipmentDao().insert(entity(status = "IN_TRANSIT"))
+        provider.enqueue(snapshot(CanonicalStatus.OUT_FOR_DELIVERY, "fp-1", listOf(event("e1"))))
+        provider.onTrack = { db.shipmentDao().markDeliveredLocally(SHIPMENT_ID, now = 500L) }
+
+        coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
+
+        assertEquals("DELIVERED", db.shipmentDao().getById(SHIPMENT_ID)!!.canonicalStatus)
+        assertEquals(0, notifications.notified.size)
+    }
+
+    @Test
+    fun deletedWhileRefreshIsInFlight_failsQuietly() = runBlocking {
+        db.shipmentDao().insert(entity())
+        provider.enqueue(snapshot(CanonicalStatus.OUT_FOR_DELIVERY, "fp-1", listOf(event("e1"))))
+        provider.onTrack = { db.shipmentDao().delete(SHIPMENT_ID) }
+
+        val outcome = coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
+
+        assertTrue(outcome is RefreshOutcome.Failed)
+        assertNull(db.shipmentDao().getById(SHIPMENT_ID))
+        assertEquals(0, notifications.notified.size)
+    }
+
+    @Test
+    fun delivery_isDatedByTheCourierScan() = runBlocking {
+        db.shipmentDao().insert(entity(status = "OUT_FOR_DELIVERY"))
+        provider.enqueue(
+            snapshot(
+                CanonicalStatus.DELIVERED,
+                "fp-1",
+                listOf(event("e1"), event("e2", CanonicalStatus.DELIVERED, time = 7_000L)),
+            ),
+        )
+
+        coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
+
+        assertEquals(7_000L, db.shipmentDao().getById(SHIPMENT_ID)!!.deliveredAt)
+    }
+
+    @Test
+    fun deliveryWithoutADatedScan_fallsBackToNow() = runBlocking {
+        db.shipmentDao().insert(entity(status = "OUT_FOR_DELIVERY"))
+        provider.enqueue(snapshot(CanonicalStatus.DELIVERED, "fp-1", listOf(event("e1"))))
+        val before = System.currentTimeMillis()
+
+        coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
+
+        assertTrue(db.shipmentDao().getById(SHIPMENT_ID)!!.deliveredAt!! >= before)
+    }
+
     // region fixtures
 
     private fun entity(
@@ -247,9 +315,13 @@ class RefreshCoordinatorTest {
         ),
     )
 
-    private fun event(fingerprint: String) = TrackingSnapshotEvent(
-        eventTimeEpochMillis = 10L,
-        status = CanonicalStatus.IN_TRANSIT,
+    private fun event(
+        fingerprint: String,
+        status: CanonicalStatus = CanonicalStatus.IN_TRANSIT,
+        time: Long = 10L,
+    ) = TrackingSnapshotEvent(
+        eventTimeEpochMillis = time,
+        status = status,
         rawStatus = "raw",
         description = "desc",
         location = null,
@@ -266,6 +338,9 @@ class RefreshCoordinatorTest {
         var callCount = 0
             private set
 
+        /** Runs while the "network call" is in flight, to simulate a concurrent user edit. */
+        var onTrack: suspend () -> Unit = {}
+
         fun enqueue(outcome: Outcome<TrackingSnapshot>) {
             outcomes.addLast(outcome)
         }
@@ -275,6 +350,7 @@ class RefreshCoordinatorTest {
 
         override suspend fun track(trackingNumber: TrackingNumber): Outcome<TrackingSnapshot> {
             callCount++
+            onTrack()
             return checkNotNull(outcomes.removeFirstOrNull()) { "No scripted outcome left" }
         }
     }

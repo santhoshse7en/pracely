@@ -45,7 +45,8 @@ interface ShipmentWriteRepository {
     suspend fun deleteShipment(id: ShipmentId): Outcome<Unit>
 
     /**
-     * Permanently delete completed deliveries older than [cutoffEpochMillis].
+     * Permanently delete completed deliveries older than [cutoffEpochMillis],
+     * keeping favorites and archived shipments.
      * Returns how many rows were removed.
      */
     suspend fun deleteCompletedOlderThan(cutoffEpochMillis: Long): Outcome<Int>

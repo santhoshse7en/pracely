@@ -443,7 +443,7 @@ private fun AutoDeleteRow(
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(
-            text = "Everything stays on your phone until you choose otherwise",
+            text = "Favorites and archived packages are always kept",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

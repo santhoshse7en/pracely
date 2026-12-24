@@ -426,7 +426,12 @@ class RefreshCoordinatorImpl @Inject constructor(
                 }
                 persistError(existing, outcome.error)
             }
-            is Outcome.Success -> applySnapshot(existing, outcome.value)
+            is Outcome.Success -> {
+                // Re-read: the user may have edited or deleted the shipment during the fetch.
+                val current = shipmentDao.getById(id.value)
+                    ?: return RefreshOutcome.Failed(DomainError.NotFound("Shipment not found"))
+                applySnapshot(current, outcome.value)
+            }
         }
     }
 
@@ -453,16 +458,7 @@ class RefreshCoordinatorImpl @Inject constructor(
             CanonicalStatus.valueOf(existing.canonicalStatus)
         }.getOrDefault(CanonicalStatus.UNKNOWN)
 
-        // Intelligence layer: upgrade courier jargon into statuses users understand
-        // (rerouted, attempt missed, rescheduled, returning to sender).
-        val insight = ShipmentIntelligence.detect(
-            status = snapshot.status,
-            eventsChronological = snapshot.events.map {
-                EventSignal(it.status, it.description)
-            },
-            hasSuccessorAwb = snapshot.successorTrackingNumber != null,
-        )
-        val effectiveStatus = insight?.canonicalOverride ?: snapshot.status
+        val effectiveStatus = resolveStatus(existing, snapshot)
 
         val unchanged = existing.contentFingerprint != null &&
             existing.contentFingerprint == snapshot.contentFingerprint &&
@@ -473,11 +469,7 @@ class RefreshCoordinatorImpl @Inject constructor(
         }
 
         val now = System.currentTimeMillis()
-        val deliveredAt = if (effectiveStatus == CanonicalStatus.DELIVERED) {
-            existing.deliveredAt ?: now
-        } else {
-            existing.deliveredAt
-        }
+        val deliveredAt = resolveDeliveredAt(existing, effectiveStatus, snapshot, now)
 
         database.withTransaction {
             val eventEntities = timelineEntities(existing, snapshot, now)
@@ -511,6 +503,7 @@ class RefreshCoordinatorImpl @Inject constructor(
         val locationLabel = FriendlyNotificationCopy.locationLabel(latestLocation)
         val statusChanged = previousStatus != effectiveStatus
         val shouldNotify = existing.notificationEnabled &&
+            !existing.manualDelivered &&
             notificationPolicy.shouldNotify(
                 previous = previousStatus,
                 next = effectiveStatus,
@@ -529,6 +522,32 @@ class RefreshCoordinatorImpl @Inject constructor(
             )
         }
         return RefreshOutcome.Updated(statusChanged = statusChanged)
+    }
+
+    private fun resolveStatus(existing: ShipmentEntity, snapshot: TrackingSnapshot): CanonicalStatus {
+        // "Mark delivered" is the user's call — a lagging courier never reverts it.
+        if (existing.manualDelivered) return CanonicalStatus.DELIVERED
+        // Intelligence layer: upgrade courier jargon into statuses users understand
+        // (rerouted, attempt missed, rescheduled, returning to sender).
+        val insight = ShipmentIntelligence.detect(
+            status = snapshot.status,
+            eventsChronological = snapshot.events.map {
+                EventSignal(it.status, it.description)
+            },
+            hasSuccessorAwb = snapshot.successorTrackingNumber != null,
+        )
+        return insight?.canonicalOverride ?: snapshot.status
+    }
+
+    /** The courier's own delivered scan wins; the time we noticed is only a fallback. */
+    private fun resolveDeliveredAt(
+        existing: ShipmentEntity,
+        status: CanonicalStatus,
+        snapshot: TrackingSnapshot,
+        now: Long,
+    ): Long? {
+        if (status != CanonicalStatus.DELIVERED) return existing.deliveredAt
+        return snapshot.deliveredScanAt() ?: existing.deliveredAt ?: now
     }
 
     private fun timelineEntities(
@@ -597,6 +616,12 @@ class RefreshCoordinatorImpl @Inject constructor(
         const val BLOCKED_COOLDOWN_MS = 15L * 60 * 1000
     }
 }
+
+/** When the courier says it was handed over; null when no delivered scan carries a time. */
+private fun TrackingSnapshot.deliveredScanAt(): Long? =
+    events.filter { it.status == CanonicalStatus.DELIVERED }
+        .mapNotNull { it.eventTimeEpochMillis }
+        .maxOrNull()
 
 private fun DomainError.toUserSafe(): Pair<String, String> = when (this) {
     is DomainError.Network -> "network" to (message ?: "Network error")
