@@ -1,10 +1,7 @@
 package com.pracely.android.feature.home
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -17,7 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +27,8 @@ import com.pracely.core.ui.icon.PracelyIcons
 import com.pracely.domain.journey.HomeJourneyMilestones
 import com.pracely.domain.journey.JourneyMilestone
 import com.pracely.domain.model.CanonicalStatus
+
+private const val DELIVERED_BEATS = 2
 
 /**
  * Signature home-card journey — outlined Pracely icons, never emoji.
@@ -50,16 +49,18 @@ fun MiniJourneyRail(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
     val track = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
 
-    val pulse = rememberInfiniteTransition(label = "deliveredPulse")
-    val pulseScale by pulse.animateFloat(
-        initialValue = 1f,
-        targetValue = if (delivered) 1.25f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "deliveredScale",
-    )
+    // A short celebration, then rest — an endless pulse kept every delivered card drawing.
+    val pulse = remember { Animatable(1f) }
+    LaunchedEffect(delivered) {
+        pulse.snapTo(1f)
+        if (delivered) {
+            repeat(DELIVERED_BEATS) {
+                pulse.animateTo(1.25f, tween(900, easing = FastOutSlowInEasing))
+                pulse.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+            }
+        }
+    }
+    val pulseScale = pulse.value
 
     Row(
         modifier = modifier

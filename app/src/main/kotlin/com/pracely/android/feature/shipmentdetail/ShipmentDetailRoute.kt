@@ -903,18 +903,18 @@ private fun FindMyRefreshAvatar(
     accent: Color,
     content: @Composable () -> Unit,
 ) {
-    val infinite = rememberInfiniteTransition(label = "detailPulse")
-    val pulse by infinite.animateFloat(
-        initialValue = 0.6f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "pulse",
-    )
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(72.dp)) {
         if (isRefreshing) {
+            val infinite = rememberInfiniteTransition(label = "detailPulse")
+            val pulse by infinite.animateFloat(
+                initialValue = 0.6f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 900, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "pulse",
+            )
             Canvas(modifier = Modifier.size(72.dp)) {
                 drawCircle(
                     color = accent.copy(alpha = 0.4f * pulse),

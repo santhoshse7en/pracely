@@ -69,6 +69,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -358,8 +359,8 @@ fun HomeRoute(
         if (showPrivacyInfo) {
             HomePrivacySheet(onDismiss = { showPrivacyInfo = false })
         }
-        // No floating Material spinner — success feedback lives in the freshness footer.
-        // The default indicator was sticking over the list (and search field) after pull.
+        // A thin bar instead of the floating Material spinner, which was sticking over the
+        // list (and search field) after a pull. Success feedback lives in the footer.
         PullToRefreshBox(
             isRefreshing = uiState.isRefreshing && !uiState.isSearchVisible,
             onRefresh = {
@@ -369,7 +370,16 @@ fun HomeRoute(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            indicator = {},
+            indicator = {
+                if (uiState.isRefreshing && !uiState.isSearchVisible) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .semantics { contentDescription = "Refreshing packages" },
+                    )
+                }
+            },
         ) {
             if (uiState.isSearchVisible) {
                 val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
@@ -1138,6 +1148,20 @@ private fun SearchEmptyState() {
 }
 
 @Composable
+private fun refreshBreath(): Float {
+    val breath by rememberInfiniteTransition(label = "packageBreath").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "breath",
+    )
+    return breath
+}
+
+@Composable
 private fun HomeFreshnessFooter(
     lastUpdatedAt: Long?,
     pulse: HomeRefreshPulse?,
@@ -1473,17 +1497,8 @@ private fun ShipmentCard(
         }
     }
 
-    val breathTransition = rememberInfiniteTransition(label = "packageBreath")
-    val breath by breathTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1_600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "breath",
-    )
-    val live = if (refreshLive) breath else 0f
+    // Only composed while refreshing, so idle cards schedule no frames.
+    val live = if (refreshLive) refreshBreath() else 0f
     val floatY = (sin(live * PI).toFloat()) * 2.2f
     val liveScale = 1f + live * 0.018f
     val liveTilt = (live - 0.5f) * 1.4f
