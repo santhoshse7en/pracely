@@ -19,15 +19,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NoAccounts
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.Warehouse
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -50,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pracely.core.ui.component.CourierLogo
+import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.icon.PracelyIcons
 import com.pracely.core.ui.theme.isLargeText
 import com.pracely.domain.insights.CourierInsight
@@ -84,12 +88,11 @@ fun EstimatesUnlockedBanner(visible: Boolean) {
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = "🎉", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.width(10.dp))
-                Text(
+                IconText(
+                    icon = Icons.Outlined.CheckCircle,
                     text = "Delivery estimates unlocked",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
@@ -101,8 +104,7 @@ fun EstimatesUnlockedBanner(visible: Boolean) {
 }
 
 @Composable
-fun InsightsUnlockHint(deliveredCount: Int, hasRichInsights: Boolean) {
-    if (hasRichInsights || deliveredCount == 0) return
+fun InsightsUnlockHint(deliveredCount: Int) {
     val remaining = (RICH_INSIGHTS_MIN_DELIVERED - deliveredCount).coerceAtLeast(1)
     Text(
         text = if (deliveredCount < TYPICAL_DELIVERY_MIN_SAMPLES) {
@@ -141,11 +143,11 @@ fun InsightsStatRow(data: DeliveryInsights) {
     }
     // Three across splits "Delivered" mid-word at large text sizes.
     if (isLargeText()) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             tiles(Modifier.fillMaxWidth())
         }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             tiles(Modifier.weight(1f))
         }
     }
@@ -159,8 +161,10 @@ fun TypicalDeliveryCard(deliveredCount: Int, medianHours: Double?, averageHours:
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "🕒 Average delivery time",
+            IconText(
+                icon = Icons.Outlined.Schedule,
+                text = "Average delivery time",
+                iconTint = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.semantics { heading() },
@@ -257,8 +261,10 @@ fun FavoriteCourierCard(
         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "🏆 Favorite courier",
+            IconText(
+                icon = Icons.Outlined.Star,
+                text = "Favorite courier",
+                iconTint = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.semantics { heading() },
@@ -287,8 +293,8 @@ fun FavoriteCourierCard(
 
 @Composable
 fun RichInsightsGrid(data: DeliveryInsights) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             InsightStatTile(
                 icon = Icons.Outlined.Inventory2,
                 label = "Total tracked",
@@ -296,40 +302,24 @@ fun RichInsightsGrid(data: DeliveryInsights) {
                 modifier = Modifier.weight(1f),
             )
             InsightStatTile(
-                icon = Icons.Outlined.Schedule,
-                label = "Avg delivery",
-                value = data.averageDeliveryHours?.let(DeliveryInsightsBuilder::formatHours) ?: "—",
-                modifier = Modifier.weight(1f),
-                valueStyle = MaterialTheme.typography.titleSmall,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            InsightStatTile(
                 icon = PracelyIcons.Hub,
                 label = "Cities visited",
                 value = data.citiesVisited.toString(),
                 modifier = Modifier.weight(1f),
             )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             InsightStatTile(
                 icon = PracelyIcons.Airport,
                 label = "Airports",
                 value = data.airportsVisited.toString(),
                 modifier = Modifier.weight(1f),
             )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             InsightStatTile(
-                icon = PracelyIcons.Hub,
+                icon = Icons.Outlined.Warehouse,
                 label = "Hubs",
                 value = data.hubsVisited.toString(),
                 modifier = Modifier.weight(1f),
-            )
-            InsightStatTile(
-                icon = Icons.Outlined.Star,
-                label = "Favorite",
-                value = data.favoriteCourierName ?: "—",
-                modifier = Modifier.weight(1f),
-                valueStyle = MaterialTheme.typography.titleSmall,
             )
         }
     }
@@ -338,11 +328,11 @@ fun RichInsightsGrid(data: DeliveryInsights) {
 @Composable
 fun DeliverySpeedRow(fastestHours: Double?, slowestHours: Double?) {
     if (fastestHours == null && slowestHours == null) return
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         fastestHours?.let { hours ->
             InsightStatTile(
                 icon = Icons.Outlined.LocalShipping,
-                label = "⚡ Fastest",
+                label = "Fastest",
                 value = DeliveryInsightsBuilder.formatHours(hours),
                 modifier = Modifier.weight(1f),
                 valueStyle = MaterialTheme.typography.titleSmall,
@@ -351,7 +341,7 @@ fun DeliverySpeedRow(fastestHours: Double?, slowestHours: Double?) {
         slowestHours?.let { hours ->
             InsightStatTile(
                 icon = Icons.Outlined.Schedule,
-                label = "🐢 Slowest",
+                label = "Slowest",
                 value = DeliveryInsightsBuilder.formatHours(hours),
                 modifier = Modifier.weight(1f),
                 valueStyle = MaterialTheme.typography.titleSmall,
@@ -383,11 +373,13 @@ fun DeliveryRouteCard(labels: List<String>) {
                     fontWeight = if (index == labels.lastIndex) FontWeight.SemiBold else FontWeight.Normal,
                 )
                 if (index < labels.lastIndex) {
-                    Text(
-                        text = "↓",
-                        modifier = Modifier.padding(vertical = 2.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Icon(
+                        imageVector = Icons.Outlined.ArrowDownward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .padding(vertical = 4.dp)
+                            .size(16.dp),
                     )
                 }
             }
@@ -401,8 +393,10 @@ fun YourCouriersSection(
     favoriteCourierId: CourierId?,
 ) {
     if (couriers.isEmpty()) return
-    Text(
-        text = "🚚 Most used couriers",
+    IconText(
+        icon = Icons.Outlined.LocalShipping,
+        text = "Most used couriers",
+        iconTint = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
@@ -428,7 +422,7 @@ fun CourierInsightCard(
     isFavorite: Boolean,
     activityShare: Float,
 ) {
-    val sharePercent = (activityShare * 100f).roundSharePercent()
+    val sharePercent = activityShare.roundSharePercent()
     val accent = MaterialTheme.colorScheme.primary
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -515,7 +509,7 @@ fun InsightsPrivacyFooter() {
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Outlined.Lock,
@@ -525,7 +519,7 @@ fun InsightsPrivacyFooter() {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "🔒 Privacy · 100%",
+                    text = "Privacy · 100%",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -587,7 +581,7 @@ fun InsightStatTile(
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.Start,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -634,7 +628,12 @@ fun InsightsEmptyState() {
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = "📊", style = MaterialTheme.typography.headlineMedium)
+            Icon(
+                imageVector = Icons.Outlined.Insights,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp),
+            )
         }
         Spacer(modifier = Modifier.height(16.dp))
         Text(

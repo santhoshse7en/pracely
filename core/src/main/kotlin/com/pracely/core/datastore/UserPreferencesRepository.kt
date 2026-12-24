@@ -102,7 +102,7 @@ enum class AutoDeletePolicy {
 
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
+    val dynamicColor: Boolean = false,
     val refreshPolicy: RefreshPolicy = RefreshPolicy.EVERY_30_MIN,
     val autoDeletePolicy: AutoDeletePolicy = AutoDeletePolicy.NEVER,
     val notificationsEnabled: Boolean = true,
@@ -136,7 +136,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         UserPreferences(
             themeMode = prefs[Keys.THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.SYSTEM,
-            dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
+            dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
             refreshPolicy = RefreshPolicy.parse(prefs[Keys.REFRESH]),
             autoDeletePolicy = prefs[Keys.AUTO_DELETE]?.let {
                 runCatching { AutoDeletePolicy.valueOf(it) }.getOrNull()

@@ -152,7 +152,7 @@ object DeliveryInsightsBuilder {
         val recentLabels = recentDelivered?.let { shipment ->
             JourneyPathBuilder.build(shipment.eventLocations, CanonicalStatus.DELIVERED)
                 .stops
-                .map { "${it.emoji} ${it.label}" }
+                .map { it.label }
         } ?: emptyList()
 
         return JourneyAggregate(

@@ -88,7 +88,9 @@ fun InsightsRoute(
                     item { InsightsHeader() }
                     item { EstimatesUnlockedBanner(visible = showUnlockBanner) }
                     item { InsightsStatRow(data = data) }
-                    item { InsightsUnlockHint(data.deliveredCount, data.hasRichInsights) }
+                    if (!data.hasRichInsights && data.deliveredCount > 0) {
+                        item { InsightsUnlockHint(data.deliveredCount) }
+                    }
                     item {
                         TypicalDeliveryCard(
                             deliveredCount = data.deliveredCount,

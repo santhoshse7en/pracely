@@ -5,8 +5,18 @@ import com.pracely.domain.journey.JourneyStopKind
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.TrackingEvent
 
+enum class JourneySummaryKind {
+    PICKED_UP,
+    AIR,
+    FACILITIES,
+    ATTEMPTS,
+    NUMBER_CHANGED,
+    RETURNING,
+    DELIVERED,
+}
+
 data class JourneySummaryLine(
-    val emoji: String,
+    val kind: JourneySummaryKind,
     val text: String,
 )
 
@@ -27,10 +37,10 @@ object JourneySummaryCopy {
         val lines = mutableListOf<JourneySummaryLine>()
 
         if (wasPickedUp(path, events)) {
-            lines += JourneySummaryLine("📦", "Picked up")
+            lines += JourneySummaryLine(JourneySummaryKind.PICKED_UP, "Picked up")
         }
         if (path.hasReached(JourneyStopKind.AIRPORT)) {
-            lines += JourneySummaryLine("✈", "Air transport")
+            lines += JourneySummaryLine(JourneySummaryKind.AIR, "Air transport")
         }
 
         facilitiesLine(path)?.let { lines += it }
@@ -38,13 +48,13 @@ object JourneySummaryCopy {
         val attempts = events.count(::isDeliveryAttempt)
         if (attempts > 0) {
             lines += JourneySummaryLine(
-                "🚚",
+                JourneySummaryKind.ATTEMPTS,
                 if (attempts == 1) "1 delivery attempt" else "$attempts delivery attempts",
             )
         }
 
         if (trackingNumberChanged || events.any { it.status == CanonicalStatus.REROUTED }) {
-            lines += JourneySummaryLine("🔄", "Tracking number changed")
+            lines += JourneySummaryLine(JourneySummaryKind.NUMBER_CHANGED, "Tracking number changed")
         }
         outcomeLine(path, events)?.let { lines += it }
 
@@ -63,8 +73,8 @@ object JourneySummaryCopy {
         }
         return when (facilities) {
             0 -> null
-            1 -> JourneySummaryLine("🏢", "1 facility")
-            else -> JourneySummaryLine("🏢", "$facilities facilities")
+            1 -> JourneySummaryLine(JourneySummaryKind.FACILITIES, "1 facility")
+            else -> JourneySummaryLine(JourneySummaryKind.FACILITIES, "$facilities facilities")
         }
     }
 
@@ -85,8 +95,8 @@ object JourneySummaryCopy {
         val delivered = path.hasReached(JourneyStopKind.HOME) ||
             events.any { it.status == CanonicalStatus.DELIVERED }
         return when {
-            returning -> JourneySummaryLine("↩", "Returning to sender")
-            delivered -> JourneySummaryLine("🏠", "Delivered")
+            returning -> JourneySummaryLine(JourneySummaryKind.RETURNING, "Returning to sender")
+            delivered -> JourneySummaryLine(JourneySummaryKind.DELIVERED, "Delivered")
             else -> null
         }
     }

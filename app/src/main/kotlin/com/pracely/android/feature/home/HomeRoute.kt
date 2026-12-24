@@ -40,6 +40,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
@@ -52,6 +53,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -134,6 +136,7 @@ import com.pracely.android.ui.format.highlightQueryMatch
 import com.pracely.android.ui.format.packageDisplayTitle
 import com.pracely.core.ui.PracelyBrowser
 import com.pracely.core.ui.component.CourierLogo
+import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.component.PackageKindAvatar
 import com.pracely.core.ui.component.PracelyCard
 import com.pracely.core.ui.component.PracelyEmptyState
@@ -146,7 +149,6 @@ import com.pracely.domain.copy.PrivacyCopy
 import com.pracely.domain.merchant.MerchantRegistry
 import com.pracely.domain.merchant.ShoppingCategory
 import com.pracely.domain.merchant.displayLabel
-import com.pracely.domain.merchant.emoji
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.Shipment
@@ -183,9 +185,9 @@ fun HomeRoute(
     var showPrivacyInfo by remember { mutableStateOf(false) }
     var freshnessPulse by remember { mutableStateOf<HomeRefreshPulse?>(null) }
     val scope = rememberCoroutineScope()
-    // Collapse the FAB to icon-only once the user starts scrolling.
+    // Icon-only whenever the list is longer than the screen, so the label never covers a row.
     val fabExpanded by remember {
-        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 32 }
+        derivedStateOf { !listState.canScrollForward && !listState.canScrollBackward }
     }
 
     fun resetToHomeSurface() {
@@ -357,7 +359,7 @@ fun HomeRoute(
                             Icons.Outlined.Add,
                             // The button hides its text from TalkBack, so the icon names it.
                             contentDescription = "Track package",
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(24.dp),
                         )
                     },
                     text = {
@@ -502,16 +504,21 @@ private fun HomeWeatherHeader(
             val nextStopPlace = brief.nextStopPlace
             if (nextStopLabel != null && nextStopPlace != null) {
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    text = nextStopLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = nextStopPlace,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconText(
+                        icon = Icons.Outlined.Place,
+                        text = nextStopLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = nextStopPlace,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -598,7 +605,7 @@ private fun HomeContent(
                 selected = uiState.filter,
                 counts = counts,
                 onSelect = onFilterSelect,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                modifier = Modifier.padding(top = PracelySpacing.xs, bottom = PracelySpacing.xs),
             )
         }
         // The chip row appears only once deliveries span two or more categories;
@@ -609,7 +616,7 @@ private fun HomeContent(
                     counts = categoryCounts,
                     selected = uiState.categoryFilter,
                     onSelect = onCategorySelect,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                    modifier = Modifier.padding(bottom = PracelySpacing.xs),
                 )
             }
         }
@@ -659,7 +666,7 @@ private fun HomeContent(
                         }
                     },
                     modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = PracelySpacing.xxs)
+                        .padding(horizontal = 20.dp, vertical = PracelySpacing.xxs)
                         .animateItem(),
                 )
             }
@@ -1032,8 +1039,10 @@ private fun SearchSuggestionsPanel(
             .padding(horizontal = 16.dp)
             .padding(top = 8.dp, bottom = 24.dp),
     ) {
-        Text(
-            text = "🔍 Search deliveries",
+        IconText(
+            icon = Icons.Outlined.Search,
+            text = "Search deliveries",
+            iconTint = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
         )
@@ -1148,7 +1157,12 @@ private fun SearchEmptyState() {
             .padding(horizontal = 32.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(text = "🔍", style = MaterialTheme.typography.displaySmall)
+        Icon(
+            imageVector = Icons.Outlined.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(40.dp),
+        )
         Spacer(Modifier.height(12.dp))
         Text(
             text = "No deliveries found",
@@ -1205,7 +1219,7 @@ private fun HomeFreshnessFooter(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PracelySpacing.md, vertical = PracelySpacing.sm),
+            .padding(horizontal = 20.dp, vertical = PracelySpacing.sm),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
@@ -1215,7 +1229,8 @@ private fun HomeFreshnessFooter(
                 .graphicsLayer { alpha = fade.value },
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
+            IconText(
+                icon = Icons.Outlined.Check,
                 text = PrivacyCopy.LAST_REFRESHED,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -1326,8 +1341,10 @@ private fun CategoryRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
+            .horizontalScroll(rememberScrollState())
+            // Inside the scroll, so chips slide to the screen edge instead of being cut off.
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(PracelySpacing.xs),
     ) {
         FilterChip(
             selected = selected == null,
@@ -1344,7 +1361,7 @@ private fun CategoryRow(
                 FilterChip(
                     selected = isSelected,
                     onClick = { onSelect(if (isSelected) null else category) },
-                    label = { Text("${category.emoji()} ${category.displayLabel()} ($count)") },
+                    label = { Text("${category.displayLabel()} ($count)") },
                     modifier = Modifier.heightIn(min = PracelySpacing.touchTarget),
                     colors = homeFilterChipColors(),
                     border = homeFilterChipBorder(selected = isSelected),
@@ -1361,7 +1378,12 @@ private fun NoMatchesState(query: String, category: ShoppingCategory?) {
             .padding(horizontal = 32.dp, vertical = 64.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(text = "🔍", style = MaterialTheme.typography.displaySmall)
+        Icon(
+            imageVector = Icons.Outlined.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(40.dp),
+        )
         Spacer(Modifier.height(12.dp))
         Text(
             text = "No matches",
@@ -1392,8 +1414,10 @@ private fun FilterRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
+            .horizontalScroll(rememberScrollState())
+            // Inside the scroll, so chips slide to the screen edge instead of being cut off.
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(PracelySpacing.xs),
     ) {
         FilterChipWithCount(
             selected = selected == ShipmentFilter.ACTIVE,
@@ -1824,8 +1848,10 @@ private fun HomePrivacySheet(onDismiss: () -> Unit) {
                 },
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
             ) {
-                Text(
-                    text = "Learn more →",
+                IconText(
+                    icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                    iconAtEnd = true,
+                    text = "Learn more",
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -1852,13 +1878,13 @@ private fun PrivacyCheckLine(text: String) {
         modifier = Modifier.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = "✓",
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.width(22.dp),
+        Icon(
+            imageVector = Icons.Outlined.Check,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
         )
+        Spacer(Modifier.width(8.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.bodyLarge,

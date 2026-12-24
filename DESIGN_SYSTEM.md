@@ -35,7 +35,7 @@ Post–architecture review. Compose + Material 3 implementation must follow thes
 ### Foundation
 
 - Material 3 (Compose Material3)  
-- **Dynamic color** on Android 12+ (toggle; default ON when available) applies to **primary/secondary/tertiary/surface** roles  
+- **Dynamic color** on Android 12+ (toggle; default OFF, so the teal brand palette shows) applies to **primary/secondary/tertiary/surface** roles  
 - **Status colors are semantic and fixed** (not wallpaper-driven)  
 - Light / Dark; follow system by default  
 - **Edge-to-edge** from MVP; handle `WindowInsets`  

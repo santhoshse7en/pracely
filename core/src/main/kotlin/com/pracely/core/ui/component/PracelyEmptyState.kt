@@ -26,7 +26,6 @@ fun PracelyEmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    emoji: String? = null,
 ) {
     Column(
         modifier = modifier
@@ -35,9 +34,6 @@ fun PracelyEmptyState(
         verticalArrangement = Arrangement.spacedBy(PracelySpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (emoji != null) {
-            Text(text = emoji, style = MaterialTheme.typography.displayMedium)
-        }
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,

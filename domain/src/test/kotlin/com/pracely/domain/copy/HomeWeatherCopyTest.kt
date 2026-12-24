@@ -22,8 +22,8 @@ class HomeWeatherCopyTest {
             hour = 9,
         )
         assertEquals("Deliveries", brief.greeting)
-        assertEquals("📦 1 active", brief.summary)
-        assertEquals("📍 Next stop", brief.nextStopLabel)
+        assertEquals("1 active", brief.summary)
+        assertEquals("Next stop", brief.nextStopLabel)
         assertEquals("Chennai Airport", brief.nextStopPlace)
         assertNull(brief.travelFocus)
     }
@@ -42,7 +42,7 @@ class HomeWeatherCopyTest {
             counts = ShipmentCounts(active = 3, arrivingToday = 2),
             hour = 14,
         )
-        assertEquals("📦 3 active • 2 arriving today", brief.summary)
+        assertEquals("3 active • 2 arriving today", brief.summary)
         assertEquals("Deliveries", brief.greeting)
     }
 
@@ -53,8 +53,8 @@ class HomeWeatherCopyTest {
             leadLocation = "Thane",
             hour = 14,
         )
-        assertEquals("📦 2 active • ↩ 1 returning", brief.summary)
-        assertEquals("📍 Next stop", brief.nextStopLabel)
+        assertEquals("2 active • 1 returning", brief.summary)
+        assertEquals("Next stop", brief.nextStopLabel)
         assertEquals("Thane", brief.nextStopPlace)
     }
 

@@ -72,7 +72,7 @@ object HomeWeatherCopy {
         return HomeWeatherBrief(
             greeting = TITLE,
             summary = summary,
-            nextStopLabel = if (place != null) "📍 Next stop" else null,
+            nextStopLabel = if (place != null) "Next stop" else null,
             nextStopPlace = place,
             travelFocus = travelFocus,
         )
@@ -81,9 +81,9 @@ object HomeWeatherCopy {
     private fun inboxSummary(counts: ShipmentCounts): String {
         val parts = mutableListOf<String>()
         parts += if (counts.active == 1) {
-            "📦 1 active"
+            "1 active"
         } else {
-            "📦 ${counts.active} active"
+            "${counts.active} active"
         }
         if (counts.arrivingToday > 0) {
             parts += if (counts.arrivingToday == 1) {
@@ -94,9 +94,9 @@ object HomeWeatherCopy {
         }
         if (counts.returning > 0) {
             parts += if (counts.returning == 1) {
-                "↩ 1 returning"
+                "1 returning"
             } else {
-                "↩ ${counts.returning} returning"
+                "${counts.returning} returning"
             }
         }
         return parts.joinToString(" • ")

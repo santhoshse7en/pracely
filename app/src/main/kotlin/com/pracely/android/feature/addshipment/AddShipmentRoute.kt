@@ -50,7 +50,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -90,12 +93,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pracely.core.ui.component.CourierLogo
+import com.pracely.core.ui.component.IconText
+import com.pracely.core.ui.component.PackageKindAvatar
+import com.pracely.core.ui.icon.PracelyIcons
 import com.pracely.domain.courier.DetectionConfidence
+import com.pracely.domain.intelligence.PackageIntelligence
 import com.pracely.domain.merchant.Merchant
 import com.pracely.domain.merchant.displayLabel
 import com.pracely.domain.model.CourierId
@@ -204,8 +210,9 @@ fun AddShipmentRoute(
                         modifier = Modifier.semantics { heading() },
                     )
                     Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "🔒 Private by default",
+                    IconText(
+                        icon = Icons.Outlined.Lock,
+                        text = "Private by default",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
@@ -246,7 +253,7 @@ fun AddShipmentRoute(
                 ) {
                     if (suggestion != null) {
                         SlimClipboardBanner(
-                            label = "📋 $clipboardLabel",
+                            label = clipboardLabel,
                             onPaste = {
                                 viewModel.onUniversalInput(suggestion)
                                 clipboardSuggestion = null
@@ -423,16 +430,17 @@ private fun DetectionReadyCue(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (courierDetected) {
             AnimatedVisibility(
                 visible = true,
                 enter = fadeIn(tween(180)) + slideInVertically { it / 3 },
             ) {
-                Text(
-                    text = "✓ Courier detected",
+                IconText(
+                    icon = Icons.Outlined.Check,
+                    text = "Courier detected",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium,
@@ -444,8 +452,9 @@ private fun DetectionReadyCue(
                 visible = true,
                 enter = fadeIn(tween(180, delayMillis = 80)) + slideInVertically { it / 3 },
             ) {
-                Text(
-                    text = "✓ Merchant detected",
+                IconText(
+                    icon = Icons.Outlined.Check,
+                    text = "Merchant detected",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium,
@@ -659,15 +668,19 @@ private fun EmptyAddHint() {
 
 @Composable
 private fun CompactPrivacyLine() {
-    Text(
-        text = "🔒 Tracking history stays only on this phone.",
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        IconText(
+            icon = Icons.Outlined.Lock,
+            text = "Tracking history stays only on this phone.",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
@@ -761,6 +774,13 @@ private fun SlimClipboardBanner(
             modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(
+                imageVector = Icons.Outlined.ContentPaste,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.size(8.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
@@ -825,7 +845,12 @@ private fun SaveProgressOverlay(
                             fontWeight = FontWeight.SemiBold,
                         )
                         Spacer(Modifier.height(16.dp))
-                        Text(text = "📦", style = MaterialTheme.typography.displaySmall)
+                        Icon(
+                            imageVector = PracelyIcons.Package,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(40.dp),
+                        )
                         Spacer(Modifier.height(14.dp))
                         Box(
                             modifier = Modifier
@@ -880,17 +905,7 @@ private fun MerchantCard(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        MaterialTheme.colorScheme.surface,
-                        CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = merchant.emoji, fontSize = 22.sp)
-            }
+            PackageKindAvatar(kind = PackageIntelligence.kindForCategory(merchant.category), size = 40.dp)
             Spacer(Modifier.size(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -944,8 +959,9 @@ private fun CourierDetectionCard(
                         visible = true,
                         enter = scaleIn(tween(180)) + fadeIn(),
                     ) {
-                        Text(
-                            text = "✓ Auto detected",
+                        IconText(
+                            icon = Icons.Outlined.Check,
+                            text = "Auto detected",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium,

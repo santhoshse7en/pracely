@@ -13,6 +13,6 @@ object PrivacyCopy {
     /** Detail footer differentiator — Android + privacy identity. */
     const val DETAIL_FOOTER_TRUST =
         "Your shipment history stays on this phone. No account. No cloud. No ads."
-    const val LAST_REFRESHED = "✓ Last refreshed"
+    const val LAST_REFRESHED = "Last refreshed"
     const val PRIVATE_STORED = "Private · Stored only on this device"
 }

@@ -28,8 +28,16 @@ class JourneyPathBuilderTest {
             path.stops.map { it.label },
         )
         assertEquals(
-            listOf("📦", "🏢", "✈", "📦", "📦", "🚚", "🏠"),
-            path.stops.map { it.emoji },
+            listOf(
+                JourneyStopKind.PICKED_UP,
+                JourneyStopKind.HUB,
+                JourneyStopKind.AIRPORT,
+                JourneyStopKind.HUB,
+                JourneyStopKind.HUB,
+                JourneyStopKind.LOCAL_DELIVERY,
+                JourneyStopKind.HOME,
+            ),
+            path.stops.map { it.kind },
         )
         assertTrue(path.stops[4].isCurrent) // Nagari
         assertTrue(path.stops.last().isDestination)

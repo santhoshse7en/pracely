@@ -59,16 +59,3 @@ fun ShoppingCategory.displayLabel(): String = when (this) {
     ShoppingCategory.BOOKS -> "Books"
     ShoppingCategory.GENERAL -> "Shopping"
 }
-
-fun ShoppingCategory.emoji(): String = when (this) {
-    ShoppingCategory.BEAUTY -> "💄"
-    ShoppingCategory.FASHION -> "👗"
-    ShoppingCategory.ELECTRONICS -> "🎧"
-    ShoppingCategory.GROCERIES -> "🛒"
-    ShoppingCategory.FOOD -> "🍔"
-    ShoppingCategory.MEDICINES -> "💊"
-    ShoppingCategory.FURNITURE -> "🛋️"
-    ShoppingCategory.BABY -> "🍼"
-    ShoppingCategory.BOOKS -> "📚"
-    ShoppingCategory.GENERAL -> "🛍️"
-}

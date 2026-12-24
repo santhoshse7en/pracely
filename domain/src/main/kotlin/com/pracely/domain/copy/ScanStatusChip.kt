@@ -16,7 +16,6 @@ enum class ScanChipTone {
 data class ScanStatusChip(
     val label: String,
     val tone: ScanChipTone,
-    val emoji: String,
 )
 
 object ScanStatusChipCopy {
@@ -28,7 +27,6 @@ object ScanStatusChipCopy {
             isAddressChange(lower) -> ScanStatusChip(
                 label = "Address updated",
                 tone = ScanChipTone.ADDRESS,
-                emoji = "📍",
             )
 
             status == CanonicalStatus.FAILED ||
@@ -43,21 +41,18 @@ object ScanStatusChipCopy {
                 "undelivered" in lower -> ScanStatusChip(
                 label = "Problem",
                 tone = ScanChipTone.PROBLEM,
-                emoji = "❌",
             )
 
             status == CanonicalStatus.DELIVERED ||
                 "delivered" in lower -> ScanStatusChip(
                 label = "Delivered",
                 tone = ScanChipTone.DELIVERED,
-                emoji = "🏠",
             )
 
             status == CanonicalStatus.OUT_FOR_DELIVERY ||
                 "out for delivery" in lower -> ScanStatusChip(
                 label = "Out for delivery",
                 tone = ScanChipTone.OUT_FOR_DELIVERY,
-                emoji = "🚚",
             )
 
             status == CanonicalStatus.ATTEMPT_MISSED ||
@@ -68,7 +63,6 @@ object ScanStatusChipCopy {
                 "consignee not available" in lower -> ScanStatusChip(
                 label = "Delivery attempt",
                 tone = ScanChipTone.ATTEMPT,
-                emoji = "⚠",
             )
 
             status == CanonicalStatus.PICKED_UP ||
@@ -76,7 +70,6 @@ object ScanStatusChipCopy {
                 "pickup" in lower -> ScanStatusChip(
                 label = "Picked up",
                 tone = ScanChipTone.PICKED_UP,
-                emoji = "📦",
             )
 
             status == CanonicalStatus.IN_TRANSIT ||
@@ -87,7 +80,6 @@ object ScanStatusChipCopy {
                 "in transit" in lower -> ScanStatusChip(
                 label = "In transit",
                 tone = ScanChipTone.TRANSIT,
-                emoji = "✈",
             )
 
             status == CanonicalStatus.AT_HUB ||
@@ -97,7 +89,6 @@ object ScanStatusChipCopy {
                 "connected" in lower -> ScanStatusChip(
                 label = "Facility reached",
                 tone = ScanChipTone.FACILITY,
-                emoji = "🟢",
             )
 
             else -> null
