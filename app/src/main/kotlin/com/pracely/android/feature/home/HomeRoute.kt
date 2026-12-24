@@ -114,6 +114,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -504,7 +505,10 @@ private fun HomeWeatherHeader(
             val lastSeenPlace = brief.lastSeenPlace
             if (lastSeenLabel != null && lastSeenPlace != null) {
                 Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.semantics(mergeDescendants = true) { },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     IconText(
                         icon = Icons.Outlined.Place,
                         text = lastSeenLabel,
@@ -1225,6 +1229,7 @@ private fun HomeFreshnessFooter(
     ) {
         Column(
             modifier = Modifier
+                .semantics(mergeDescendants = true) { }
                 .padding(horizontal = PracelySpacing.sm, vertical = PracelySpacing.xs)
                 .graphicsLayer { alpha = fade.value },
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -1285,6 +1290,7 @@ private fun HomeRecentActivity(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .semantics(mergeDescendants = true) { }
                     .padding(vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1545,27 +1551,13 @@ private fun ShipmentCard(
     val floatY = (sin(live * PI).toFloat()) * 2.2f
     val liveScale = 1f + live * 0.018f
     val liveTilt = (live - 0.5f) * 1.4f
-    val a11yLabel = buildString {
-        append(headline)
-        productLine?.let {
-            append(", ")
-            append(it)
-        }
-        append(", ")
-        append(snapshot.statusLine)
-        append(", ")
-        append(courierName)
-        if (shipment.isFavorite) append(", favorite")
-        if (isArchived) append(", archived")
-    }
-
     PracelyCard(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier
             .semantics(mergeDescendants = true) {
-                contentDescription = a11yLabel
                 role = Role.Button
+                if (isArchived) stateDescription = "Archived"
             }
             .graphicsLayer {
                 translationY = floatY

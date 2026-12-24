@@ -6,9 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,6 +78,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pracely.core.ui.component.rememberIdleMotion
 import com.pracely.core.ui.theme.LocalDarkTheme
 import com.pracely.core.ui.theme.PracelyThemeTokens
 import com.pracely.domain.journey.JourneyPath
@@ -784,10 +783,10 @@ private fun FacilityMapView(
         }
     }
 
-    val pulse = rememberInfiniteTransition(label = "mapHaloPulse")
-    val pulseRadius by pulse.animateFloat(
+    val pulseRadius by rememberIdleMotion(
         initialValue = 16f,
         targetValue = 26f,
+        restingValue = 20f,
         animationSpec = infiniteRepeatable(
             animation = tween(1_800, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,

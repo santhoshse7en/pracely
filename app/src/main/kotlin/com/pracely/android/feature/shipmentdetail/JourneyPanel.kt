@@ -10,10 +10,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -90,6 +88,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.pracely.android.ui.format.formatShortRelativeAgo
 import com.pracely.core.ui.component.IconText
+import com.pracely.core.ui.component.rememberIdleMotion
 import com.pracely.domain.journey.JourneyPath
 import com.pracely.domain.journey.JourneyStop
 import com.pracely.domain.journey.JourneyStopKind
@@ -480,10 +479,10 @@ private fun LiveLocationHero(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
-    val pulse = rememberInfiniteTransition(label = "livePulse")
-    val halo by pulse.animateFloat(
+    val halo by rememberIdleMotion(
         initialValue = 0.55f,
         targetValue = 1f,
+        restingValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 2_000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
@@ -692,10 +691,10 @@ private fun ReplayControls(
             }
         }
     } else {
-        val replaySpin = rememberInfiniteTransition(label = "replayHint")
-        val spin by replaySpin.animateFloat(
+        val spin by rememberIdleMotion(
             initialValue = 0f,
             targetValue = 360f,
+            restingValue = 0f,
             animationSpec = infiniteRepeatable(
                 animation = keyframes {
                     durationMillis = 4_200
@@ -793,10 +792,10 @@ private fun ContinuousJourneyRoute(
         (progress * last).coerceIn(0f, last.toFloat())
     }
     // Continuous drift toward the next hub — Maps-style, not a bounce.
-    val idleTransition = rememberInfiniteTransition(label = "journeyIdle")
-    val idleLegProgress by idleTransition.animateFloat(
+    val idleLegProgress by rememberIdleMotion(
         initialValue = 0.06f,
         targetValue = 0.9f,
+        restingValue = 0.5f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 3_600, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
@@ -987,10 +986,10 @@ private fun JourneyNodeDot(
 ) {
     when {
         active -> {
-            val pulse = rememberInfiniteTransition(label = "nodePulse")
-            val halo by pulse.animateFloat(
+            val halo by rememberIdleMotion(
                 initialValue = 0.55f,
                 targetValue = 1f,
+                restingValue = 1f,
                 animationSpec = infiniteRepeatable(
                     animation = tween(durationMillis = 2_000, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Reverse,
