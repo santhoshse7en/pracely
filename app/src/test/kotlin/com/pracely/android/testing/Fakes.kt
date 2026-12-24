@@ -161,6 +161,7 @@ class RecordingRefreshCoordinator : RefreshCoordinator {
     val singleRefreshes = mutableListOf<Pair<ShipmentId, Long>>()
     val batchRefreshes = mutableListOf<Long>()
     var nextOutcome: RefreshOutcome = RefreshOutcome.Unchanged
+    var batchResults: List<Pair<ShipmentId, RefreshOutcome>> = emptyList()
 
     override suspend fun refreshShipment(id: ShipmentId, minFreshnessMillis: Long): RefreshOutcome {
         singleRefreshes += id to minFreshnessMillis
@@ -171,7 +172,7 @@ class RecordingRefreshCoordinator : RefreshCoordinator {
         minFreshnessMillis: Long,
     ): List<Pair<ShipmentId, RefreshOutcome>> {
         batchRefreshes += minFreshnessMillis
-        return emptyList()
+        return batchResults
     }
 }
 

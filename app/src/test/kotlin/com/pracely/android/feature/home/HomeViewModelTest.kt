@@ -17,6 +17,8 @@ import com.pracely.domain.model.ShipmentId
 import com.pracely.domain.model.TrackingEvent
 import com.pracely.domain.model.TrackingNumber
 import com.pracely.domain.repository.ShipmentFilter
+import com.pracely.domain.result.DomainError
+import com.pracely.domain.result.RefreshOutcome
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -30,10 +32,12 @@ class HomeViewModelTest {
     private val readRepository = FakeShipmentReadRepository()
     private val writeRepository = FakeShipmentWriteRepository()
 
+    private val coordinator = RecordingRefreshCoordinator()
+
     private fun viewModel() = HomeViewModel(
         readRepository = readRepository,
         writeRepository = writeRepository,
-        refreshCoordinator = RecordingRefreshCoordinator(),
+        refreshCoordinator = coordinator,
         courierRegistry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider())),
     )
 
@@ -84,6 +88,33 @@ class HomeViewModelTest {
             assertEquals(listOf(detail), writeRepository.imported)
         }
     }
+
+    @Test
+    fun refresh_withOnlyWebsiteCouriers_doesNotBlameTheConnection() = runTest {
+        coordinator.batchResults = listOf(ShipmentId("a") to websiteOnly)
+        val vm = viewModel()
+
+        vm.refreshError.test {
+            vm.refreshAll()
+            assertEquals("These packages update on the courier's website", awaitItem())
+        }
+    }
+
+    @Test
+    fun refresh_whenEveryTrackableCourierFails_reportsIt() = runTest {
+        coordinator.batchResults = listOf(
+            ShipmentId("a") to websiteOnly,
+            ShipmentId("b") to RefreshOutcome.Failed(DomainError.Network("offline")),
+        )
+        val vm = viewModel()
+
+        vm.refreshError.test {
+            vm.refreshAll()
+            assertEquals("Couldn't reach couriers — try again soon", awaitItem())
+        }
+    }
+
+    private val websiteOnly = RefreshOutcome.Failed(DomainError.Unsupported("Opens on their website"))
 
     private suspend fun HomeViewModel.visibleIds(): List<String> =
         shipments.asSnapshot().map { it.id.value }

@@ -41,6 +41,9 @@ import com.pracely.domain.repository.ShipmentWriteRepository
 import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -393,13 +396,25 @@ class RefreshCoordinatorImpl @Inject constructor(
         return mutex.withLock { refreshLocked(id, minFreshnessMillis) }
     }
 
+    /**
+     * Couriers run side by side so a slow one can't hold up the rest. Each courier still
+     * gets one request at a time, which keeps us polite and lets its cooldown apply.
+     */
     override suspend fun refreshActiveShipments(
         minFreshnessMillis: Long,
-    ): List<Pair<ShipmentId, RefreshOutcome>> =
-        shipmentDao.activeShipmentIds().map { raw ->
-            val shipmentId = ShipmentId(raw)
-            shipmentId to refreshShipment(shipmentId, minFreshnessMillis)
-        }
+    ): List<Pair<ShipmentId, RefreshOutcome>> = coroutineScope {
+        val ids = shipmentDao.activeShipmentIds()
+        val outcomes = ids
+            .groupBy { shipmentDao.getById(it)?.courierId }
+            .values
+            .map { courierIds ->
+                async { courierIds.map { it to refreshShipment(ShipmentId(it), minFreshnessMillis) } }
+            }
+            .awaitAll()
+            .flatten()
+            .toMap()
+        ids.map { ShipmentId(it) to outcomes.getValue(it) }
+    }
 
     @Suppress("ReturnCount") // Guard clauses (missing row, freshness, cooldown) return early by design.
     private suspend fun refreshLocked(id: ShipmentId, minFreshnessMillis: Long): RefreshOutcome {

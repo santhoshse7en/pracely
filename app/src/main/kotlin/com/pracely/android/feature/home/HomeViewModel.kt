@@ -20,6 +20,7 @@ import com.pracely.domain.repository.ShipmentFilter
 import com.pracely.domain.repository.ShipmentListQuery
 import com.pracely.domain.repository.ShipmentReadRepository
 import com.pracely.domain.repository.ShipmentWriteRepository
+import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.RefreshOutcome
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -247,9 +248,17 @@ class HomeViewModel @Inject constructor(
     ): RefreshFeedback? {
         // Empty inbox: stop the spinner quietly — no friction.
         if (results.isEmpty()) return null
-        val outcomes = results.map { it.second }
-        if (outcomes.all { it is RefreshOutcome.Failed }) {
-            return RefreshFeedback.Error("Couldn't reach couriers — try again soon")
+        val failures = results.map { it.second }.filterIsInstance<RefreshOutcome.Failed>()
+        if (failures.size == results.size) {
+            // Website-only couriers can't refresh in-app; that isn't a connection problem.
+            val websiteOnly = failures.all { it.error is DomainError.Unsupported }
+            return RefreshFeedback.Error(
+                if (websiteOnly) {
+                    "These packages update on the courier's website"
+                } else {
+                    "Couldn't reach couriers — try again soon"
+                },
+            )
         }
         val courierNames = results
             .filter { it.second !is RefreshOutcome.Skipped && it.second !is RefreshOutcome.Failed }

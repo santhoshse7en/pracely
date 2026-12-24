@@ -23,7 +23,10 @@ import com.pracely.domain.repository.RefreshCoordinator
 import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -266,16 +269,59 @@ class RefreshCoordinatorTest {
         assertTrue(db.shipmentDao().getById(SHIPMENT_ID)!!.deliveredAt!! >= before)
     }
 
+    @Test
+    fun refreshAll_doesNotLetASlowCourierHoldUpTheOthers() = runBlocking {
+        val fastDone = CompletableDeferred<Unit>()
+        val slow = CallbackProvider(CourierId.BlueDart) { fastDone.await() }
+        val fast = CallbackProvider(CourierId.Ekart) { fastDone.complete(Unit) }
+        db.shipmentDao().insert(entity(id = "slow", courierId = CourierId.BlueDart))
+        db.shipmentDao().insert(entity(id = "fast", courierId = CourierId.Ekart))
+
+        // Sequential refresh would wait on the slow courier forever.
+        val results = withTimeout(5_000) { coordinatorFor(slow, fast).refreshActiveShipments(0L) }
+
+        assertEquals(setOf("slow", "fast"), results.map { it.first.value }.toSet())
+        assertTrue(results.all { it.second is RefreshOutcome.Updated })
+    }
+
+    @Test
+    fun refreshAll_asksEachCourierForOnePackageAtATime() = runBlocking {
+        var inFlight = 0
+        var peak = 0
+        val courier = CallbackProvider(CourierId.Ekart) {
+            peak = maxOf(peak, ++inFlight)
+            yield()
+            inFlight--
+        }
+        repeat(3) { db.shipmentDao().insert(entity(id = "s$it", courierId = CourierId.Ekart)) }
+
+        val results = coordinatorFor(courier).refreshActiveShipments(0L)
+
+        assertEquals(3, results.size)
+        assertEquals(1, peak)
+    }
+
     // region fixtures
+
+    private fun coordinatorFor(vararg providers: CourierProvider) = RefreshCoordinatorImpl(
+        database = db,
+        shipmentDao = db.shipmentDao(),
+        trackingEventDao = db.trackingEventDao(),
+        courierRegistry = DefaultCourierRegistry(providers.toList()),
+        notificationDispatcher = notifications,
+        notificationPolicy = NotificationPolicy(),
+    ).apply { networkRetryDelaysMs = longArrayOf() }
 
     private fun entity(
         status: String = "UNKNOWN",
         updatedAt: Long = 1L,
         notificationEnabled: Boolean = true,
+        id: String = SHIPMENT_ID,
+        courierId: CourierId = CourierId.Delhivery,
     ) = ShipmentEntity(
-        id = SHIPMENT_ID,
-        trackingNumber = "123456789012",
-        courierId = CourierId.Delhivery.value,
+        id = id,
+        trackingNumber = "123456789012-$id",
+        courierId = courierId.value,
         title = null,
         canonicalStatus = status,
         etaAt = null,
@@ -352,6 +398,34 @@ class RefreshCoordinatorTest {
             callCount++
             onTrack()
             return checkNotNull(outcomes.removeFirstOrNull()) { "No scripted outcome left" }
+        }
+    }
+
+    /** Runs [onTrack] as the network call, then reports the package in transit. */
+    private class CallbackProvider(
+        override val id: CourierId,
+        private val onTrack: suspend () -> Unit,
+    ) : CourierProvider {
+        override val displayName: String = id.value
+        override val access: CourierAccess = CourierAccess.DIRECT
+        override val capabilities: Set<CourierCapability> = setOf(CourierCapability.TRACK)
+
+        override fun detect(trackingNumber: TrackingNumber): DetectionResult =
+            DetectionResult(id, DetectionConfidence.NONE)
+
+        override suspend fun track(trackingNumber: TrackingNumber): Outcome<TrackingSnapshot> {
+            onTrack()
+            return Outcome.Success(
+                TrackingSnapshot(
+                    trackingNumber = trackingNumber,
+                    courierId = id,
+                    status = CanonicalStatus.IN_TRANSIT,
+                    events = emptyList(),
+                    etaEpochMillis = null,
+                    contentFingerprint = "fp-${trackingNumber.value}",
+                    fetchedAtEpochMillis = System.currentTimeMillis(),
+                ),
+            )
         }
     }
 
