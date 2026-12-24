@@ -84,7 +84,7 @@ class DtdcCourierProvider(
 
             try {
                 httpClient.newCall(request).execute().use { response ->
-                    val body = response.body?.string().orEmpty()
+                    val body = response.body.string()
                     mapResponse(awb, response, body)
                 }
             } catch (_: IOException) {

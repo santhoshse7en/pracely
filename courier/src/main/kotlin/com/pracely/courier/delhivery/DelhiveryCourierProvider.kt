@@ -80,7 +80,7 @@ class DelhiveryCourierProvider(
 
             try {
                 httpClient.newCall(request).execute().use { response ->
-                    val body = response.body?.string().orEmpty()
+                    val body = response.body.string()
                     when {
                         response.code == 404 ->
                             Outcome.Failure(DomainError.NotFound("Waybill not found"))

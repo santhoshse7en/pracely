@@ -85,7 +85,7 @@ class ShadowfaxCourierProvider(
                     .build()
 
                 httpClient.newCall(request).execute().use { response ->
-                    val body = response.body?.string().orEmpty()
+                    val body = response.body.string()
                     when {
                         response.code == 401 || response.code == 403 ->
                             Outcome.Failure(DomainError.Blocked("Shadowfax rejected the tracking session"))
@@ -137,7 +137,7 @@ class ShadowfaxCourierProvider(
                 if (!token.isNullOrBlank()) return token
             }
             // Fallback: some CDN responses embed the public client token in the SPA shell.
-            val html = response.body?.string().orEmpty()
+            val html = response.body.string()
             return STATIC_TOKEN_EMBED.find(html)?.groupValues?.get(1)
         }
     }

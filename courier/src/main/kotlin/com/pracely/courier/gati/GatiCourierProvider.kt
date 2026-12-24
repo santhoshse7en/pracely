@@ -79,7 +79,7 @@ class GatiCourierProvider(
 
             try {
                 httpClient.newCall(request).execute().use { response ->
-                    val responseBody = response.body?.string().orEmpty()
+                    val responseBody = response.body.string()
                     when {
                         response.code == 404 ->
                             Outcome.Failure(DomainError.NotFound("Docket not found"))

@@ -125,7 +125,7 @@ class XpressbeesCourierProvider(
             .build()
         httpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return null
-            val body = response.body?.string().orEmpty()
+            val body = response.body.string()
             if (body.isBlank()) return null
             return XpressbeesAltchaSolver.solveChallengeJson(body)
         }
@@ -142,7 +142,7 @@ class XpressbeesCourierProvider(
             .header("Referer", trackingWebsiteUrl(TrackingNumber(awb)))
             .build()
         httpClient.newCall(request).execute().use { response ->
-            return HttpBody(response.code, response.body?.string().orEmpty())
+            return HttpBody(response.code, response.body.string())
         }
     }
 
@@ -155,7 +155,7 @@ class XpressbeesCourierProvider(
             .header("Referer", "$baseUrl/shipment/tracking")
             .build()
         httpClient.newCall(request).execute().use { response ->
-            return HttpBody(response.code, response.body?.string().orEmpty())
+            return HttpBody(response.code, response.body.string())
         }
     }
 
