@@ -1,5 +1,5 @@
 [versions]
-agp = "8.13.2"
+agp = "9.5.3"
 kotlin = "2.3.21"
 ksp = "2.3.16"
 coreKtx = "1.18.0"
@@ -9,7 +9,7 @@ activityCompose = "1.13.1"
 lifecycle = "2.10.0"
 composeBom = "2026.06.01"
 navigation = "2.9.8"
-hilt = "2.58"
+hilt = "2.61"
 hiltNavigationCompose = "1.3.0"
 room = "2.8.5"
 datastore = "1.3.0"
@@ -124,7 +124,6 @@ detekt-formatting = { group = "io.gitlab.arturbosch.detekt", name = "detekt-form
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 android-test = { id = "com.android.test", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
