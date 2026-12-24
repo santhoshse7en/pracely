@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.pracely.core.R
 import com.pracely.core.datastore.LockScreenNotificationMode
 import com.pracely.core.datastore.UserPreferencesRepository
 import com.pracely.domain.model.CanonicalStatus
@@ -90,13 +91,13 @@ class NotificationDispatcherImpl @Inject constructor(
 
         // Redacted lock-screen face: no tracking number, no courier, no merchant.
         val publicVersion = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setSmallIcon(R.drawable.ic_pracely_mark)
             .setContentTitle("Package update")
             .setContentText(shipment.status.displayLabel())
             .build()
 
         val notification = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setSmallIcon(R.drawable.ic_pracely_mark)
             .setContentTitle(title)
             .setContentText(body)
             .setContentIntent(detailPendingIntent(shipment.id.value))
@@ -116,7 +117,7 @@ class NotificationDispatcherImpl @Inject constructor(
             .build()
 
         val summary = NotificationCompat.Builder(context, CHANNEL_DELIVERY)
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setSmallIcon(R.drawable.ic_pracely_mark)
             .setContentTitle("Shipment updates")
             .setGroup(GROUP_SHIPMENTS)
             .setGroupSummary(true)
