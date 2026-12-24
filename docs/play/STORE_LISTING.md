@@ -5,11 +5,13 @@ Graphics: upload everything in [`store/`](./store/). To rebuild them, run `pytho
 
 ---
 
-## App name
+## App name (≤30 characters)
 
 ```text
-Pracely
+Pracely: Parcel Tracker
 ```
+
+Store title only. The name under the icon on the phone stays `Pracely`.
 
 ## Short description (≤80 characters)
 
@@ -104,7 +106,7 @@ Answer the IARC questionnaire honestly:
 
 | Asset | Size | File |
 |-------|------|------|
-| App icon | 512×512 | `icon-512.png` |
+| App icon | 512×512 | `store/icon.png` |
 | Feature graphic | 1024×500 | `store/feature_graphic.png` |
 | Phone screenshots, in this order | 1080×1920 | `store/01_home.png` to `store/06_privacy.png` |
 

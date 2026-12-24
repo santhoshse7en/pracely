@@ -20,7 +20,7 @@ All images are **1080×2400** (phone). Upload order recommended for Main store l
 Also ready:
 
 - Feature graphic: [`feature-graphic.png`](./feature-graphic.png) (1024×500)
-- High-res icon: [`icon-512.png`](./icon-512.png) (512×512)
+- High-res icon: [`store/icon.png`](./store/icon.png) (512×512)
 
 ## Regenerate
 
@@ -38,4 +38,4 @@ Uses debug-only seed (`--ez pracely_seed_screenshots true` + `app/src/debug/asse
 
 1. Main store listing → Phone screenshots → upload **at least 2**, preferably all 7 above in order.  
 2. Feature graphic → `feature-graphic.png`  
-3. High-res icon → `icon-512.png`
+3. High-res icon → `store/icon.png`

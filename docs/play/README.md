@@ -16,7 +16,7 @@ Operator docs to finish Google Play production.
 | [`COLD_START.md`](./COLD_START.md) | Mid-range cold-start measurement |
 | [`SCREENSHOTS.md`](./SCREENSHOTS.md) | Phone screenshots + upload order |
 | [`feature-graphic.png`](./feature-graphic.png) | 1024×500 Play feature graphic |
-| [`icon-512.png`](./icon-512.png) | 512×512 high-res icon |
+| [`store/icon.png`](./store/icon.png) | 512×512 high-res icon |
 
 Legal HTML (live):
 
