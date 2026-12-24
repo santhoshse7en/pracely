@@ -146,10 +146,10 @@ class ShadowfaxCourierProvider(
         const val DEFAULT_TRACKER_URL = "https://tracker.shadowfax.in/"
         const val DEFAULT_API_BASE_URL = "https://saruman.shadowfax.in"
 
-        /** e.g. SF3487236798SIN, SF891398043KAK */
+        /** e.g. SF0000000001SIN, SF000000001KAK */
         private val AWB_SF_STRICT = Regex("^SF\\d{8,13}[A-Z]{2,3}$")
 
-        /** e.g. R2191503893FPL, R612267653KR */
+        /** e.g. R0000000001FPL, R000000001KR */
         private val AWB_R_STRICT = Regex("^R\\d{8,12}[A-Z]{2,3}$")
         private val AWB_SF_LOOSE = Regex("^SF\\d{8,15}$")
         private val AWB_R_LOOSE = Regex("^R\\d{9,14}$")

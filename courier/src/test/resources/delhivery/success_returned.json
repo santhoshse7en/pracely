@@ -3,12 +3,12 @@
   "message": "Success",
   "data": [
     {
-      "awb": "195042583128342",
+      "awb": "100000000000001",
       "currentFlow": "Reverse",
       "deliveryDate_v1": "Returned on 19 Jun",
       "deliveryPillLabel": "Return",
       "hqStatus": "DTO",
-      "referenceNo": "1206014103",
+      "referenceNo": "1200000001",
       "status": {
         "instructions": "RETURN Accepted",
         "status": "DELIVERED_SELLER",

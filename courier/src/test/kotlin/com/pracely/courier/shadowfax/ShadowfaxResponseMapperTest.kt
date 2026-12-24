@@ -18,7 +18,7 @@ class ShadowfaxResponseMapperTest {
     @Test
     fun deliveredFixture_mapsFullTimeline() {
         val outcome = mapper.map(
-            TrackingNumber("SF3487236798SIN"),
+            TrackingNumber("SF0000000001SIN"),
             fixture("success_delivered.json"),
             fetchedAt = 1_000L,
         )
@@ -38,7 +38,7 @@ class ShadowfaxResponseMapperTest {
     @Test
     fun rtoFixture_prefersReturnInProgressOverFailed() {
         val outcome = mapper.map(
-            TrackingNumber("SF3487236798SIN"),
+            TrackingNumber("SF0000000001SIN"),
             fixture("success_rto.json"),
             fetchedAt = 1_000L,
         )
@@ -60,7 +60,7 @@ class ShadowfaxResponseMapperTest {
     @Test
     fun htmlBody_returnsParseFailure() {
         val outcome = mapper.map(
-            TrackingNumber("SF3487236798SIN"),
+            TrackingNumber("SF0000000001SIN"),
             "<html>spa</html>",
             fetchedAt = 1_000L,
         )
@@ -98,13 +98,13 @@ class ShadowfaxCourierProviderTest {
 
     @Test
     fun sfWithSuffix_isHighConfidence() {
-        val result = provider.detect(TrackingNumber("SF3487236798SIN"))
+        val result = provider.detect(TrackingNumber("SF0000000001SIN"))
         assertEquals(DetectionConfidence.HIGH, result.confidence)
     }
 
     @Test
     fun rPrefixWithSuffix_isHighConfidence() {
-        val result = provider.detect(TrackingNumber("R612267653KR"))
+        val result = provider.detect(TrackingNumber("R000000001KR"))
         assertEquals(DetectionConfidence.HIGH, result.confidence)
     }
 
@@ -122,14 +122,14 @@ class ShadowfaxCourierProviderTest {
 
     @Test
     fun delhiveryShape_isNotShadowfax() {
-        val result = provider.detect(TrackingNumber("190418298282"))
+        val result = provider.detect(TrackingNumber("100000000001"))
         assertEquals(DetectionConfidence.NONE, result.confidence)
     }
 
     @Test
     fun websiteUrl_pointsAtNewTracker() {
-        val url = provider.trackingWebsiteUrl(TrackingNumber("SF3487236798SIN"))
-        assertTrue(url.contains("SF3487236798SIN"))
+        val url = provider.trackingWebsiteUrl(TrackingNumber("SF0000000001SIN"))
+        assertTrue(url.contains("SF0000000001SIN"))
         assertTrue(url.startsWith("https://tracker.shadowfax.in/"))
     }
 

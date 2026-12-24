@@ -16,7 +16,7 @@ class EkartResponseMapperTest {
     fun inTransitFixture_prefersProviderRollupOverLastScan() {
         // Rollup IN_TRANSIT wins over the last scan ("Dispatched to MotherHub"),
         // per STATUS_SYSTEM.md §5. Here both map to IN_TRANSIT; assert the pipeline.
-        val outcome = mapper.map(TrackingNumber("FMPC2427425830"), fixture("success_in_transit.json"), 1_000L)
+        val outcome = mapper.map(TrackingNumber("FMPC0000000001"), fixture("success_in_transit.json"), 1_000L)
         val snapshot = (outcome as Outcome.Success).value
         assertEquals(CanonicalStatus.IN_TRANSIT, snapshot.status)
         assertEquals(4, snapshot.events.size)
@@ -30,7 +30,7 @@ class EkartResponseMapperTest {
 
     @Test
     fun deliveredFixture_mapsTerminalStatus() {
-        val outcome = mapper.map(TrackingNumber("SRTP7811155562"), fixture("success_delivered.json"), 1_000L)
+        val outcome = mapper.map(TrackingNumber("SRTP0000000001"), fixture("success_delivered.json"), 1_000L)
         val snapshot = (outcome as Outcome.Success).value
         assertEquals(CanonicalStatus.DELIVERED, snapshot.status)
         assertEquals(CanonicalStatus.DELIVERED, snapshot.events.last().status)
@@ -49,7 +49,7 @@ class EkartResponseMapperTest {
         // Ekart serves its SPA shell when the session bootstrap fails; the mapper
         // must not try to parse HTML as tracking data.
         val outcome = mapper.map(
-            TrackingNumber("FMPC2427425830"),
+            TrackingNumber("FMPC0000000001"),
             "<!DOCTYPE><html><head><title>EKL</title></head></html>",
             1_000L,
         )
@@ -58,7 +58,7 @@ class EkartResponseMapperTest {
 
     @Test
     fun malformedJson_returnsParseFailure() {
-        val outcome = mapper.map(TrackingNumber("FMPC2427425830"), "not json {", 1_000L)
+        val outcome = mapper.map(TrackingNumber("FMPC0000000001"), "not json {", 1_000L)
         assertTrue((outcome as Outcome.Failure).error is DomainError.Parse)
     }
 
@@ -72,15 +72,15 @@ class EkartResponseMapperTest {
               ]
             }
         """.trimIndent()
-        val outcome = mapper.map(TrackingNumber("FMPC2427425830"), body, 1_000L)
+        val outcome = mapper.map(TrackingNumber("FMPC0000000001"), body, 1_000L)
         val snapshot = (outcome as Outcome.Success).value
         assertEquals(CanonicalStatus.DELIVERED, snapshot.status)
     }
 
     @Test
     fun fingerprint_isStableAcrossIdenticalPayloads() {
-        val a = mapper.map(TrackingNumber("FMPC2427425830"), fixture("success_in_transit.json"), 1_000L)
-        val b = mapper.map(TrackingNumber("FMPC2427425830"), fixture("success_in_transit.json"), 2_000L)
+        val a = mapper.map(TrackingNumber("FMPC0000000001"), fixture("success_in_transit.json"), 1_000L)
+        val b = mapper.map(TrackingNumber("FMPC0000000001"), fixture("success_in_transit.json"), 2_000L)
         assertEquals(
             (a as Outcome.Success).value.contentFingerprint,
             (b as Outcome.Success).value.contentFingerprint,

@@ -11,7 +11,7 @@ import org.junit.Test
 
 /**
  * Fixtures are trimmed copies of real `/trackdartresultthirdparty` pages
- * (waybill 21040424355 and a synthetic not-found), pinning the markup shapes
+ * (waybill 10000000003 and a synthetic not-found), pinning the markup shapes
  * the regex extraction depends on.
  */
 class BlueDartResponseMapperTest {
@@ -19,7 +19,7 @@ class BlueDartResponseMapperTest {
 
     @Test
     fun deliveredFixture_mapsRollupEventsAndChronology() {
-        val outcome = mapper.map(TrackingNumber("21040424355"), fixture("delivered.html"), 1_000L)
+        val outcome = mapper.map(TrackingNumber("10000000003"), fixture("delivered.html"), 1_000L)
         val snapshot = (outcome as Outcome.Success).value
 
         assertEquals(CanonicalStatus.DELIVERED, snapshot.status)
@@ -38,7 +38,7 @@ class BlueDartResponseMapperTest {
 
     @Test
     fun deliveredFixture_mapsIntermediateScanVocabulary() {
-        val outcome = mapper.map(TrackingNumber("21040424355"), fixture("delivered.html"), 1_000L)
+        val outcome = mapper.map(TrackingNumber("10000000003"), fixture("delivered.html"), 1_000L)
         val events = (outcome as Outcome.Success).value.events
         val byRaw = events.associateBy { it.rawStatus }
 
@@ -60,7 +60,7 @@ class BlueDartResponseMapperTest {
     fun redirectedFixture_oldAwbKeepsItsOwnScansAndSuccessor() {
         // Tracking the redirected (old) AWB must show THAT waybill's journey —
         // breathing space before the user continues onto the replacement.
-        val outcome = mapper.map(TrackingNumber("36127498223"), fixture("redirected_in_transit.html"), 1_000L)
+        val outcome = mapper.map(TrackingNumber("10000000002"), fixture("redirected_in_transit.html"), 1_000L)
         val snapshot = (outcome as Outcome.Success).value
 
         assertEquals(CanonicalStatus.REROUTED, snapshot.status)
@@ -70,13 +70,13 @@ class BlueDartResponseMapperTest {
         assertEquals("Shipment Redirected On New Airway Bill", snapshot.events.last().rawStatus)
         val times = snapshot.events.mapNotNull { it.eventTimeEpochMillis }
         assertEquals(times, times.sorted())
-        assertEquals("18051676204", snapshot.successorTrackingNumber?.value)
+        assertEquals("10000000001", snapshot.successorTrackingNumber?.value)
     }
 
     @Test
     fun redirectedFixture_trackingNewAwb_doesNotOfferSuccessor() {
         // Once the user continues onto the replacement AWB, the handoff must stop.
-        val outcome = mapper.map(TrackingNumber("18051676204"), fixture("redirected_in_transit.html"), 1_000L)
+        val outcome = mapper.map(TrackingNumber("10000000001"), fixture("redirected_in_transit.html"), 1_000L)
         val snapshot = (outcome as Outcome.Success).value
         assertNull(snapshot.successorTrackingNumber)
         assertEquals(2, snapshot.events.size)
@@ -92,7 +92,7 @@ class BlueDartResponseMapperTest {
     fun helpBlockAlone_isNotMistakenForNotFound() {
         // Every result page ships a hidden "no information on the Waybill" help
         // block; only the explicit "Records Not Found" alert may mean not-found.
-        val outcome = mapper.map(TrackingNumber("36127498223"), fixture("redirected_in_transit.html"), 1_000L)
+        val outcome = mapper.map(TrackingNumber("10000000002"), fixture("redirected_in_transit.html"), 1_000L)
         assertTrue(outcome is Outcome.Success)
     }
 
@@ -106,7 +106,7 @@ class BlueDartResponseMapperTest {
     fun unrelatedHtml_returnsParseFailure() {
         // A redesigned page must fail as Parse, never fabricate a snapshot.
         val outcome = mapper.map(
-            TrackingNumber("21040424355"),
+            TrackingNumber("10000000003"),
             "<!DOCTYPE html><html><body><h1>Welcome to Blue Dart</h1></body></html>",
             1_000L,
         )
@@ -115,14 +115,14 @@ class BlueDartResponseMapperTest {
 
     @Test
     fun blankBody_returnsParseFailure() {
-        val outcome = mapper.map(TrackingNumber("21040424355"), "   ", 1_000L)
+        val outcome = mapper.map(TrackingNumber("10000000003"), "   ", 1_000L)
         assertTrue((outcome as Outcome.Failure).error is DomainError.Parse)
     }
 
     @Test
     fun fingerprint_isStableAcrossIdenticalPages() {
-        val a = mapper.map(TrackingNumber("21040424355"), fixture("delivered.html"), 1_000L)
-        val b = mapper.map(TrackingNumber("21040424355"), fixture("delivered.html"), 2_000L)
+        val a = mapper.map(TrackingNumber("10000000003"), fixture("delivered.html"), 1_000L)
+        val b = mapper.map(TrackingNumber("10000000003"), fixture("delivered.html"), 2_000L)
         assertEquals(
             (a as Outcome.Success).value.contentFingerprint,
             (b as Outcome.Success).value.contentFingerprint,
@@ -131,8 +131,8 @@ class BlueDartResponseMapperTest {
 
     @Test
     fun fingerprint_changesWhenStatusChanges() {
-        val transit = mapper.map(TrackingNumber("36127498223"), fixture("redirected_in_transit.html"), 1_000L)
-        val delivered = mapper.map(TrackingNumber("21040424355"), fixture("delivered.html"), 1_000L)
+        val transit = mapper.map(TrackingNumber("10000000002"), fixture("redirected_in_transit.html"), 1_000L)
+        val delivered = mapper.map(TrackingNumber("10000000003"), fixture("delivered.html"), 1_000L)
         assertTrue(
             (transit as Outcome.Success).value.contentFingerprint !=
                 (delivered as Outcome.Success).value.contentFingerprint,

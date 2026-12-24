@@ -102,7 +102,7 @@ fun SettingsRoute(
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val counts by viewModel.counts.collectAsStateWithLifecycle()
     val storageUsed by viewModel.storageUsed.collectAsStateWithLifecycle()
-    val lastUpdatedAt by viewModel.lastUpdatedAt.collectAsStateWithLifecycle()
+    val lastRefreshedAt by viewModel.lastRefreshedAt.collectAsStateWithLifecycle()
     val importPreview by viewModel.importPreview.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -229,7 +229,7 @@ fun SettingsRoute(
             YourDataCard(
                 totalShipments = totalShipments,
                 storageUsed = storageUsed,
-                lastUpdated = formatLastUpdated(lastUpdatedAt),
+                lastUpdated = formatLastUpdated(lastRefreshedAt),
                 autoDeletePolicy = prefs.autoDeletePolicy,
                 onAutoDeleteSelect = viewModel::setAutoDeletePolicy,
                 onExportClick = viewModel::exportTrackingHistory,
@@ -280,7 +280,7 @@ fun SettingsRoute(
 
     if (showPrivacyStorage) {
         PrivacyStorageDialog(
-            lastUpdatedAt = lastUpdatedAt,
+            lastRefreshedAt = lastRefreshedAt,
             storageUsed = storageUsed,
             onDismiss = { showPrivacyStorage = false },
         )
@@ -757,12 +757,10 @@ private fun PrivacyPromiseCard(
 
 @Composable
 private fun PrivacyStorageDialog(
-    lastUpdatedAt: Long?,
+    lastRefreshedAt: Long?,
     storageUsed: String,
     onDismiss: () -> Unit,
 ) {
-    val lastRefreshClock = formatClockTime(lastUpdatedAt)
-    val lastRefreshFull = formatLastUpdated(lastUpdatedAt)
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -780,11 +778,11 @@ private fun PrivacyStorageDialog(
             ) {
                 TrustBlock(
                     title = "Last refresh",
-                    body = lastRefreshClock ?: lastRefreshFull ?: "Not yet refreshed",
+                    body = formatLastUpdated(lastRefreshedAt) ?: "Not yet refreshed",
                 )
                 TrustBlock(
                     title = "Verification",
-                    body = if (lastUpdatedAt != null) {
+                    body = if (lastRefreshedAt != null) {
                         "Checked directly with couriers"
                     } else {
                         "Refresh a delivery to verify with the courier"

@@ -160,79 +160,6 @@ def tap_edit_text(xml: str) -> None:
         tap(540, 663, wait=0.5)
 
 
-def add_shipment(tracking: str, title: str) -> None:
-    print(f"Adding {tracking} ({title})…")
-    xml = ensure_home()
-    btn = (
-        find(xml, "Track package", prefer_lowest=True)
-        or find(xml, "Track Package", prefer_lowest=True)
-        or find(xml, "Track a package")
-    )
-    if not btn:
-        tap(850, 2180)
-    else:
-        tap(btn["cx"], btn["cy"])
-    sleep(1.5)
-    xml = dump()
-    # Dismiss clipboard suggestion if it steals focus / overlays the field
-    dismiss = find(xml, "Dismiss")
-    if dismiss:
-        tap(dismiss["cx"], dismiss["cy"], wait=0.8)
-        xml = dump()
-
-    tap_edit_text(xml)
-    sleep(0.4)
-    # Clear any existing text
-    adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
-    for _ in range(24):
-        adb("shell", "input", "keyevent", "KEYCODE_DEL")
-    sleep(0.2)
-    text(tracking)
-    sleep(1.0)
-    xml = dump()
-    if tracking not in xml:
-        tap_edit_text(xml)
-        text(tracking)
-        sleep(1.0)
-        xml = dump()
-    if tracking not in xml:
-        raise RuntimeError(f"Failed to enter tracking number {tracking}")
-    # optional title — expand Advanced if needed
-    name = find(xml, "Package name")
-    if not name:
-        adv = find(xml, "Advanced")
-        if adv:
-            tap(adv["cx"], adv["cy"], wait=0.8)
-            xml = dump()
-            name = find(xml, "Package name")
-    if name:
-        tap(540, name["cy"] + 40)
-        text(title.replace("%s", " "))
-    xml = dump()
-    cta = must_find(xml, "Track package", prefer_lowest=True)
-    tap(cta["cx"], cta["cy"], wait=7)
-    xml = dump()
-    # Expect detail or home with shipment (new hero / history copy included)
-    detail_markers = (
-        "How it travels",
-        "Tracking history",
-        "Your package is",
-        "Journey summary",
-        "Latest facility",
-        "In transit",
-        "Returning",
-    )
-    if tracking[-4:] not in xml and not any(m in xml for m in detail_markers):
-        # maybe still on add — wait more
-        sleep(4)
-        xml = dump()
-    # Back to home
-    adb("shell", "input", "keyevent", "4")
-    sleep(1.5)
-    xml = ensure_home()
-    print("  home now has:", "Active (" in xml or "No deliveries" in xml)
-
-
 def seed_from_backup() -> None:
     """Import debug asset screenshot_seed_backup.json (offline, deterministic UI)."""
     # Keep courier HTTPS from overwriting the seed mid-capture.
@@ -313,16 +240,7 @@ def main() -> None:
     xml = dump()
     if "No deliveries yet" in xml or "Nothing to track yet" in xml or "Active (" not in xml:
         # Prefer offline seed — emulator courier HTTPS is often blocked/flaky.
-        try:
-            seed_from_backup()
-        except Exception as seed_err:
-            print(f"Seed backup failed ({seed_err}); falling back to live AWBs…")
-            add_shipment("18051676204", "Laptop%scase")
-            add_shipment("195042583128342", "Running%sshoes")
-            xml = ensure_home()
-            if "Active (2)" not in xml and "Active (1)" not in xml:
-                print(xml[0:500])
-                raise RuntimeError("Shipments not present on home after seeding")
+        seed_from_backup()
 
     print("Capturing screens…")
     try:

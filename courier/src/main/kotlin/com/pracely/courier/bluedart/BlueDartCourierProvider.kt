@@ -45,7 +45,7 @@ class BlueDartCourierProvider(
     override fun detect(trackingNumber: TrackingNumber): DetectionResult {
         val n = normalizeTracking(trackingNumber)
         val confidence = when {
-            // Blue Dart's standard AWB is 11 digits (e.g. 36127498223); Delhivery
+            // Blue Dart's standard AWB is 11 digits (e.g. 10000000002); Delhivery
             // starts at 12, so an 11-digit numeric routes here with confidence.
             n.matches(AWB_11_DIGITS) -> DetectionConfidence.HIGH
             // Older 10-digit AWBs exist too; no other courier claims them strongly.

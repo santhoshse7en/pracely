@@ -73,7 +73,7 @@ fun formatClockTime(epochMillis: Long?): String? {
 
 /**
  * Relative freshness for refresh feedback: "just now", "2 minutes ago",
- * "an hour ago". Falls back to a clock time past a day.
+ * "an hour ago". Past a day it names the date and time.
  */
 fun formatRelativeAgo(epochMillis: Long?, now: Long = System.currentTimeMillis()): String? {
     if (epochMillis == null) return null
@@ -86,7 +86,7 @@ fun formatRelativeAgo(epochMillis: Long?, now: Long = System.currentTimeMillis()
         minutes < 60 -> "$minutes minutes ago"
         hours == 1L -> "1 hour ago"
         hours < 24 -> "$hours hours ago"
-        else -> formatClockTime(epochMillis)
+        else -> formatLastUpdated(epochMillis)
     }
 }
 
@@ -101,7 +101,7 @@ fun formatShortRelativeAgo(epochMillis: Long?, now: Long = System.currentTimeMil
         minutes < 60 -> "$minutes min ago"
         hours == 1L -> "1 hr ago"
         hours < 24 -> "$hours hr ago"
-        else -> formatClockTime(epochMillis)
+        else -> formatLastUpdated(epochMillis)
     }
 }
 

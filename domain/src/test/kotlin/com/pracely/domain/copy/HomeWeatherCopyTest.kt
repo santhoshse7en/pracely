@@ -23,8 +23,8 @@ class HomeWeatherCopyTest {
         )
         assertEquals("Deliveries", brief.greeting)
         assertEquals("1 active", brief.summary)
-        assertEquals("Next stop", brief.nextStopLabel)
-        assertEquals("Chennai Airport", brief.nextStopPlace)
+        assertEquals("Last seen", brief.lastSeenLabel)
+        assertEquals("Chennai Airport", brief.lastSeenPlace)
         assertNull(brief.travelFocus)
     }
 
@@ -33,7 +33,7 @@ class HomeWeatherCopyTest {
         val brief = HomeWeatherCopy.brief(ShipmentCounts(), hour = 9)
         assertEquals("Deliveries", brief.greeting)
         assertTrue(brief.summary.isEmpty())
-        assertNull(brief.nextStopLabel)
+        assertNull(brief.lastSeenLabel)
     }
 
     @Test
@@ -47,15 +47,15 @@ class HomeWeatherCopyTest {
     }
 
     @Test
-    fun multiPackage_showsNextStopOnly() {
+    fun multiPackage_showsWhereTheLeadPackageWasLastSeen() {
         val brief = HomeWeatherCopy.brief(
             counts = ShipmentCounts(active = 2, returning = 1),
             leadLocation = "Thane",
             hour = 14,
         )
         assertEquals("2 active • 1 returning", brief.summary)
-        assertEquals("Next stop", brief.nextStopLabel)
-        assertEquals("Thane", brief.nextStopPlace)
+        assertEquals("Last seen", brief.lastSeenLabel)
+        assertEquals("Thane", brief.lastSeenPlace)
     }
 
     private fun tomorrowNoonMillis(): Long {

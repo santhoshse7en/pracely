@@ -4,7 +4,7 @@
   "app_version": "1.0.0",
   "shipments": [
     {
-      "tracking_number": "18051676204",
+      "tracking_number": "10000000001",
       "courier_id": "bluedart",
       "title": "Laptop case",
       "merchant_id": null,
@@ -21,7 +21,7 @@
       "archived_at": null,
       "last_known_location": "Chennai Airport",
       "notification_enabled": true,
-      "previous_tracking_number": "36127498223",
+      "previous_tracking_number": "10000000002",
       "successor_tracking_number": null,
       "events": [
         {
@@ -67,11 +67,11 @@
       ]
     },
     {
-      "tracking_number": "195042583128342",
+      "tracking_number": "100000000000001",
       "courier_id": "delhivery",
       "title": "Running shoes",
       "merchant_id": null,
-      "order_id": "1206014103",
+      "order_id": "1200000001",
       "status": "RETURN_IN_PROGRESS",
       "notes": null,
       "is_favorite": false,

@@ -1,6 +1,7 @@
 {
   "name": "pracely-proxy",
   "private": true,
+  "license": "Apache-2.0",
   "version": "0.1.0",
   "description": "Stateless Pracely thin proxy for PROXY_REQUIRED couriers (DTDC merchant API).",
   "type": "module",

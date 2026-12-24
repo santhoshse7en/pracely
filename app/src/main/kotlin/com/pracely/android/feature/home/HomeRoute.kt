@@ -177,7 +177,7 @@ fun HomeRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val counts by viewModel.counts.collectAsStateWithLifecycle()
-    val lastUpdatedAt by viewModel.lastUpdatedAt.collectAsStateWithLifecycle()
+    val lastRefreshedAt by viewModel.lastRefreshedAt.collectAsStateWithLifecycle()
     val categoryCounts by viewModel.categoryCounts.collectAsStateWithLifecycle()
     val pagingItems = viewModel.shipments.collectAsLazyPagingItems()
     val listState = rememberLazyListState()
@@ -437,7 +437,7 @@ fun HomeRoute(
                     onUnarchive = viewModel::unarchiveShipment,
                     onRename = viewModel::updateTitle,
                     onAddClick = onAddClick,
-                    lastUpdatedAt = lastUpdatedAt,
+                    lastRefreshedAt = lastRefreshedAt,
                     freshnessPulse = freshnessPulse,
                     courierName = { viewModel.courierDisplayName(it) },
                 )
@@ -500,20 +500,20 @@ private fun HomeWeatherHeader(
             Spacer(Modifier.height(6.dp))
             TravelProgressBar(progress = travelFocus.progress)
         } else {
-            val nextStopLabel = brief.nextStopLabel
-            val nextStopPlace = brief.nextStopPlace
-            if (nextStopLabel != null && nextStopPlace != null) {
+            val lastSeenLabel = brief.lastSeenLabel
+            val lastSeenPlace = brief.lastSeenPlace
+            if (lastSeenLabel != null && lastSeenPlace != null) {
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconText(
                         icon = Icons.Outlined.Place,
-                        text = nextStopLabel,
+                        text = lastSeenLabel,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = nextStopPlace,
+                        text = lastSeenPlace,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
@@ -567,7 +567,7 @@ private fun HomeContent(
     onUnarchive: (Shipment) -> Unit,
     onRename: (Shipment, String?) -> Unit,
     onAddClick: () -> Unit,
-    lastUpdatedAt: Long?,
+    lastRefreshedAt: Long?,
     freshnessPulse: HomeRefreshPulse?,
     courierName: (CourierId) -> String,
 ) {
@@ -688,7 +688,7 @@ private fun HomeContent(
             if (!isFiltering && uiState.filter == ShipmentFilter.ACTIVE) {
                 item(key = "freshness_footer") {
                     HomeFreshnessFooter(
-                        lastUpdatedAt = lastUpdatedAt,
+                        lastRefreshedAt = lastRefreshedAt,
                         pulse = freshnessPulse,
                     )
                 }
@@ -1195,10 +1195,10 @@ private fun refreshBreath(): Float {
 
 @Composable
 private fun HomeFreshnessFooter(
-    lastUpdatedAt: Long?,
+    lastRefreshedAt: Long?,
     pulse: HomeRefreshPulse?,
 ) {
-    val relative = formatShortRelativeAgo(lastUpdatedAt) ?: formatRelativeAgo(lastUpdatedAt)
+    val relative = formatShortRelativeAgo(lastRefreshedAt) ?: formatRelativeAgo(lastRefreshedAt)
     var showJustNow by remember { mutableStateOf(false) }
     val fade = remember { Animatable(1f) }
 
@@ -1244,7 +1244,7 @@ private fun HomeFreshnessFooter(
                 text = when {
                     showJustNow -> "just now"
                     relative != null -> relative
-                    else -> "All caught up"
+                    else -> "Not yet"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

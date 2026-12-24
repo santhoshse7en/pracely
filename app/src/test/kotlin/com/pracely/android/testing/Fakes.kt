@@ -26,10 +26,12 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
     val added = mutableListOf<Pair<TrackingNumber, CourierId>>()
     val favoriteChanges = mutableListOf<Pair<ShipmentId, Boolean>>()
     val titleChanges = mutableListOf<Pair<ShipmentId, String?>>()
+    val courierChanges = mutableListOf<Pair<ShipmentId, CourierId>>()
+    var changeCourierResult: Outcome<Unit> = Outcome.Success(Unit)
     val deleted = mutableListOf<ShipmentId>()
     val imported = mutableListOf<ShipmentDetail>()
     val adoptCalls = mutableListOf<ShipmentId>()
-    var adoptResult: Outcome<TrackingNumber> = Outcome.Success(TrackingNumber("18051676204"))
+    var adoptResult: Outcome<TrackingNumber> = Outcome.Success(TrackingNumber("10000000001"))
     var onAdopt: ((ShipmentId) -> Unit)? = null
 
     override suspend fun addShipment(
@@ -55,6 +57,11 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
         adoptCalls += id
         onAdopt?.invoke(id)
         return adoptResult
+    }
+
+    override suspend fun changeCourier(id: ShipmentId, courierId: CourierId): Outcome<Unit> {
+        courierChanges += id to courierId
+        return changeCourierResult
     }
 
     override suspend fun setFavorite(id: ShipmentId, favorite: Boolean): Outcome<Unit> {
@@ -148,7 +155,7 @@ class FakeShipmentReadRepository : ShipmentReadRepository {
     override suspend fun listInsightShipments(): List<com.pracely.domain.insights.InsightShipmentInput> =
         insightShipments
 
-    override fun observeLastUpdatedAt(): Flow<Long?> = flowOf(null)
+    override fun observeLastRefreshedAt(): Flow<Long?> = flowOf(null)
 
     override suspend fun listAllShipmentDetails(): List<ShipmentDetail> =
         detailFlow.value?.let { listOf(it) } ?: emptyList()

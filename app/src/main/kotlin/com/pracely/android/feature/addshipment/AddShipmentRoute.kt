@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -20,7 +19,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -38,16 +36,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Check
@@ -57,18 +52,15 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,7 +76,6 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -96,11 +87,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pracely.android.ui.component.CourierOption
+import com.pracely.android.ui.component.CourierPickerSheet
 import com.pracely.core.ui.component.CourierLogo
 import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.component.PackageKindAvatar
-import com.pracely.core.ui.icon.PracelyIcons
-import com.pracely.domain.courier.DetectionConfidence
 import com.pracely.domain.intelligence.PackageIntelligence
 import com.pracely.domain.merchant.Merchant
 import com.pracely.domain.merchant.displayLabel
@@ -145,7 +136,7 @@ fun AddShipmentRoute(
         if (uiState.packageName.isNotBlank()) showAdvanced = true
     }
 
-    val detected = uiState.suggestionConfidence == DetectionConfidence.HIGH
+    val detected = uiState.courierDetected
     LaunchedEffect(detected, uiState.selectedCourierId) {
         if (detected && uiState.trackingNumber.isNotBlank()) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -163,8 +154,7 @@ fun AddShipmentRoute(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { viewModel.save() }
-    val onSaveClick = {
-        keyboard?.hide()
+    val trackPackage = {
         val needsPermission = Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(
                 context,
@@ -176,10 +166,15 @@ fun AddShipmentRoute(
             viewModel.save()
         }
     }
+    val onSaveClick = {
+        keyboard?.hide()
+        if (uiState.selectedCourierId == null) showCourierSheet = true else trackPackage()
+    }
 
     val trackingBlank = uiState.trackingNumber.isBlank()
     val canTrack = !uiState.isSaving && uiState.trackingNumber.isNotBlank()
-    val showReadyCue = canTrack && (detected || uiState.merchant != null)
+    val showReadyCue = canTrack && uiState.selectedCourierId != null &&
+        (detected || uiState.merchant != null)
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(
@@ -278,16 +273,17 @@ fun AddShipmentRoute(
                     ) { it / 6 },
                     exit = fadeOut() + shrinkVertically(),
                 ) {
-                    if (detected) {
+                    val courierId = uiState.selectedCourierId
+                    if (courierId != null) {
                         CourierDetectionCard(
-                            courierId = uiState.selectedCourierId,
-                            courierName = uiState.selectedCourierName,
-                            detected = true,
+                            courierId = courierId,
+                            courierName = uiState.selectedCourierName.orEmpty(),
+                            detected = detected,
                             onChangeClick = { showCourierSheet = true },
                         )
                     } else {
                         UndetectedCourierPrompt(
-                            selectedName = uiState.selectedCourierName,
+                            likelyCouriers = uiState.likelyCouriers,
                             onChoose = { showCourierSheet = true },
                         )
                     }
@@ -370,18 +366,12 @@ fun AddShipmentRoute(
             CourierPickerSheet(
                 couriers = viewModel.couriers,
                 selectedId = uiState.selectedCourierId,
+                likely = uiState.likelyCouriers,
                 onSelect = { id ->
                     viewModel.selectCourier(id)
                     showCourierSheet = false
                 },
                 onDismiss = { showCourierSheet = false },
-            )
-        }
-
-        if (uiState.saveStage != SaveStage.NONE) {
-            SaveProgressOverlay(
-                courierName = uiState.selectedCourierName,
-                stage = uiState.saveStage,
             )
         }
     }
@@ -475,109 +465,9 @@ private fun DetectionReadyCue(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CourierPickerSheet(
-    couriers: List<CourierOption>,
-    selectedId: CourierId,
-    onSelect: (CourierId) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val popular = remember(couriers) {
-        POPULAR_COURIER_IDS.mapNotNull { id -> couriers.firstOrNull { it.id == id } }
-    }
-    val others = remember(couriers) {
-        couriers.filterNot { it.id in POPULAR_COURIER_IDS }
-            .sortedBy { it.name.lowercase() }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-        ) {
-            Text(
-                text = "Choose courier",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() },
-            )
-            Spacer(Modifier.height(12.dp))
-            popular.forEach { option ->
-                CourierSheetRow(
-                    option = option,
-                    selected = option.id == selectedId,
-                    onSelect = onSelect,
-                )
-            }
-            if (others.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider()
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Others",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
-                others.forEach { option ->
-                    CourierSheetRow(
-                        option = option,
-                        selected = option.id == selectedId,
-                        onSelect = onSelect,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CourierSheetRow(
-    option: CourierOption,
-    selected: Boolean,
-    onSelect: (CourierId) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(
-                selected = selected,
-                role = Role.RadioButton,
-                onClick = { onSelect(option.id) },
-            )
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CourierLogo(courierId = option.id, size = 36.dp)
-        Spacer(Modifier.size(12.dp))
-        Text(
-            text = option.name,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            modifier = Modifier.weight(1f),
-        )
-        if (selected) {
-            Icon(
-                imageVector = Icons.Filled.CheckCircle,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-    }
-}
-
 @Composable
 private fun UndetectedCourierPrompt(
-    selectedName: String,
+    likelyCouriers: List<CourierOption>,
     onChoose: () -> Unit,
 ) {
     Surface(
@@ -593,12 +483,12 @@ private fun UndetectedCourierPrompt(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Couldn't detect the courier",
+                    text = if (likelyCouriers.isEmpty()) "Couldn't detect the courier" else "Which courier is it?",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = "Choose courier · $selectedName",
+                    text = likelyCouriersLine(likelyCouriers),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -611,6 +501,16 @@ private fun UndetectedCourierPrompt(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+private fun likelyCouriersLine(likely: List<CourierOption>): String {
+    val names = likely.map { it.name }
+    return when (names.size) {
+        0 -> "Choose courier"
+        1 -> "Likely ${names[0]}"
+        2 -> "Likely ${names[0]} or ${names[1]}"
+        else -> "Likely ${names[0]}, ${names[1]} or ${names.size - 2} more"
     }
 }
 
@@ -809,89 +709,6 @@ private fun SlimClipboardBanner(
 }
 
 @Composable
-private fun SaveProgressOverlay(
-    courierName: String,
-    stage: SaveStage,
-) {
-    val progress by animateFloatAsState(
-        targetValue = if (stage == SaveStage.FOUND) 1f else 0.55f,
-        animationSpec = tween(900, easing = FastOutSlowInEasing),
-        label = "saveProgress",
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.padding(horizontal = 32.dp),
-        ) {
-            AnimatedContent(
-                targetState = stage,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "saveStage",
-            ) { current ->
-                Column(
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (current == SaveStage.CHECKING) {
-                        Text(
-                            text = "Checking $courierName…",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Icon(
-                            imageVector = PracelyIcons.Package,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.7f)
-                                .height(4.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                    RoundedCornerShape(2.dp),
-                                ),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(progress)
-                                    .height(4.dp)
-                                    .background(
-                                        MaterialTheme.colorScheme.primary,
-                                        RoundedCornerShape(2.dp),
-                                    ),
-                            )
-                        }
-                    } else {
-                        Icon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = "Package found",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun MerchantCard(
     merchant: Merchant,
     orderId: String?,
@@ -969,7 +786,7 @@ private fun CourierDetectionCard(
                     }
                 } else {
                     Text(
-                        text = "Select a courier",
+                        text = "Chosen by you",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -983,18 +800,5 @@ private fun CourierDetectionCard(
         }
     }
 }
-
-/** Popular India couriers first — ranked by 2026 consumer use-case strength. */
-private val POPULAR_COURIER_IDS = listOf(
-    CourierId.Delhivery, // eCommerce & D2C
-    CourierId.Xpressbees, // eCommerce runner-up
-    CourierId.BlueDart, // Premium / fastest intercity
-    CourierId.Dtdc, // Premium runner-up
-    CourierId.Shadowfax, // Same-day / hyperlocal
-    CourierId.Ekart, // Same-day runner-up
-    CourierId.IndiaPost, // Cheapest + rural
-    CourierId.Professional, // Cheapest runner-up
-    CourierId.Gati, // B2B & heavy cargo
-)
 
 private val TRACKING_LIKE = Regex("^[A-Za-z0-9]{8,25}$")

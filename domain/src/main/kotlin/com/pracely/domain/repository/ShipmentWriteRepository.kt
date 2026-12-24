@@ -32,6 +32,12 @@ interface ShipmentWriteRepository {
      */
     suspend fun adoptSuccessorTracking(id: ShipmentId): Outcome<TrackingNumber>
 
+    /**
+     * Track the same number with a different courier. Clears the old courier's status and
+     * timeline; name, notes and favorite stay. Fails if that courier + number is already saved.
+     */
+    suspend fun changeCourier(id: ShipmentId, courierId: CourierId): Outcome<Unit>
+
     suspend fun setFavorite(id: ShipmentId, favorite: Boolean): Outcome<Unit>
 
     suspend fun setNotificationEnabled(id: ShipmentId, enabled: Boolean): Outcome<Unit>

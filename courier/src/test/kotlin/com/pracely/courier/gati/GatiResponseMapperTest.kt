@@ -18,7 +18,7 @@ class GatiResponseMapperTest {
     @Test
     fun deliveredFixture_mapsFullTimelineChronological() {
         val outcome = mapper.map(
-            TrackingNumber("409143138"),
+            TrackingNumber("400000001"),
             fixture("success_delivered.json"),
             fetchedAt = 1_000L,
         )
@@ -47,7 +47,7 @@ class GatiResponseMapperTest {
     @Test
     fun htmlBody_returnsParseFailure() {
         val outcome = mapper.map(
-            TrackingNumber("409143138"),
+            TrackingNumber("400000001"),
             "<html>spa</html>",
             fetchedAt = 1_000L,
         )
@@ -80,26 +80,26 @@ class GatiCourierProviderTest {
 
     @Test
     fun nineDigit_isHighConfidence() {
-        val result = provider.detect(TrackingNumber("409143138"))
+        val result = provider.detect(TrackingNumber("400000001"))
         assertEquals(DetectionConfidence.HIGH, result.confidence)
     }
 
     @Test
     fun eightDigit_isMedium() {
-        val result = provider.detect(TrackingNumber("40914313"))
+        val result = provider.detect(TrackingNumber("40000000"))
         assertEquals(DetectionConfidence.MEDIUM, result.confidence)
     }
 
     @Test
     fun elevenDigit_isNotGati() {
-        val result = provider.detect(TrackingNumber("36127498223"))
+        val result = provider.detect(TrackingNumber("10000000002"))
         assertEquals(DetectionConfidence.NONE, result.confidence)
     }
 
     @Test
     fun websiteUrl_includesDocket() {
-        val url = provider.trackingWebsiteUrl(TrackingNumber("409143138"))
-        assertTrue(url.contains("409143138"))
+        val url = provider.trackingWebsiteUrl(TrackingNumber("400000001"))
+        assertTrue(url.contains("400000001"))
         assertTrue(url.startsWith("https://www.gati.com/"))
     }
 

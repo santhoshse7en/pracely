@@ -14,8 +14,8 @@ import com.pracely.domain.repository.ShipmentCounts
 data class HomeWeatherBrief(
     val greeting: String,
     val summary: String,
-    val nextStopLabel: String?,
-    val nextStopPlace: String?,
+    val lastSeenLabel: String?,
+    val lastSeenPlace: String?,
     /** Linear-style pulse when exactly one package is in flight. */
     val travelFocus: HomeTravelFocus? = null,
 )
@@ -40,16 +40,16 @@ object HomeWeatherCopy {
             return HomeWeatherBrief(
                 greeting = TITLE,
                 summary = "",
-                nextStopLabel = null,
-                nextStopPlace = null,
+                lastSeenLabel = null,
+                lastSeenPlace = null,
             )
         }
         if (counts.active == 0) {
             return HomeWeatherBrief(
                 greeting = TITLE,
                 summary = "All caught up",
-                nextStopLabel = null,
-                nextStopPlace = null,
+                lastSeenLabel = null,
+                lastSeenPlace = null,
             )
         }
 
@@ -72,8 +72,8 @@ object HomeWeatherCopy {
         return HomeWeatherBrief(
             greeting = TITLE,
             summary = summary,
-            nextStopLabel = if (place != null) "Next stop" else null,
-            nextStopPlace = place,
+            lastSeenLabel = if (place != null) "Last seen" else null,
+            lastSeenPlace = place,
             travelFocus = travelFocus,
         )
     }

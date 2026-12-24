@@ -144,7 +144,11 @@ Details are in [`ROADMAP.md`](ROADMAP.md).
 
 ## License
 
-© 2026 M Santhosh Kumar. This repository does not include an open-source license.
+Copyright 2026 M Santhosh Kumar. Licensed under the [Apache License 2.0](LICENSE).
+
+Courier names and logos belong to their owners and are not covered by this license, nor are the
+Pracely name and logo. They are here only to identify the services and the app.
+
 Third-party notices are on the [licenses page](https://santhoshse7en.github.io/pracely-pages/licenses/).
 
 ---

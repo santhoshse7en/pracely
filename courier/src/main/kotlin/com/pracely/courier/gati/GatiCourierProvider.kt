@@ -44,7 +44,7 @@ class GatiCourierProvider(
     override fun detect(trackingNumber: TrackingNumber): DetectionResult {
         val n = normalizeTracking(trackingNumber)
         val confidence = when {
-            // Standard Gati docket is 9 digits (e.g. 409143138).
+            // Standard Gati docket is 9 digits (e.g. 400000001).
             n.matches(DKT_9) -> DetectionConfidence.HIGH
             // Occasional 8-digit dockets; keep below Blue Dart (10–11) / Delhivery (12+).
             n.matches(DKT_8) -> DetectionConfidence.MEDIUM

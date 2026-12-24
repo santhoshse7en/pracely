@@ -129,7 +129,7 @@ class HomeViewModel @Inject constructor(
     val counts: StateFlow<ShipmentCounts> = readRepository.observeCounts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShipmentCounts())
 
-    val lastUpdatedAt: StateFlow<Long?> = readRepository.observeLastUpdatedAt()
+    val lastRefreshedAt: StateFlow<Long?> = readRepository.observeLastRefreshedAt()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**

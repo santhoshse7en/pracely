@@ -32,7 +32,7 @@ describe("parseDtdcTime", () => {
 
 describe("normalizeDtdc", () => {
   it("maps delivered fixture", () => {
-    const result = normalizeDtdc("D1005560078", fixture("dtdc_success_delivered.json") as never);
+    const result = normalizeDtdc("D1000000001", fixture("dtdc_success_delivered.json") as never);
     assert.equal(result.kind, "ok");
     if (result.kind !== "ok") return;
     assert.equal(result.value.status, "DELIVERED");

@@ -3,6 +3,7 @@ package com.pracely.android.feature.addshipment
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pracely.android.ui.component.CourierOption
 import com.pracely.domain.courier.CourierRegistry
 import com.pracely.domain.courier.DetectionConfidence
 import com.pracely.domain.extraction.ShipmentExtractor
@@ -13,7 +14,6 @@ import com.pracely.domain.repository.ShipmentWriteRepository
 import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.userMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -24,35 +24,31 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class SaveStage {
-    NONE,
-    CHECKING,
-    FOUND,
-}
-
 data class AddShipmentUiState(
     val trackingNumber: String = "",
     val packageName: String = "",
-    val selectedCourierId: CourierId = CourierId.Delhivery,
-    val selectedCourierName: String = "Delhivery",
+    /** Null until a courier is recognized with confidence or the user picks one. */
+    val selectedCourierId: CourierId? = null,
+    val selectedCourierName: String? = null,
+    val courierPickedByUser: Boolean = false,
+    /** Couriers whose format fits the number, offered when none is certain. */
+    val likelyCouriers: List<CourierOption> = emptyList(),
     val suggestionConfidence: DetectionConfidence = DetectionConfidence.NONE,
     /** Merchant recognized from pasted/shared text (Nykaa, AJIO…). */
     val merchant: Merchant? = null,
     /** Merchant order number recognized from pasted/shared text. */
     val orderId: String? = null,
     val isSaving: Boolean = false,
-    val saveStage: SaveStage = SaveStage.NONE,
     val error: String? = null,
-)
+) {
+    /** We recognized the courier ourselves, as opposed to the user picking it. */
+    val courierDetected: Boolean
+        get() = selectedCourierId != null && !courierPickedByUser
+}
 
 sealed interface AddShipmentEffect {
     data class NavigateToDetail(val shipmentId: String) : AddShipmentEffect
 }
-
-data class CourierOption(
-    val id: CourierId,
-    val name: String,
-)
 
 /**
  * Save is local-only and fast: the first network refresh happens when the detail
@@ -63,6 +59,7 @@ data class CourierOption(
  * messages all run through [ShipmentExtractor]; the user never picks apart a
  * message by hand. No SMS inbox access — only explicit paste/Share.
  */
+@Suppress("TooManyFunctions") // Thin UI-intent handlers plus the detection rules they share.
 @HiltViewModel
 class AddShipmentViewModel @Inject constructor(
     private val writeRepository: ShipmentWriteRepository,
@@ -82,7 +79,6 @@ class AddShipmentViewModel @Inject constructor(
         courierRegistry.all().map { CourierOption(it.id, it.displayName) }
 
     init {
-        _uiState.update { it.copy(selectedCourierName = courierName(it.selectedCourierId)) }
         // Text arriving via the system Share sheet ("Share to Pracely").
         savedStateHandle.get<String>("sharedText")
             ?.takeIf { it.isNotBlank() }
@@ -94,21 +90,10 @@ class AddShipmentViewModel @Inject constructor(
             onUniversalInput(value)
             return
         }
-        val trimmed = value.trim()
-        val detections = courierRegistry.detect(TrackingNumber(trimmed))
-        val best = detections.firstOrNull()
+        val best = courierRegistry.detect(TrackingNumber(value.trim())).firstOrNull()
         _uiState.update {
-            val selected = when {
-                best != null && best.confidence == DetectionConfidence.HIGH -> best.courierId
-                else -> it.selectedCourierId
-            }
-            it.copy(
-                trackingNumber = value,
-                error = null,
-                suggestionConfidence = best?.confidence ?: DetectionConfidence.NONE,
-                selectedCourierId = selected,
-                selectedCourierName = courierName(selected),
-            )
+            it.copy(trackingNumber = value, error = null)
+                .withDetection(best?.courierId, best?.confidence ?: DetectionConfidence.NONE)
         }
     }
 
@@ -117,22 +102,50 @@ class AddShipmentViewModel @Inject constructor(
         val candidate = extractor.extract(text)
         if (candidate.trackingNumber == null && candidate.isEmpty) {
             // Nothing recognizable: fall back to treating it as a raw number.
-            _uiState.update { it.copy(trackingNumber = text.trim()) }
+            _uiState.update {
+                it.copy(trackingNumber = text.trim()).withDetection(null, DetectionConfidence.NONE)
+            }
             return
         }
         _uiState.update { state ->
-            val selected = candidate.courierId ?: state.selectedCourierId
             state.copy(
                 trackingNumber = candidate.trackingNumber?.value ?: state.trackingNumber,
                 packageName = state.packageName.ifBlank { candidate.suggestedTitle.orEmpty() },
                 merchant = candidate.merchant ?: state.merchant,
                 orderId = candidate.orderId ?: state.orderId,
-                suggestionConfidence = candidate.courierConfidence,
-                selectedCourierId = selected,
-                selectedCourierName = courierName(selected),
                 error = null,
-            )
+            ).withDetection(candidate.courierId, candidate.courierConfidence)
         }
+    }
+
+    /**
+     * Only a certain match selects a courier. Otherwise the user's own pick stays, and
+     * without one we offer the likely couriers rather than guess.
+     */
+    private fun AddShipmentUiState.withDetection(
+        best: CourierId?,
+        confidence: DetectionConfidence,
+    ): AddShipmentUiState {
+        val certain = best?.takeIf { confidence == DetectionConfidence.HIGH }
+        val picked = selectedCourierId?.takeIf { courierPickedByUser && trackingNumber.isNotBlank() }
+        val selected = certain ?: picked
+        return copy(
+            suggestionConfidence = confidence,
+            selectedCourierId = selected,
+            selectedCourierName = selected?.let(::courierName),
+            courierPickedByUser = certain == null && picked != null,
+            likelyCouriers = if (certain == null) likelyCouriers(trackingNumber, best) else emptyList(),
+        )
+    }
+
+    /** [hint] goes first: the message text or merchant pointed at it. */
+    private fun likelyCouriers(number: String, hint: CourierId?): List<CourierOption> {
+        val matches = courierRegistry.detect(TrackingNumber(number.trim()))
+            .filter { it.confidence == DetectionConfidence.MEDIUM }
+            .map { it.courierId }
+        return (listOfNotNull(hint.takeIf { it in matches }) + matches)
+            .distinct()
+            .map { CourierOption(it, courierName(it)) }
     }
 
     /** True when [text] would produce a trackable candidate — used by paste suggestions. */
@@ -146,10 +159,12 @@ class AddShipmentViewModel @Inject constructor(
     fun clipboardSmartLabel(text: String): String {
         val candidate = extractor.extract(text)
         candidate.merchant?.let { return "Found ${it.displayName} delivery" }
-        candidate.courierId?.let { return "Found ${courierName(it)} tracking number" }
+        candidate.courierId
+            ?.takeIf { candidate.courierConfidence == DetectionConfidence.HIGH }
+            ?.let { return "Found ${courierName(it)} tracking number" }
         val trimmed = text.trim()
         val best = courierRegistry.detect(TrackingNumber(trimmed)).firstOrNull()
-        if (best != null && best.confidence != DetectionConfidence.NONE) {
+        if (best != null && best.confidence == DetectionConfidence.HIGH) {
             return "Found ${courierName(best.courierId)} tracking number"
         }
         return if (trimmed.matches(TRACKING_LIKE)) {
@@ -164,7 +179,14 @@ class AddShipmentViewModel @Inject constructor(
     }
 
     fun selectCourier(id: CourierId) {
-        _uiState.update { it.copy(selectedCourierId = id, selectedCourierName = courierName(id)) }
+        _uiState.update {
+            it.copy(
+                selectedCourierId = id,
+                selectedCourierName = courierName(id),
+                courierPickedByUser = true,
+                error = null,
+            )
+        }
     }
 
     fun save() {
@@ -175,32 +197,27 @@ class AddShipmentViewModel @Inject constructor(
                 _uiState.update { it.copy(error = "Enter a tracking number") }
                 return@launch
             }
-            _uiState.update {
-                it.copy(
-                    isSaving = true,
-                    saveStage = SaveStage.CHECKING,
-                    error = null,
-                )
+            val courierId = state.selectedCourierId
+            if (courierId == null) {
+                _uiState.update { it.copy(error = "Choose the courier for this package") }
+                return@launch
             }
+            _uiState.update { it.copy(isSaving = true, error = null) }
             when (
                 val result = writeRepository.addShipment(
                     trackingNumber = number,
-                    courierId = state.selectedCourierId,
+                    courierId = courierId,
                     title = state.packageName.trim().ifBlank { null },
                     merchantId = state.merchant?.id,
                     orderId = state.orderId,
                 )
             ) {
                 is Outcome.Failure -> {
-                    _uiState.update {
-                        it.copy(isSaving = false, saveStage = SaveStage.NONE, error = result.error.userMessage())
-                    }
+                    _uiState.update { it.copy(isSaving = false, error = result.error.userMessage()) }
                 }
                 is Outcome.Success -> {
-                    _uiState.update { it.copy(saveStage = SaveStage.FOUND) }
-                    delay(900)
-                    _uiState.update { it.copy(isSaving = false, saveStage = SaveStage.NONE) }
                     _effects.emit(AddShipmentEffect.NavigateToDetail(result.value.value))
+                    _uiState.update { it.copy(isSaving = false) }
                 }
             }
         }

@@ -114,6 +114,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pracely.android.ui.component.CourierPickerSheet
 import com.pracely.android.ui.format.formatEta
 import com.pracely.android.ui.format.formatEventTime
 import com.pracely.android.ui.format.formatShortRelativeAgo
@@ -166,6 +167,7 @@ fun ShipmentDetailRoute(
     val snackbar = remember { SnackbarHostState() }
     var showRenameDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showCourierSheet by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var scansExpanded by remember { mutableStateOf(false) }
     var journeySummaryExpanded by remember { mutableStateOf(true) }
@@ -255,6 +257,16 @@ fun ShipmentDetailRoute(
                                     },
                                     leadingIcon = {
                                         Icon(Icons.Outlined.Inventory2, contentDescription = null)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Change courier") },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        showCourierSheet = true
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Outlined.SwapHoriz, contentDescription = null)
                                     },
                                 )
                                 DropdownMenuItem(
@@ -603,6 +615,18 @@ fun ShipmentDetailRoute(
                 }
             }
         }
+    }
+
+    if (showCourierSheet) {
+        CourierPickerSheet(
+            couriers = viewModel.couriers,
+            selectedId = detail?.shipment?.courierId,
+            onSelect = { id ->
+                showCourierSheet = false
+                viewModel.changeCourier(id)
+            },
+            onDismiss = { showCourierSheet = false },
+        )
     }
 
     if (showRenameDialog) {
@@ -1234,37 +1258,11 @@ private fun CourierCard(
                 CourierLogo(courierId = shipment.courierId, size = 44.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = courierName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(12.dp),
-                                )
-                                Spacer(Modifier.width(3.dp))
-                                Text(
-                                    text = "Verified Courier",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = courierName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                     if (eta != null && !shipment.status.isTerminal) {
                         Spacer(Modifier.height(6.dp))
                         Text(

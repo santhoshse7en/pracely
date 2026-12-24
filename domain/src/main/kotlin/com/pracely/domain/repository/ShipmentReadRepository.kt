@@ -48,8 +48,8 @@ interface ShipmentReadRepository {
 
     suspend fun listInsightShipments(): List<InsightShipmentInput>
 
-    /** Latest local change across all shipments — powers Settings "Last updated". */
-    fun observeLastUpdatedAt(): Flow<Long?>
+    /** When a courier last answered for any shipment; null until the first successful refresh. */
+    fun observeLastRefreshedAt(): Flow<Long?>
 
     /** Full local history for backup/export. */
     suspend fun listAllShipmentDetails(): List<ShipmentDetail>

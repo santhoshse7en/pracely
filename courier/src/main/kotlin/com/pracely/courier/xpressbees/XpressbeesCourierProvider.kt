@@ -167,7 +167,7 @@ class XpressbeesCourierProvider(
 
         private val AWB_XB_PREFIX = Regex("^XB\\d{9,13}$")
 
-        /** e.g. 14330915212100 (14) · 134096116240415 (15, Meesho SMS). */
+        /** e.g. 14300000000001 (14) · 134000000000001 (15, Meesho SMS). */
         private val AWB_SERIES = Regex("^(133|134|143)\\d{11,12}$")
         private val AWB_LOOSE = Regex("^(?:XB\\d{9,13}|(?:133|134|143)\\d{11,12}|\\d{12,16})$")
 
