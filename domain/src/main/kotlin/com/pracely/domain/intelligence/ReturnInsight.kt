@@ -44,6 +44,7 @@ object ReturnInsightBuilder {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod") // Ordered keyword table — first match wins.
     fun detectReason(events: List<EventSignal>): String? {
         val texts = events.map { it.description.lowercase() }
         return when {

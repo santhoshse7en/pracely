@@ -18,6 +18,9 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action's default also installs the obsolete `tools` package, which no longer exists.
+          packages: platform-tools
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew

@@ -56,6 +56,7 @@ class XpressbeesCourierProvider(
         return DetectionResult(id, confidence)
     }
 
+    @Suppress("CyclomaticComplexMethod") // HTTP outcome → DomainError table.
     override suspend fun track(trackingNumber: TrackingNumber): Outcome<TrackingSnapshot> =
         withContext(ioDispatcher) {
             val awb = normalizeTracking(trackingNumber).uppercase()
@@ -165,6 +166,7 @@ class XpressbeesCourierProvider(
         const val DEFAULT_CHALLENGE_URL = "https://altcha-api.xbees.in/v1/challenge"
 
         private val AWB_XB_PREFIX = Regex("^XB\\d{9,13}$")
+
         /** e.g. 14330915212100 (14) · 134096116240415 (15, Meesho SMS). */
         private val AWB_SERIES = Regex("^(133|134|143)\\d{11,12}$")
         private val AWB_LOOSE = Regex("^(?:XB\\d{9,13}|(?:133|134|143)\\d{11,12}|\\d{12,16})$")

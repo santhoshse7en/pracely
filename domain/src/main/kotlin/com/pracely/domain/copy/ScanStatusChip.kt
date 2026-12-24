@@ -21,6 +21,7 @@ data class ScanStatusChip(
 
 object ScanStatusChipCopy {
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod") // Ordered keyword → chip table; first match wins.
     fun forEvent(status: CanonicalStatus, description: String): ScanStatusChip? {
         val lower = description.lowercase()
         return when {

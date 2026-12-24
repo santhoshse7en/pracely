@@ -11,6 +11,7 @@ import org.junit.Test
 class DeliveryInsightsBuilderTest {
 
     @Test
+    @Suppress("LongMethod") // Mostly fixture data.
     fun computesCourierInsightsAndMedian() {
         val day = 86_400_000L
         val inputs = listOf(

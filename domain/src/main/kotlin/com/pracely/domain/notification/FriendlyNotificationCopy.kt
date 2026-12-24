@@ -14,6 +14,7 @@ import com.pracely.domain.model.CanonicalStatus
  */
 object FriendlyNotificationCopy {
 
+    @Suppress("CyclomaticComplexMethod") // Status → copy table; complexity is nominal.
     fun title(
         status: CanonicalStatus,
         packageEmoji: String,
@@ -45,13 +46,19 @@ object FriendlyNotificationCopy {
             CanonicalStatus.DELAYED ->
                 "$emoji $name is running a little late."
             CanonicalStatus.PICKED_UP ->
-                if (place != null) "$emoji $name was picked up in $place."
-                else "$emoji $name was picked up."
+                if (place != null) {
+                    "$emoji $name was picked up in $place."
+                } else {
+                    "$emoji $name was picked up."
+                }
             CanonicalStatus.CREATED ->
                 "$emoji $name is awaiting pickup."
             CanonicalStatus.AT_HUB, CanonicalStatus.IN_TRANSIT ->
-                if (place != null) "$emoji $name reached $place."
-                else "$emoji $name is on the move."
+                if (place != null) {
+                    "$emoji $name reached $place."
+                } else {
+                    "$emoji $name is on the move."
+                }
             CanonicalStatus.FAILED, CanonicalStatus.EXCEPTION ->
                 "$emoji $name needs a little attention."
             CanonicalStatus.CANCELLED ->
@@ -63,6 +70,7 @@ object FriendlyNotificationCopy {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod") // Status → copy table; complexity is nominal.
     fun body(
         status: CanonicalStatus,
         locationLabel: String?,

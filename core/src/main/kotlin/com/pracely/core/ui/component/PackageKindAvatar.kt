@@ -50,6 +50,7 @@ fun PackageKindAvatar(
     }
 }
 
+@Suppress("CyclomaticComplexMethod") // Exhaustive enum → icon table; complexity is nominal.
 fun packageKindIcon(kind: PackageKind): ImageVector = when (kind) {
     PackageKind.SHOES -> PracelyIcons.Shoe
     PackageKind.LAPTOP -> PracelyIcons.Laptop

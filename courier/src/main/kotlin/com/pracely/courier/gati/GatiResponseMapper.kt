@@ -13,6 +13,7 @@ import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.Outcome
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Maps Gati public mobile JSON (`POST …/GatijsonDktTrack3.jsp`) into
@@ -137,46 +138,47 @@ class GatiResponseMapper(
 
     private fun buildEvents(transit: JsonArray?): List<TrackingSnapshotEvent> {
         if (transit == null) return emptyList()
-        val out = mutableListOf<TrackingSnapshotEvent>()
-        for (element in transit) {
-            val row = element.jsonObjectOrNull() ?: continue
-            val statusRaw = row.firstString(
-                "intransitStatus",
-                "inTransitStatus",
-                "status",
-                "milestonecode",
-                "milestoneCode",
-            )
-            val description = row.firstString(
-                "intransitStatus",
-                "inTransitStatus",
-                "status",
-                "remarks",
-            ) ?: statusRaw ?: continue
-            val date = row.firstString("intransitDate", "inTransitDate", "date")
-            val time = row.firstString("intransitTime", "inTransitTime", "time")
-            val location = row.firstString(
-                "intransitLocation",
-                "inTransitLocation",
-                "location",
-                "station",
-            )
-            val whenMillis = CourierParsing.parseTime(date, time) ?: CourierParsing.parseTime(date)
-            val code = row.firstString("milestonecode", "milestoneCode")
-            val status = run {
-                val fromText = GatiStatusMapper.map(description)
-                if (fromText != CanonicalStatus.UNKNOWN) fromText else GatiStatusMapper.map(code)
-            }
-            out += TrackingSnapshotEvent(
-                eventTimeEpochMillis = whenMillis,
-                status = status,
-                rawStatus = statusRaw ?: description,
-                description = description.trim(),
-                location = location?.trim()?.ifBlank { null },
-                fingerprint = CourierParsing.fingerprintOf(statusRaw, description, date, time, location),
-            )
-        }
         // API returns newest-first; timeline expects chronological ascending.
-        return out.sortedBy { it.eventTimeEpochMillis ?: Long.MAX_VALUE }
+        return transit
+            .mapNotNull { element -> element.jsonObjectOrNull()?.let(::eventFrom) }
+            .sortedBy { it.eventTimeEpochMillis ?: Long.MAX_VALUE }
+    }
+
+    private fun eventFrom(row: JsonObject): TrackingSnapshotEvent? {
+        val statusRaw = row.firstString(
+            "intransitStatus",
+            "inTransitStatus",
+            "status",
+            "milestonecode",
+            "milestoneCode",
+        )
+        val description = row.firstString(
+            "intransitStatus",
+            "inTransitStatus",
+            "status",
+            "remarks",
+        ) ?: statusRaw ?: return null
+        val date = row.firstString("intransitDate", "inTransitDate", "date")
+        val time = row.firstString("intransitTime", "inTransitTime", "time")
+        val location = row.firstString(
+            "intransitLocation",
+            "inTransitLocation",
+            "location",
+            "station",
+        )
+        val whenMillis = CourierParsing.parseTime(date, time) ?: CourierParsing.parseTime(date)
+        val code = row.firstString("milestonecode", "milestoneCode")
+        val status = run {
+            val fromText = GatiStatusMapper.map(description)
+            if (fromText != CanonicalStatus.UNKNOWN) fromText else GatiStatusMapper.map(code)
+        }
+        return TrackingSnapshotEvent(
+            eventTimeEpochMillis = whenMillis,
+            status = status,
+            rawStatus = statusRaw ?: description,
+            description = description.trim(),
+            location = location?.trim()?.ifBlank { null },
+            fingerprint = CourierParsing.fingerprintOf(statusRaw, description, date, time, location),
+        )
     }
 }

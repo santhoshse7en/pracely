@@ -39,6 +39,7 @@ data class SettingsUiMessage(
 )
 
 @HiltViewModel
+@Suppress("TooManyFunctions") // Thin UI-intent handlers, one per user action.
 class SettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val preferencesRepository: UserPreferencesRepository,

@@ -14,16 +14,7 @@ object ValmoStatusMapper {
         val s = raw.trim().uppercase().replace('-', '_')
 
         // Prefer exact API enums from the public track SPA.
-        when (s) {
-            "ORDER_DELIVERED" -> return CanonicalStatus.DELIVERED
-            "ORDER_OUT_FOR_DELIVERY" -> return CanonicalStatus.OUT_FOR_DELIVERY
-            "ORDER_SHIPPED" -> return CanonicalStatus.IN_TRANSIT
-            "ORDER_CONFIRMED" -> return CanonicalStatus.CREATED
-            "ORDER_CANCELLED" -> return CanonicalStatus.CANCELLED
-            "ORDER_LOST" -> return CanonicalStatus.LOST
-            "ORDER_DELIVERY_FAILED" -> return CanonicalStatus.FAILED
-            "ORDER_DELIVERY_ATTEMPT_FAILED" -> return CanonicalStatus.FAILED
-        }
+        exactMatch(s)?.let { return it }
 
         val lower = raw.trim().lowercase().replace('_', ' ').replace('-', ' ')
         return when {
@@ -60,4 +51,17 @@ object ValmoStatusMapper {
             else -> CanonicalStatus.UNKNOWN
         }
     }
+
+    private fun exactMatch(code: String): CanonicalStatus? =
+        when (code) {
+            "ORDER_DELIVERED" -> CanonicalStatus.DELIVERED
+            "ORDER_OUT_FOR_DELIVERY" -> CanonicalStatus.OUT_FOR_DELIVERY
+            "ORDER_SHIPPED" -> CanonicalStatus.IN_TRANSIT
+            "ORDER_CONFIRMED" -> CanonicalStatus.CREATED
+            "ORDER_CANCELLED" -> CanonicalStatus.CANCELLED
+            "ORDER_LOST" -> CanonicalStatus.LOST
+            "ORDER_DELIVERY_FAILED" -> CanonicalStatus.FAILED
+            "ORDER_DELIVERY_ATTEMPT_FAILED" -> CanonicalStatus.FAILED
+            else -> null
+        }
 }

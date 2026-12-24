@@ -19,7 +19,15 @@ class JourneySummaryCopyTest {
                 JourneyStop("Picked up", "📦", JourneyStopKind.PICKED_UP, "Picked up", null, true, false),
                 JourneyStop("Delhi Hub", "🏢", JourneyStopKind.HUB, "Delhi Hub", null, true, false),
                 JourneyStop("Chennai Airport", "✈", JourneyStopKind.AIRPORT, "Chennai Airport", null, true, true),
-                JourneyStop("Local Delivery", "🚚", JourneyStopKind.LOCAL_DELIVERY, "Local Delivery", null, false, false),
+                JourneyStop(
+                    "Local Delivery",
+                    "🚚",
+                    JourneyStopKind.LOCAL_DELIVERY,
+                    "Local Delivery",
+                    null,
+                    false,
+                    false
+                ),
                 JourneyStop("Home", "🏠", JourneyStopKind.HOME, "Home", null, false, false, isDestination = true),
             ),
         )

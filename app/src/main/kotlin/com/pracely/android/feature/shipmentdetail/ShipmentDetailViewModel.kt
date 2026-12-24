@@ -52,6 +52,7 @@ data class DetailUiState(
 )
 
 @HiltViewModel
+@Suppress("TooManyFunctions") // Thin UI-intent handlers, one per user action.
 class ShipmentDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val readRepository: ShipmentReadRepository,
@@ -148,84 +149,75 @@ class ShipmentDetailViewModel @Inject constructor(
                 )
             }
 
-            if (detail.value?.shipment?.successorTrackingNumber != null) {
-                when (val adopted = writeRepository.adoptSuccessorTracking(shipmentId)) {
-                    is Outcome.Failure -> {
-                        _uiState.update {
-                            it.copy(
-                                isRefreshing = false,
-                                redirectPhase = RedirectHandoffPhase.None,
-                                message = adopted.error.userMessage(),
-                            )
-                        }
-                        return@launch
-                    }
-                    is Outcome.Success -> Unit
-                }
-            }
+            if (!adoptRecordedSuccessor()) return@launch
 
             var attempt = 0
             while (isActive) {
                 attempt++
-                val outcome = refreshCoordinator.refreshShipment(
-                    shipmentId,
-                    RefreshCoordinator.FORCE,
-                )
-                when (outcome) {
-                    is RefreshOutcome.Failed -> {
-                        val inactive = outcome.error is DomainError.NotFound ||
-                            outcome.error is DomainError.Parse
-                        _uiState.update {
-                            it.copy(
-                                isRefreshing = false,
-                                redirectPhase = RedirectHandoffPhase.Waiting,
-                                redirectTrackingNumber = successor.value,
-                                message = if (!inactive) outcome.error.userMessage() else null,
-                            )
-                        }
-                        if (attempt >= MAX_HANDOFF_ATTEMPTS) return@launch
-                        delay(HANDOFF_RETRY_MS)
-                        _uiState.update {
-                            it.copy(
-                                redirectPhase = RedirectHandoffPhase.Connecting,
-                                isRefreshing = true,
-                            )
-                        }
-                    }
-                    is RefreshOutcome.Updated,
-                    RefreshOutcome.Unchanged,
-                    RefreshOutcome.Skipped,
-                    -> {
-                        val current = latestDetail()
-                        if (current != null && handoffLooksActive(current)) {
-                            _uiState.update {
-                                it.copy(
-                                    isRefreshing = false,
-                                    redirectPhase = RedirectHandoffPhase.None,
-                                    redirectTrackingNumber = null,
-                                    message = "Now tracking ${successor.value}",
-                                )
-                            }
-                            return@launch
-                        }
-                        _uiState.update {
-                            it.copy(
-                                isRefreshing = false,
-                                redirectPhase = RedirectHandoffPhase.Waiting,
-                                redirectTrackingNumber = successor.value,
-                            )
-                        }
-                        if (attempt >= MAX_HANDOFF_ATTEMPTS) return@launch
-                        delay(HANDOFF_RETRY_MS)
-                        _uiState.update {
-                            it.copy(
-                                redirectPhase = RedirectHandoffPhase.Connecting,
-                                isRefreshing = true,
-                            )
-                        }
-                    }
+                val finished = attemptHandoff(successor) || attempt >= MAX_HANDOFF_ATTEMPTS
+                if (finished) return@launch
+                delay(HANDOFF_RETRY_MS)
+                _uiState.update {
+                    it.copy(
+                        redirectPhase = RedirectHandoffPhase.Connecting,
+                        isRefreshing = true,
+                    )
                 }
             }
+        }
+    }
+
+    /** @return false when adopting the successor failed and the handoff must stop. */
+    private suspend fun adoptRecordedSuccessor(): Boolean {
+        if (detail.value?.shipment?.successorTrackingNumber == null) return true
+        val adopted = writeRepository.adoptSuccessorTracking(shipmentId)
+        if (adopted is Outcome.Failure) {
+            _uiState.update {
+                it.copy(
+                    isRefreshing = false,
+                    redirectPhase = RedirectHandoffPhase.None,
+                    message = adopted.error.userMessage(),
+                )
+            }
+            return false
+        }
+        return true
+    }
+
+    /** One fetch under the new number. @return true once the successor journey is live. */
+    private suspend fun attemptHandoff(successor: TrackingNumber): Boolean {
+        val outcome = refreshCoordinator.refreshShipment(shipmentId, RefreshCoordinator.FORCE)
+        if (outcome is RefreshOutcome.Failed) {
+            val inactive = outcome.error is DomainError.NotFound || outcome.error is DomainError.Parse
+            showHandoffWaiting(successor)
+            _uiState.update {
+                it.copy(message = if (!inactive) outcome.error.userMessage() else null)
+            }
+            return false
+        }
+        val active = latestDetail()?.let(::handoffLooksActive) == true
+        if (active) {
+            _uiState.update {
+                it.copy(
+                    isRefreshing = false,
+                    redirectPhase = RedirectHandoffPhase.None,
+                    redirectTrackingNumber = null,
+                    message = "Now tracking ${successor.value}",
+                )
+            }
+        } else {
+            showHandoffWaiting(successor)
+        }
+        return active
+    }
+
+    private fun showHandoffWaiting(successor: TrackingNumber) {
+        _uiState.update {
+            it.copy(
+                isRefreshing = false,
+                redirectPhase = RedirectHandoffPhase.Waiting,
+                redirectTrackingNumber = successor.value,
+            )
         }
     }
 

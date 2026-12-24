@@ -61,6 +61,7 @@ object ArrivalConfidenceCopy {
         }
     }
 
+    @Suppress("CyclomaticComplexMethod") // Exhaustive enum → value table; complexity is nominal.
     private fun confidencePercent(status: CanonicalStatus, hasEta: Boolean): Int = when (status) {
         CanonicalStatus.OUT_FOR_DELIVERY -> if (hasEta) 97 else 94
         CanonicalStatus.AT_HUB -> if (hasEta) 88 else 78

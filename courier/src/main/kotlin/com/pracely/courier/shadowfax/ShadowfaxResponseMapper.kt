@@ -130,51 +130,52 @@ class ShadowfaxResponseMapper(
 
     private fun buildEvents(eventsArray: JsonArray?): List<TrackingSnapshotEvent> {
         if (eventsArray == null) return emptyList()
-        val out = mutableListOf<TrackingSnapshotEvent>()
-        for (element in eventsArray) {
-            val row = element.jsonObjectOrNull() ?: continue
-            val main = row.firstString("main_status", "mainStatus", "status", "label")
-            val subs = stringList(row.array("sub_status") ?: row.array("subStatus"))
-            val times = stringList(row.array("time") ?: row.array("times") ?: row.array("timestamps"))
+        return eventsArray
+            .mapNotNull { it.jsonObjectOrNull() }
+            .flatMap(::eventsFrom)
+            .sortedBy { it.eventTimeEpochMillis ?: Long.MAX_VALUE }
+    }
 
-            if (subs.isEmpty()) {
-                if (main.isNullOrBlank()) continue
+    /** One event per sub-status, or a single event when the row only has a main status. */
+    private fun eventsFrom(row: JsonObject): List<TrackingSnapshotEvent> {
+        val main = row.firstString("main_status", "mainStatus", "status", "label")
+        val subs = stringList(row.array("sub_status") ?: row.array("subStatus"))
+        val times = stringList(row.array("time") ?: row.array("times") ?: row.array("timestamps"))
+        return when {
+            subs.isNotEmpty() -> subs.mapIndexed { i, sub -> subStatusEvent(main, sub, times.getOrNull(i)) }
+            main.isNullOrBlank() -> emptyList()
+            else -> {
                 val whenRaw = times.firstOrNull() ?: row.firstString("time", "timestamp", "date")
-                out += TrackingSnapshotEvent(
-                    eventTimeEpochMillis = CourierParsing.parseTime(whenRaw),
-                    status = ShadowfaxStatusMapper.map(main),
-                    rawStatus = main,
-                    description = main.trim(),
-                    location = null,
-                    fingerprint = CourierParsing.fingerprintOf(main, whenRaw),
-                )
-                continue
-            }
-
-            for (i in subs.indices) {
-                val sub = subs[i]
-                val whenRaw = times.getOrNull(i)
-                val description = if (!main.isNullOrBlank() && !sub.equals(main, ignoreCase = true)) {
-                    "$main — $sub"
-                } else {
-                    sub
-                }
-                // Prefer sub-status semantics (often richer: RTO reason) over main.
-                val status = run {
-                    val fromSub = ShadowfaxStatusMapper.map(sub)
-                    if (fromSub != CanonicalStatus.UNKNOWN) fromSub else ShadowfaxStatusMapper.map(main)
-                }
-                out += TrackingSnapshotEvent(
-                    eventTimeEpochMillis = CourierParsing.parseTime(whenRaw),
-                    status = status,
-                    rawStatus = sub,
-                    description = description.trim(),
-                    location = null,
-                    fingerprint = CourierParsing.fingerprintOf(main, sub, whenRaw),
-                )
+                listOf(mainStatusEvent(main, whenRaw))
             }
         }
-        return out.sortedBy { it.eventTimeEpochMillis ?: Long.MAX_VALUE }
+    }
+
+    private fun mainStatusEvent(main: String, whenRaw: String?) = TrackingSnapshotEvent(
+        eventTimeEpochMillis = CourierParsing.parseTime(whenRaw),
+        status = ShadowfaxStatusMapper.map(main),
+        rawStatus = main,
+        description = main.trim(),
+        location = null,
+        fingerprint = CourierParsing.fingerprintOf(main, whenRaw),
+    )
+
+    private fun subStatusEvent(main: String?, sub: String, whenRaw: String?): TrackingSnapshotEvent {
+        val description = if (!main.isNullOrBlank() && !sub.equals(main, ignoreCase = true)) {
+            "$main — $sub"
+        } else {
+            sub
+        }
+        // Prefer sub-status semantics (often richer: RTO reason) over main.
+        val fromSub = ShadowfaxStatusMapper.map(sub)
+        return TrackingSnapshotEvent(
+            eventTimeEpochMillis = CourierParsing.parseTime(whenRaw),
+            status = if (fromSub != CanonicalStatus.UNKNOWN) fromSub else ShadowfaxStatusMapper.map(main),
+            rawStatus = sub,
+            description = description.trim(),
+            location = null,
+            fingerprint = CourierParsing.fingerprintOf(main, sub, whenRaw),
+        )
     }
 
     private fun adjustReturnVsFailed(

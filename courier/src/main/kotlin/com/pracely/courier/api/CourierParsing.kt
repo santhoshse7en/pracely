@@ -23,6 +23,7 @@ import java.util.Locale
  * JSON accessors. Keeping these in one place makes every new mapper smaller
  * and keeps fingerprint/time semantics identical across couriers.
  */
+@Suppress("TooManyFunctions") // Shared parsing helpers for every courier mapper.
 object CourierParsing {
 
     val IST: ZoneId = ZoneId.of("Asia/Kolkata")

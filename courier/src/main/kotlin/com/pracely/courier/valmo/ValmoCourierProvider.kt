@@ -113,6 +113,7 @@ class ValmoCourierProvider(
 
         /** Forward shipments: VL + 10–16 digits (e.g. VL0079830856386). */
         private val AWB_VL_STRICT = Regex("^VL\\d{10,16}$")
+
         /** Return shipments: VLR + 10–16 digits (e.g. VLR082366337922). */
         private val AWB_VLR_STRICT = Regex("^VLR\\d{10,16}$")
         private val AWB_VL_LOOSE = Regex("^VL\\d{8,18}$")

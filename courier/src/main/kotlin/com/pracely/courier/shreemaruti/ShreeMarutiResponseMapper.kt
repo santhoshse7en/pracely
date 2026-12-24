@@ -120,24 +120,25 @@ class ShreeMarutiResponseMapper(
 
     private fun buildEvents(statuses: JsonArray?): List<TrackingSnapshotEvent> {
         if (statuses == null) return emptyList()
-        val out = mutableListOf<TrackingSnapshotEvent>()
-        for (element in statuses) {
-            val row = element.jsonObjectOrNull() ?: continue
-            val statusRaw = row.firstString("status", "event", "category") ?: continue
-            val description = ShreeMarutiStatusMapper.displayLabel(statusRaw)
-            val whenMillis = row.epochMillis("statusTimestamp", "status_timestamp")
-                ?: CourierParsing.parseTime(row.firstString("createdAt", "updatedAt", "timestamp"))
-            val location = row.firstString("location")
-            out += TrackingSnapshotEvent(
-                eventTimeEpochMillis = whenMillis,
-                status = ShreeMarutiStatusMapper.map(statusRaw),
-                rawStatus = statusRaw,
-                description = description.ifBlank { statusRaw },
-                location = location?.trim()?.ifBlank { null },
-                fingerprint = CourierParsing.fingerprintOf(statusRaw, description, whenMillis?.toString(), location),
-            )
-        }
-        return out.sortedBy { it.eventTimeEpochMillis ?: Long.MAX_VALUE }
+        return statuses
+            .mapNotNull { element -> element.jsonObjectOrNull()?.let(::eventFrom) }
+            .sortedBy { it.eventTimeEpochMillis ?: Long.MAX_VALUE }
+    }
+
+    private fun eventFrom(row: JsonObject): TrackingSnapshotEvent? {
+        val statusRaw = row.firstString("status", "event", "category") ?: return null
+        val description = ShreeMarutiStatusMapper.displayLabel(statusRaw)
+        val whenMillis = row.epochMillis("statusTimestamp", "status_timestamp")
+            ?: CourierParsing.parseTime(row.firstString("createdAt", "updatedAt", "timestamp"))
+        val location = row.firstString("location")
+        return TrackingSnapshotEvent(
+            eventTimeEpochMillis = whenMillis,
+            status = ShreeMarutiStatusMapper.map(statusRaw),
+            rawStatus = statusRaw,
+            description = description.ifBlank { statusRaw },
+            location = location?.trim()?.ifBlank { null },
+            fingerprint = CourierParsing.fingerprintOf(statusRaw, description, whenMillis?.toString(), location),
+        )
     }
 
     private fun JsonObject.obj(key: String): JsonObject? = this[key]?.jsonObjectOrNull()

@@ -37,7 +37,7 @@ data class CourierBrand(
     val foreground: Color,
 )
 
-@Suppress("LongMethod") // Brand table — one entry per courier.
+@Suppress("LongMethod", "CyclomaticComplexMethod") // Brand table — one entry per courier.
 fun courierBrand(courierId: CourierId): CourierBrand = when (courierId.value) {
     CourierId.Delhivery.value -> brand("Delhivery", "De", 0xFF1A1A1A, Color.White)
     CourierId.Ekart.value -> brand("Ekart", "Ek", 0xFF2874F0, Color.White)
@@ -65,6 +65,7 @@ fun courierBrand(courierId: CourierId): CourierBrand = when (courierId.value) {
 private fun brand(name: String, monogram: String, bg: Long, fg: Color) =
     CourierBrand(name, monogram, Color(bg), fg)
 
+@Suppress("CyclomaticComplexMethod") // Brand table — one entry per courier.
 private fun courierLogoDrawable(courierId: CourierId): Int? = when (courierId.value) {
     CourierId.BlueDart.value -> R.drawable.courier_bluedart
     CourierId.Delhivery.value -> R.drawable.courier_delhivery

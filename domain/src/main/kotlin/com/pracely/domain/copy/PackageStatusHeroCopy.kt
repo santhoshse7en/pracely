@@ -93,6 +93,7 @@ object PackageStatusHeroCopy {
         }
     }
 
+    @Suppress("ReturnCount") // Guard clauses return early by design.
     private fun beforeWindow(detail: String?, etaEpochMillis: Long?, zone: ZoneId): String? {
         if (detail != null) {
             when {

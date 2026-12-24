@@ -115,5 +115,4 @@ object HomeWeatherCopy {
             else -> "Arrives ${confidence.headline.lowercase()}"
         }
     }
-
 }

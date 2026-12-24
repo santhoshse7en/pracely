@@ -27,6 +27,7 @@ internal object XpressbeesAltchaSolver {
      * @return Base64-encoded ALTCHA payload for `altchaPayload`, or null if the
      * challenge JSON is unusable / unsolvable within [maxIterationsCap].
      */
+    @Suppress("ReturnCount") // Guard clauses reject unusable challenges.
     fun solveChallengeJson(challengeJson: String, maxIterationsCap: Int = DEFAULT_MAX_CAP): String? {
         val root = runCatching { json.parseToJsonElement(challengeJson).jsonObject }.getOrNull()
             ?: return null

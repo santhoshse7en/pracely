@@ -5,7 +5,6 @@ import com.pracely.domain.model.TrackingNumber
 import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.Outcome
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,27 +26,28 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DriveFileRenameOutline
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.MoreVert
@@ -62,12 +64,14 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -79,6 +83,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -99,12 +104,14 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -116,18 +123,18 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.pracely.android.ui.brand.PracelyBrandMark
-import com.pracely.core.ui.component.CourierLogo
+import com.pracely.android.ui.format.formatRelativeAgo
+import com.pracely.android.ui.format.formatShortRelativeAgo
+import com.pracely.android.ui.format.highlightQueryMatch
+import com.pracely.android.ui.format.packageDisplayTitle
 import com.pracely.core.ui.PracelyBrowser
+import com.pracely.core.ui.component.CourierLogo
 import com.pracely.core.ui.component.PackageKindAvatar
 import com.pracely.core.ui.component.PracelyCard
 import com.pracely.core.ui.component.PracelyEmptyState
 import com.pracely.core.ui.component.shipmentStatusColor
-import com.pracely.core.ui.theme.PracelySpacing
-import com.pracely.android.ui.format.packageDisplayTitle
-import com.pracely.android.ui.format.highlightQueryMatch
-import com.pracely.android.ui.format.formatRelativeAgo
-import com.pracely.android.ui.format.formatShortRelativeAgo
 import com.pracely.core.ui.icon.PracelyIcons
+import com.pracely.core.ui.theme.PracelySpacing
 import com.pracely.domain.copy.HomeCardCopy
 import com.pracely.domain.copy.HomeWeatherCopy
 import com.pracely.domain.copy.PrivacyCopy
@@ -136,21 +143,12 @@ import com.pracely.domain.merchant.ShoppingCategory
 import com.pracely.domain.merchant.displayLabel
 import com.pracely.domain.merchant.emoji
 import com.pracely.domain.model.CanonicalStatus
-import com.pracely.domain.model.packageKind
-import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.CourierId
+import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.displayLabel
+import com.pracely.domain.model.packageKind
 import com.pracely.domain.repository.ShipmentCounts
 import com.pracely.domain.repository.ShipmentFilter
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.material.icons.outlined.DriveFileRenameOutline
-import androidx.compose.material.icons.outlined.Archive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -754,7 +752,10 @@ private fun SwipeableShipmentCard(
                         type = "text/plain"
                         putExtra(
                             Intent.EXTRA_TEXT,
-                            "${packageDisplayTitle(shipment, courierName)} — ${shipment.status.displayLabel()} via $courierName",
+                            "${packageDisplayTitle(
+                                shipment,
+                                courierName
+                            )} — ${shipment.status.displayLabel()} via $courierName",
                         )
                     }
                     context.startActivity(Intent.createChooser(send, "Share shipment"))
@@ -1473,7 +1474,10 @@ private fun ShipmentCard(
     val liveTilt = (live - 0.5f) * 1.4f
     val a11yLabel = buildString {
         append(headline)
-        productLine?.let { append(", "); append(it) }
+        productLine?.let {
+            append(", ")
+            append(it)
+        }
         append(", ")
         append(snapshot.statusLine)
         append(", ")

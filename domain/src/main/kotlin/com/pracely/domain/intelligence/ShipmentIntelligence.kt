@@ -107,6 +107,7 @@ object ShipmentIntelligence {
         )
     }
 
+    @Suppress("ReturnCount") // Evidence checks return on first match.
     private fun detectRerouted(
         status: CanonicalStatus,
         events: List<EventSignal>,
