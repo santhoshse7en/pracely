@@ -84,15 +84,21 @@ Surfaces/outlines: use Material3 generated roles from seed; do not hand-paint ev
 
 ### 4.2 Semantic status (FIXED — never from wallpaper)
 
-| Token | Hex | Maps to statuses |
-|-------|-----|------------------|
-| `statusTransit` | `#1565C0` | `IN_TRANSIT`, `CREATED`, `PICKED_UP` |
-| `statusOfd` | `#00695C` | `OUT_FOR_DELIVERY`, `AT_HUB` |
-| `statusDelivered` | `#2E7D32` | `DELIVERED` |
-| `statusException` | `#C62828` | `FAILED`, `EXCEPTION`, `LOST` |
-| `statusDelayed` | `#EF6C00` | `DELAYED`, `RETURN_IN_PROGRESS` |
-| `statusReturned` | `#6D4C41` | `RETURNED`, `CANCELLED` |
-| `statusUnknown` | `#607D8B` | `UNKNOWN` |
+| Token | Light | Dark | Maps to statuses |
+|-------|-------|------|------------------|
+| `created` | `#445963` | `#A4B4BD` | `CREATED` |
+| `transit` | `#115794` | `#68B7F6` | `PICKED_UP`, `IN_TRANSIT`, `AT_HUB`, `REROUTED` |
+| `outForDelivery` | `#8B3F00` | `#FFB74D` | `OUT_FOR_DELIVERY` |
+| `delivered` | `#246227` | `#81C784` | `DELIVERED` |
+| `delayed` | `#695000` | `#FFD54F` | `DELAYED`, `RESCHEDULED` |
+| `failed` | `#A12020` | `#EC9B9B` | `FAILED`, `ATTEMPT_MISSED`, `LOST` |
+| `exception` | `#992F0F` | `#FF9371` | `EXCEPTION` |
+| `returned` | `#6A1B9A` | `#D39FDC` | `RETURN_IN_PROGRESS`, `RETURNED` |
+| `unknown` | `#445963` | `#A4B4BD` | `UNKNOWN`, `CANCELLED` |
+| `archived` | `#565656` | `#BDBDBD` | Any archived shipment |
+
+These are used as text, so each one keeps 4.5:1 contrast on cards and on chips tinted
+with up to 18% of itself (`StatusColorContrastTest`).
 
 Always pair with icon + text (a11y).
 
