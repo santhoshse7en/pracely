@@ -41,6 +41,7 @@ import com.pracely.domain.repository.ShipmentWriteRepository
 import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -129,6 +130,7 @@ class ShipmentReadRepositoryImpl @Inject constructor(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeDeliveryInsights(): Flow<DeliveryInsights> =
         shipmentDao.observeAll().mapLatest { entities ->
             val names = courierRegistry.all().associate { it.id to it.displayName }
