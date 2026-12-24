@@ -4,7 +4,7 @@
 
 **Build the trust standard for delivery tracking in India—phase by phase.**
 
-**Current build:** `1.0.0` — Play launch pack ready; finish privacy deploy, signed AAB, and device QA.  
+**Current build:** `1.0.4` — Play launch pack ready; finish privacy deploy, signed AAB, and device QA.  
 See `README.md` for the full capability inventory.
 
 Post–architecture review. Quality and privacy beat feature count. Relative sequencing until a launch calendar is set.
@@ -30,11 +30,11 @@ See also: `ARCHITECTURE_REVIEW.md`, `PRODUCT.md`.
 MVP ──► V1 ──► V2 ──► Long-term
  │       │      │         └─ India's default delivery companion
  │       │      └─ Optional E2E sync, cautious AI, notification listener
- │       └─ Widgets, import, labels, refresh-policy UI, more couriers
+ │       └─ Widgets, scanner, labels, encrypted backup, more couriers
  └─ Reliable local tracking users trust (in progress — most core flows shipped)
 ```
 
-**Shipped ahead of schedule:** Share target · JSON export · Archive IA · Delivery Insights · Journey replay · Order Inbox extraction · `:baselineprofile` module · `benchmark` build type.
+**Shipped ahead of schedule:** Share target · JSON export + import · Theme picker · Refresh frequency · Archive IA · Delivery Insights · Journey replay · Order Inbox extraction · `:baselineprofile` module · `benchmark` build type.
 
 ---
 
@@ -71,11 +71,11 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Delivery Insights | ✅ On-device stats (progressive unlock) |
 | Scanner | ❌ Not implemented |
 | Notifications | ✅ Milestones/exceptions; grouping; lock-screen redaction |
-| Background refresh | ✅ WorkManager periodic + coordinator; policy pref **not in UI** |
-| Theme | ⚠️ Dynamic toggle; no Light/Dark/System picker UI |
+| Background refresh | ✅ WorkManager periodic + parallel per-courier coordinator; frequency in Settings |
+| Theme | ✅ Light/Dark/System picker + dynamic color toggle |
 | Privacy | ⚠️ Distributed (Settings + About); no dedicated Privacy Center screen |
 | Export | ✅ JSON via Settings share sheet |
-| Import | ❌ Not implemented |
+| Import | ✅ JSON backup via Settings |
 | Offline | ✅ Full local read |
 | Clear data | ✅ Settings wipe |
 
@@ -86,9 +86,9 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Delhivery | ✅ DIRECT | Shipped |
 | Ekart | ✅ DIRECT | Shipped |
 | Blue Dart | ✅ DIRECT | Shipped |
-| DTDC | 🔗 Website only | Registered; needs proxy |
-| Xpressbees | 🔗 Website only | Registered; needs proxy |
-| Shadowfax | 🔗 Website only | Registered; needs proxy |
+| DTDC | 🔗 Website until the proxy is deployed | Registered; `PROXY_REQUIRED` |
+| Xpressbees | ✅ DIRECT | Shipped |
+| Shadowfax | ✅ DIRECT | Shipped |
 | India Post | 🔗 Website only | Registered; needs proxy |
 
 Stretch inside MVP only if stable: Ecom Express.  
@@ -98,7 +98,7 @@ Best-effort later: Amazon Logistics, Flipkart Logistics, Professional Couriers.
 
 - Labels / collections (beyond favorites)  
 - Widgets, QS tile  
-- Import round-trip, SQLCipher  
+- SQLCipher  
 - Accounts, sync, AI, SMS/email ingestion  
 - In-app maps (external Maps from journey only)  
 - Ads, analytics SDKs  
@@ -113,7 +113,7 @@ Best-effort later: Amazon Logistics, Flipkart Logistics, Professional Couriers.
 Ship bar: **trust · reliability · polish** — see [`docs/play/SHIP_CRITERIA.md`](./docs/play/SHIP_CRITERIA.md).  
 Hero metric: **% of shipments refreshed without user intervention** (not courier count).
 
-- [x] ≥3 DIRECT ship-gate adapters with fixtures (Delhivery, Ekart, Blue Dart); DTDC/Xpressbees/Shadowfax/India Post website fallback
+- [x] ≥3 DIRECT ship-gate adapters with fixtures (Delhivery, Ekart, Blue Dart, Xpressbees, Shadowfax); DTDC/India Post website fallback
 - [x] Offline read after first successful fetch
 - [x] No central personal history DB; backup rules exclude shipment DB
 - [x] Notifications meaningful + redaction mode works
@@ -134,9 +134,9 @@ Hero metric: **% of shipments refreshed without user intervention** (not courier
 
 ### Outcome
 
-Pracely feels native on Android: widgets, import round-trip, labels, refresh-policy UI, broader couriers—still no forced account.
+Pracely feels native on Android: widgets, scanner, labels, encrypted backup, broader couriers—still no forced account.
 
-*Share target and JSON export already shipped; see MVP Features table.*
+*Share target, JSON export/import, theme picker and refresh frequency already shipped; see MVP Features table.*
 
 ### Features
 
@@ -147,10 +147,10 @@ Pracely feels native on Android: widgets, import round-trip, labels, refresh-pol
 | QS tile (optional) | ❌ |
 | Labels | ❌ (favorites + archive only) |
 | Archive IA | ✅ Shipped |
-| Import / Export | ⚠️ Export only (JSON share sheet) |
+| Import / Export | ✅ JSON backup via Settings |
 | Encrypted backup file | ❌ |
 | Quiet hours + per-status notify prefs | ❌ |
-| More couriers | In progress (proxy for DTDC/Xpressbees) |
+| More couriers | In progress (proxy for DTDC / India Post) |
 | Deep links / App Links | ✅ `pracely://shipment/{id}` |
 | Proxy cert pinning | ❌ |
 | SQLCipher evaluate | ❌ |
@@ -158,7 +158,7 @@ Pracely feels native on Android: widgets, import round-trip, labels, refresh-pol
 | `benchmark` build type | ✅ |
 | Hi/En string readiness | ❌ |
 | Performance pass | Partial |
-| Refresh policy UI | ❌ (pref in DataStore only) |
+| Refresh policy UI | ✅ Settings (15m / 30m / 1h / Manual) |
 | Home clipboard suggestion | ❌ (Add screen only today) |
 
 ### Non-Goals (V1)
@@ -259,8 +259,8 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 - [x] Clipboard assist, copy, share-out, Share target, duplicates  
 - [x] Order Inbox extraction + merchant catalog  
 - [x] Journey replay, Delivery Insights, archive IA, JSON export  
-- [ ] Privacy Center dedicated screen; crash opt-in UI; refresh-policy UI  
-- [ ] Proxy for DTDC / Xpressbees
+- [ ] Privacy Center dedicated screen; crash opt-in UI  
+- [ ] Proxy for DTDC / India Post
 
 ### M4 — MVP Launch Candidate
 
@@ -268,13 +268,13 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 - [x] Data Safety form guide + store listing pack (`docs/play/`)  
 - [x] Consumer privacy HTML ready (`docs/legal/privacy.html` → deploy to pracely.app/privacy)  
 - [x] Release signing + AAB runbook (`docs/play/RELEASE_SIGNING.md`)  
-- [x] `versionName` `1.0.0`  
+- [x] `versionName` `1.0.0` or later  
 - [ ] Baseline profile pass on mid-range  
 - [ ] Cold-start measurement
 
 ### M5 — V1
 
-- [ ] Widget, import round-trip, labels, Home clipboard suggestion
+- [ ] Widget, labels, Home clipboard suggestion
 
 ---
 
@@ -283,5 +283,5 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 | Field | Value |
 |-------|--------|
 | **Product** | Pracely |
-| **Status** | `1.0.0` — Play launch pack ready; deploy privacy URL + signed AAB + device QA |
+| **Status** | `1.0.4` — Play launch pack ready; deploy privacy URL + signed AAB + device QA |
 | **Related** | `ARCHITECTURE_REVIEW.md`, `PRODUCT.md`, `ARCHITECTURE.md`, `PRIVACY.md`, `DESIGN_SYSTEM.md`, `README.md`, `docs/play/` |

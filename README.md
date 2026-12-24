@@ -11,7 +11,7 @@ Local-first · India-first · Android-first · Lightweight
 Read **[`POSITIONING.md`](./POSITIONING.md)** and **[`VISION.md`](./VISION.md)** first.
 ## Status
 
-**Version:** `1.0.0` — Play launch candidate. Core app is shipped; finish deploy + signing + device QA using [`docs/play/LAUNCH_CHECKLIST.md`](./docs/play/LAUNCH_CHECKLIST.md).
+**Version:** `1.0.4` — Play launch candidate. Core app is shipped; finish deploy + signing + device QA using [`docs/play/LAUNCH_CHECKLIST.md`](./docs/play/LAUNCH_CHECKLIST.md).
 
 **Thirteen couriers registered.** Nine track in-app directly; DTDC tracks in-app via the thin proxy once deployed; Trackon, India Post & ST Courier remain website deep-link until their DIRECT/proxy paths ship.
 
@@ -45,11 +45,11 @@ Read **[`VISION.md`](./VISION.md)** first.
 
 | Area | Status |
 |------|--------|
-| **Home** | Paging list; Active / Completed / Favorites / **Archived** filters; shopping-category chips; full-screen search; weather-style delivery summary; swipe actions (archive, delete, mark delivered, share, favorite); pull-to-refresh |
+| **Home** | Paging list; Active / Completed / Favorites / **Archived** filters; shopping-category chips; full-screen search; weather-style delivery summary; swipe actions (archive, delete with undo, mark delivered, share, favorite); pull-to-refresh |
 | **Shipment detail** | Hero + package intelligence; timeline with human scan copy; **journey replay** + **in-app facility map** (MapLibre); rename, archive, delete, copy/share; per-shipment notifications; AWB successor handoff |
 | **Add shipment** | Universal paste (SMS / URL / AWB); Share target prefill; clipboard chip on Add focus; auto-detect courier; merchant + order preview; duplicate detection |
 | **Delivery Insights** | On-device stats: active/delivered/archived, typical delivery time, your couriers, journey route preview; richer dashboard unlocks after 5 delivered packages |
-| **Settings** | Privacy hero, notification + lock-screen redaction, Material You toggle, **JSON export**, delete-all, About link |
+| **Settings** | Privacy hero, notification + lock-screen redaction, light/dark/system theme, Material You toggle, refresh frequency, auto-delete, **JSON export + import**, delete-all, About link |
 | **About** | Story, privacy demo, shipped/coming roadmap, contact |
 
 ### Smart shipment detection (on-device)
@@ -72,11 +72,8 @@ Read **[`VISION.md`](./VISION.md)** first.
 
 - Home screen widget (Glance)
 - Barcode scanner (`CAMERA` not in manifest)
-- Import / encrypted backup round-trip
-- Refresh policy UI (stored in DataStore, not exposed)
-- Theme picker UI (follow-system + dynamic toggle only)
+- Encrypted backup (JSON export and import are plain text)
 - Dedicated Privacy Center screen (distributed across Settings + About)
-- In-app **facility journey map** (MapLibre + OpenFreeMap tiles; optional Open in Google Maps)
 - DTDC / India Post / Trackon in-app refresh (proxy or HTML mapper)
 - DHL, Ecom Express, FedEx providers
 
@@ -127,9 +124,9 @@ Read **[`VISION.md`](./VISION.md)** first.
 :app :core :domain :courier :baselineprofile
 ```
 
-Stack: Kotlin · Compose · Material 3 · Hilt · Room · DataStore · OkHttp/Retrofit · WorkManager · Paging 3 · Timber · Detekt/ktlint
+Stack: Kotlin · Compose · Material 3 · Hilt · Room · DataStore · OkHttp · WorkManager · Paging 3 · Timber · Detekt/ktlint
 
-`minSdk 26` · `targetSdk 35`
+`minSdk 26` · `targetSdk 36`
 
 ---
 
@@ -165,7 +162,7 @@ Privacy HTML (GitHub Pages project): [`../pracely-pages`](../pracely-pages) → 
 3. **Fill Play Console** — [`docs/play/STORE_LISTING.md`](./docs/play/STORE_LISTING.md) + [`docs/play/DATA_SAFETY.md`](./docs/play/DATA_SAFETY.md)  
 4. **Device QA** — [`docs/play/LAUNCH_CHECKLIST.md`](./docs/play/LAUNCH_CHECKLIST.md)  
 5. **Thin proxy** — unlock DTDC / India Post in-app refresh (`PROXY_REQUIRED`)  
-6. **V1 polish** — Glance widget, import round-trip, refresh-policy UI  
+6. **V1 polish** — Glance widget, barcode scanner, encrypted backup  
 
 **Do not invent statuses, permissions, or cloud history along the way.**
 
