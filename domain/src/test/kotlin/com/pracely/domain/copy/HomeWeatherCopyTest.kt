@@ -58,6 +58,15 @@ class HomeWeatherCopyTest {
         assertEquals("Thane", brief.lastSeenPlace)
     }
 
+    @Test
+    fun loneOutForDeliveryPackage_withoutACourierDate_predictsNothing() {
+        val brief = HomeWeatherCopy.brief(
+            counts = ShipmentCounts(active = 1),
+            leadStatus = CanonicalStatus.OUT_FOR_DELIVERY,
+        )
+        assertNull(brief.travelFocus!!.arrivalLine)
+    }
+
     private fun tomorrowNoonMillis(): Long {
         val zone = ZoneId.systemDefault()
         return LocalDate.now(zone).plusDays(1)

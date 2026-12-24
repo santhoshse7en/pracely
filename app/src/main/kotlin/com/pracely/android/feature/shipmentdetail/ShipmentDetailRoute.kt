@@ -115,7 +115,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pracely.android.ui.component.CourierPickerSheet
-import com.pracely.android.ui.format.formatEta
+import com.pracely.android.ui.format.failedRefreshLine
 import com.pracely.android.ui.format.formatEventTime
 import com.pracely.android.ui.format.formatShortRelativeAgo
 import com.pracely.android.ui.format.packageDisplayTitle
@@ -132,7 +132,7 @@ import com.pracely.core.ui.component.statusVisual
 import com.pracely.core.ui.component.timelineIcon
 import com.pracely.core.ui.icon.PracelyIcons
 import com.pracely.core.ui.theme.PracelySpacing
-import com.pracely.domain.copy.ArrivalConfidenceCopy
+import com.pracely.domain.copy.ArrivalCopy
 import com.pracely.domain.copy.JourneySummaryCopy
 import com.pracely.domain.copy.JourneySummaryKind
 import com.pracely.domain.copy.JourneySummaryLine
@@ -464,15 +464,21 @@ fun ShipmentDetailRoute(
                                 websiteUrl = viewModel.websiteUrl(),
                             )
                         }
-                    } else if (!isRedirectHandoff &&
-                        shipment.lastErrorMessage != null &&
-                        shipment.lastRefreshedAtEpochMillis == null
-                    ) {
+                    } else if (!isRedirectHandoff && shipment.lastErrorCode == "unsupported") {
                         item(key = "error") {
                             FriendlyErrorCard(
                                 courierName = viewModel.courierDisplayName(),
-                                unsupported = shipment.lastErrorCode == "unsupported",
+                                lastUpdated = null,
                             )
+                        }
+                    } else if (!isRedirectHandoff) {
+                        failedRefreshLine(shipment)?.let { lastUpdated ->
+                            item(key = "error") {
+                                FriendlyErrorCard(
+                                    courierName = viewModel.courierDisplayName(),
+                                    lastUpdated = lastUpdated,
+                                )
+                            }
                         }
                     }
 
@@ -694,17 +700,18 @@ private fun HeroSection(
         )
     }
     val title = packageDisplayTitle(shipment, courierName)
-    val confidence = if (websiteOnly) {
-        null
-    } else if (returnInsight != null) {
-        returnInsight.estimatedReturn?.let { eta ->
-            com.pracely.domain.copy.ArrivalConfidence(
-                headline = "Estimated to reach sender",
-                detail = eta,
-            )
-        }
-    } else {
-        ArrivalConfidenceCopy.forShipment(shipment.status, shipment.etaEpochMillis)
+    val arrival = ArrivalCopy.forShipment(shipment.status, shipment.etaEpochMillis)
+    val (dateHeadline, dateDetail) = when {
+        websiteOnly -> null to null
+        returnInsight != null ->
+            returnInsight.estimatedReturn?.let { "Estimated to reach sender" to it } ?: (null to null)
+        arrival != null -> arrival.headline to arrival.detail
+        ArrivalCopy.isDateMissing(
+            status = shipment.status,
+            etaEpochMillis = shipment.etaEpochMillis,
+            hasCourierUpdate = shipment.lastRefreshedAtEpochMillis != null,
+        ) -> null to ArrivalCopy.NO_DATE
+        else -> null to null
     }
     val brand = courierBrand(shipment.courierId)
     val statusLabel = when {
@@ -774,16 +781,18 @@ private fun HeroSection(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
             )
-            if (confidence != null) {
+            if (dateHeadline != null || dateDetail != null) {
                 Spacer(Modifier.width(12.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = confidence.headline,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    confidence.detail?.let { detail ->
+                    dateHeadline?.let { headline ->
+                        Text(
+                            text = headline,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    dateDetail?.let { detail ->
                         Text(
                             text = detail,
                             style = MaterialTheme.typography.labelSmall,
@@ -1047,8 +1056,10 @@ private fun WebsiteLiveStatusCard(
     }
 }
 
+/** [lastUpdated] is null when the courier only updates on its own website. */
 @Composable
-private fun FriendlyErrorCard(courierName: String, unsupported: Boolean = false) {
+private fun FriendlyErrorCard(courierName: String, lastUpdated: String?) {
+    val unsupported = lastUpdated == null
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -1061,7 +1072,7 @@ private fun FriendlyErrorCard(courierName: String, unsupported: Boolean = false)
                 text = if (unsupported) {
                     "$courierName updates open on their website"
                 } else {
-                    "We couldn't reach $courierName right now"
+                    "We couldn't get an update from $courierName"
                 },
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
@@ -1072,7 +1083,7 @@ private fun FriendlyErrorCard(courierName: String, unsupported: Boolean = false)
                     "Live status for $courierName opens on their site for now. " +
                         "Your shipment stays saved in Pracely."
                 } else {
-                    "Your shipment is safely saved on this device. Try refreshing in a few minutes."
+                    "$lastUpdated. Try refreshing in a few minutes."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1220,7 +1231,7 @@ private fun CourierCard(
     websiteOnly: Boolean,
 ) {
     val context = LocalContext.current
-    val eta = formatEta(shipment.etaEpochMillis)
+    val arrival = ArrivalCopy.forShipment(shipment.status, shipment.etaEpochMillis)
     val updatedLine = remember(shipment.lastRefreshedAtEpochMillis) {
         formatShortRelativeAgo(shipment.lastRefreshedAtEpochMillis)?.let { ago ->
             if (ago == "just now") "Updated just now" else "Updated $ago"
@@ -1263,12 +1274,10 @@ private fun CourierCard(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    if (eta != null && !shipment.status.isTerminal) {
+                    if (arrival != null) {
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = ArrivalConfidenceCopy.forShipment(shipment.status, shipment.etaEpochMillis)
-                                ?.let { c -> listOfNotNull(c.headline, c.detail).joinToString(" · ") }
-                                ?: "Likely $eta",
+                            text = arrival.sentence,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,

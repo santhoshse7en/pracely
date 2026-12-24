@@ -9,7 +9,6 @@ import androidx.compose.ui.text.withStyle
 import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.packageDisplayTitle
 import java.time.Instant
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -20,21 +19,6 @@ private val dayFormatter = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getD
 /** UI alias for [Shipment.packageDisplayTitle]. */
 fun packageDisplayTitle(shipment: Shipment, courierDisplayName: String? = null): String =
     shipment.packageDisplayTitle(courierDisplayName)
-
-/** "Today • 3:15 PM", "Tomorrow", "Yesterday", or "Mon, 21 Jul". */
-fun formatEta(epochMillis: Long?, now: Long = System.currentTimeMillis()): String? {
-    if (epochMillis == null) return null
-    val zone = ZoneId.systemDefault()
-    val date = Instant.ofEpochMilli(epochMillis).atZone(zone)
-    val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    val hasTime = date.toLocalTime() != LocalTime.MIDNIGHT
-    return when (date.toLocalDate()) {
-        today -> if (hasTime) "Today • ${date.format(timeFormatter)}" else "Today"
-        today.plusDays(1) -> "Tomorrow"
-        today.minusDays(1) -> "Yesterday"
-        else -> date.format(dayFormatter)
-    }
-}
 
 /** Relative day label for timeline entries: "Today, 9:30 AM", "Yesterday, 4:12 PM", "Mon, 21 Jul • 9:30 AM". */
 fun formatEventTime(epochMillis: Long?, now: Long = System.currentTimeMillis()): String? {
@@ -130,4 +114,22 @@ fun highlightQueryMatch(
         }
         append(text.substring(end))
     }
+}
+
+/**
+ * How old the shown status is once a refresh has failed: "Last updated 2 days ago".
+ * Null while refreshes work, for finished packages, and for couriers that only
+ * update on their own website.
+ */
+fun failedRefreshLine(shipment: Shipment, now: Long = System.currentTimeMillis()): String? {
+    val stillTracking = !shipment.status.isTerminal && shipment.archivedAtEpochMillis == null
+    val refreshFailed = shipment.lastErrorMessage != null && shipment.lastErrorCode != "unsupported"
+    if (!stillTracking || !refreshFailed) return null
+    val updatedAt = shipment.lastRefreshedAtEpochMillis ?: return "Not updated yet"
+    val ago = when (val days = (now - updatedAt) / 86_400_000L) {
+        0L -> formatRelativeAgo(updatedAt, now)
+        1L -> "1 day ago"
+        else -> "$days days ago"
+    }
+    return "Last updated $ago"
 }

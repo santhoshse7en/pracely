@@ -8,7 +8,6 @@ import com.pracely.domain.repository.ShipmentCounts
  * Home briefing — calm delivery context, not a badge count.
  *
  * 2 active
- * Next arrival · Today
  * 1 returning
  */
 data class HomeWeatherBrief(
@@ -61,7 +60,7 @@ object HomeWeatherCopy {
         val travelFocus = if (counts.active == 1 && place == null) {
             leadStatus?.takeUnless { it.isTerminal }?.let { status ->
                 HomeTravelFocus(
-                    arrivalLine = arrivalLine(status, leadEtaEpochMillis),
+                    arrivalLine = ArrivalCopy.forShipment(status, leadEtaEpochMillis)?.sentence,
                     progress = JourneyProgress.fraction(status) ?: 0.35f,
                 )
             }
@@ -100,19 +99,5 @@ object HomeWeatherCopy {
             }
         }
         return parts.joinToString(" • ")
-    }
-
-    /** "Arrives tomorrow" — warmer than "Expected tomorrow". */
-    fun arrivalLine(status: CanonicalStatus, etaEpochMillis: Long?): String? {
-        val confidence = ArrivalConfidenceCopy.forShipment(status, etaEpochMillis) ?: return null
-        return when {
-            confidence.headline.equals("Running late", ignoreCase = true) ->
-                "Running late"
-            confidence.headline.equals("Today", ignoreCase = true) -> "Arrives today"
-            confidence.headline.equals("Tomorrow", ignoreCase = true) -> "Arrives tomorrow"
-            confidence.headline.startsWith("Likely ") ->
-                "Arrives ${confidence.headline.removePrefix("Likely ").lowercase()}"
-            else -> "Arrives ${confidence.headline.lowercase()}"
-        }
     }
 }

@@ -52,7 +52,6 @@ data class HomeUiState(
 
 /** Quiet success signal for the home freshness card — never a snackbar. */
 data class HomeRefreshPulse(
-    val courierNames: List<String>,
     val atEpochMillis: Long = System.currentTimeMillis(),
 )
 
@@ -251,35 +250,27 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private suspend fun refreshFeedback(
-        results: List<Pair<ShipmentId, RefreshOutcome>>,
-    ): RefreshFeedback? {
+    /** Claims success only when a courier answered and none failed. */
+    private fun refreshFeedback(results: List<Pair<ShipmentId, RefreshOutcome>>): RefreshFeedback? {
         // Empty inbox: stop the spinner quietly — no friction.
         if (results.isEmpty()) return null
-        val failures = results.map { it.second }.filterIsInstance<RefreshOutcome.Failed>()
-        if (failures.size == results.size) {
-            // Website-only couriers can't refresh in-app; that isn't a connection problem.
-            val websiteOnly = failures.all { it.error is DomainError.Unsupported }
-            return RefreshFeedback.Error(
-                if (websiteOnly) {
-                    "These packages update on the courier's website"
-                } else {
-                    "Couldn't reach couriers — try again soon"
-                },
+        val outcomes = results.map { it.second }
+        val skipped = outcomes.count { it is RefreshOutcome.Skipped }
+        // Website-only couriers can't refresh in-app; that isn't a connection problem.
+        val failed = outcomes.count { it is RefreshOutcome.Failed && it.error !is DomainError.Unsupported }
+        val updated = outcomes.count { it is RefreshOutcome.Updated || it is RefreshOutcome.Unchanged }
+        return when {
+            failed > 0 && updated + skipped > 0 -> RefreshFeedback.Error(
+                listOf(updated to "updated", failed to "failed", skipped to "skipped")
+                    .filter { (count, _) -> count > 0 }
+                    .joinToString { (count, label) -> "$count $label" },
             )
+            failed > 0 -> RefreshFeedback.Error("Couldn't reach couriers — try again soon")
+            updated > 0 -> RefreshFeedback.Pulse(HomeRefreshPulse())
+            // Tried within the last minute, or the courier asked us to slow down.
+            skipped > 0 -> RefreshFeedback.Error("Already checked recently — try again in a few minutes")
+            else -> RefreshFeedback.Error("These packages update on the courier's website")
         }
-        val courierNames = results
-            .filter { it.second !is RefreshOutcome.Skipped && it.second !is RefreshOutcome.Failed }
-            .mapNotNull { (id, _) -> readRepository.getShipment(id)?.courierId }
-            .distinct()
-            .map { courierDisplayName(it) }
-            .ifEmpty {
-                // All skipped / unchanged — still name couriers from the batch.
-                results.mapNotNull { (id, _) -> readRepository.getShipment(id)?.courierId }
-                    .distinct()
-                    .map { courierDisplayName(it) }
-            }
-        return RefreshFeedback.Pulse(HomeRefreshPulse(courierNames = courierNames))
     }
 
     private sealed interface RefreshFeedback {

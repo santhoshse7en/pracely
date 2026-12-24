@@ -5,9 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
+import java.time.ZoneOffset
 
 class HomeCardCopyTest {
 
@@ -42,19 +40,18 @@ class HomeCardCopyTest {
     }
 
     @Test
-    fun etaLine_formatsBeforeTime() {
-        val tomorrow = LocalDate.now(ZoneId.systemDefault()).plusDays(1)
-            .atTime(LocalTime.of(16, 0))
-            .atZone(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
-        val eta = HomeCardCopy.etaLine(CanonicalStatus.IN_TRANSIT, tomorrow)
-        assertEquals("Arrives tomorrow", eta?.primary)
-        assertTrue(eta?.secondary?.startsWith("Before 4") == true)
+    fun overdueLine_namesTheCourierDate() {
+        val now = 1_700_000_000_000L
+        val fiveDaysAgo = now - 5 * 86_400_000L
+        val line = HomeCardCopy.overdueLine(CanonicalStatus.IN_TRANSIT, fiveDaysAgo, now, ZoneOffset.UTC)
+        assertEquals("Expected Thu, 9 Nov · now overdue", line)
     }
 
     @Test
-    fun returnEta_isHidden() {
-        assertNull(HomeCardCopy.etaLine(CanonicalStatus.RETURN_IN_PROGRESS, null))
+    fun overdueLine_isHiddenWhenNotOverdue() {
+        val now = 1_700_000_000_000L
+        assertNull(HomeCardCopy.overdueLine(CanonicalStatus.IN_TRANSIT, now + 86_400_000L, now))
+        assertNull(HomeCardCopy.overdueLine(CanonicalStatus.IN_TRANSIT, null, now))
+        assertNull(HomeCardCopy.overdueLine(CanonicalStatus.RETURN_IN_PROGRESS, now - 86_400_000L, now))
     }
 }

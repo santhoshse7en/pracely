@@ -131,6 +131,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.pracely.android.feature.review.launchInAppReview
 import com.pracely.android.ui.brand.PracelyBrandMark
+import com.pracely.android.ui.format.failedRefreshLine
 import com.pracely.android.ui.format.formatRelativeAgo
 import com.pracely.android.ui.format.formatShortRelativeAgo
 import com.pracely.android.ui.format.highlightQueryMatch
@@ -1526,8 +1527,8 @@ private fun ShipmentCard(
     val snapshot = remember(shipment.status, shipment.lastKnownLocation) {
         HomeCardCopy.snapshot(shipment.status, shipment.lastKnownLocation)
     }
-    val eta = remember(shipment.status, shipment.etaEpochMillis) {
-        HomeCardCopy.etaLine(shipment.status, shipment.etaEpochMillis)
+    val overdue = remember(shipment.status, shipment.etaEpochMillis) {
+        HomeCardCopy.overdueLine(shipment.status, shipment.etaEpochMillis)
     }
     val isArchived = shipment.archivedAtEpochMillis != null
     val kind = shipment.packageKind()
@@ -1651,9 +1652,17 @@ private fun ShipmentCard(
             overflow = TextOverflow.Ellipsis,
         )
         // Slipped ETA sits under status — never jammed into the courier line.
-        if (eta?.primary.equals("Running late", ignoreCase = true)) {
+        overdue?.let { line ->
             Text(
-                text = "Running late",
+                text = line,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // The courier didn't answer last time, so say how old this status is.
+        failedRefreshLine(shipment)?.let { line ->
+            Text(
+                text = line,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

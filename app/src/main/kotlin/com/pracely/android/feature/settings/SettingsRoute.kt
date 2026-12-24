@@ -69,7 +69,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -104,55 +103,23 @@ fun SettingsRoute(
     val storageUsed by viewModel.storageUsed.collectAsStateWithLifecycle()
     val lastRefreshedAt by viewModel.lastRefreshedAt.collectAsStateWithLifecycle()
     val importPreview by viewModel.importPreview.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showPrivacyStorage by remember { mutableStateOf(false) }
-    var pendingExport by remember { mutableStateOf<ExportPayload?>(null) }
     val versionLabel = remember {
         "Version ${BuildConfig.VERSION_NAME.substringBefore("-").ifBlank { "1.0" }}"
     }
 
+    // Only the picked file crosses this screen; the ViewModel does the work, so a
+    // rotation while the picker is open can't lose the backup.
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri: Uri? ->
-        val payload = pendingExport
-        pendingExport = null
-        if (uri == null || payload == null) return@rememberLauncherForActivityResult
-        val wrote = runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { stream ->
-                stream.write(payload.json.toByteArray(Charsets.UTF_8))
-            } ?: error("Couldn't open destination")
-        }
-        viewModel.reportUserMessage(
-            if (wrote.isSuccess) {
-                "Backup saved as ${payload.fileName}"
-            } else {
-                "Couldn't save backup. Try another location."
-            },
-        )
-    }
+    ) { uri: Uri? -> uri?.let(viewModel::exportBackup) }
 
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
-    ) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        runCatching {
-            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                ?: error("Couldn't read file")
-        }.onSuccess { json ->
-            viewModel.previewImportJson(json)
-        }.onFailure {
-            viewModel.reportUserMessage("Couldn't read this backup file.")
-        }
-    }
+    ) { uri: Uri? -> uri?.let(viewModel::openBackup) }
 
-    LaunchedEffect(viewModel) {
-        viewModel.exportReady.collect { payload ->
-            pendingExport = payload
-            exportLauncher.launch(payload.fileName)
-        }
-    }
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
             snackbar.showSnackbar(message.text)
@@ -232,7 +199,7 @@ fun SettingsRoute(
                 lastUpdated = formatLastUpdated(lastRefreshedAt),
                 autoDeletePolicy = prefs.autoDeletePolicy,
                 onAutoDeleteSelect = viewModel::setAutoDeletePolicy,
-                onExportClick = viewModel::exportTrackingHistory,
+                onExportClick = { exportLauncher.launch(backupFileName()) },
                 onImportClick = {
                     importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
                 },

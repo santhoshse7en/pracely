@@ -117,6 +117,76 @@ class HomeViewModelTest {
         }
     }
 
+    @Test
+    fun refresh_whenOnlySomeFail_countsBothAndDoesNotClaimSuccess() = runTest {
+        coordinator.batchResults = listOf(
+            ShipmentId("a") to RefreshOutcome.Unchanged,
+            ShipmentId("b") to RefreshOutcome.Updated(statusChanged = true),
+            ShipmentId("c") to RefreshOutcome.Unchanged,
+            ShipmentId("d") to offline,
+            ShipmentId("e") to offline,
+        )
+        val vm = viewModel()
+
+        vm.refreshPulse.test {
+            vm.refreshError.test {
+                vm.refreshAll()
+                assertEquals("3 updated, 2 failed", awaitItem())
+            }
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun refresh_countsSkippedPackagesNextToFailures() = runTest {
+        coordinator.batchResults = listOf(
+            ShipmentId("a") to RefreshOutcome.Skipped,
+            ShipmentId("b") to offline,
+        )
+        val vm = viewModel()
+
+        vm.refreshError.test {
+            vm.refreshAll()
+            assertEquals("1 failed, 1 skipped", awaitItem())
+        }
+    }
+
+    @Test
+    fun refresh_whenEverythingWasSkipped_doesNotClaimANewRefresh() = runTest {
+        coordinator.batchResults = listOf(
+            ShipmentId("a") to RefreshOutcome.Skipped,
+            ShipmentId("b") to websiteOnly,
+        )
+        val vm = viewModel()
+
+        vm.refreshPulse.test {
+            vm.refreshError.test {
+                vm.refreshAll()
+                assertEquals("Already checked recently — try again in a few minutes", awaitItem())
+            }
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun refresh_websiteOnlyPackagesDoNotCountAsFailures() = runTest {
+        coordinator.batchResults = listOf(
+            ShipmentId("a") to RefreshOutcome.Unchanged,
+            ShipmentId("b") to websiteOnly,
+        )
+        val vm = viewModel()
+
+        vm.refreshError.test {
+            vm.refreshPulse.test {
+                vm.refreshAll()
+                awaitItem()
+            }
+            expectNoEvents()
+        }
+    }
+
+    private val offline = RefreshOutcome.Failed(DomainError.Network("offline"))
+
     private val websiteOnly = RefreshOutcome.Failed(DomainError.Unsupported("Opens on their website"))
 
     private suspend fun HomeViewModel.visibleIds(): List<String> =

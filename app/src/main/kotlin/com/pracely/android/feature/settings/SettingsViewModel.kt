@@ -1,6 +1,7 @@
 package com.pracely.android.feature.settings
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
@@ -20,6 +21,7 @@ import com.pracely.domain.result.userMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import java.io.File
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -45,6 +48,7 @@ class SettingsViewModel @Inject constructor(
     private val preferencesRepository: UserPreferencesRepository,
     private val writeRepository: ShipmentWriteRepository,
     private val readRepository: ShipmentReadRepository,
+    private val backupFiles: BackupFiles,
 ) : ViewModel() {
 
     val preferences: StateFlow<UserPreferences> = preferencesRepository.preferences
@@ -58,9 +62,6 @@ class SettingsViewModel @Inject constructor(
 
     private val _storageUsed = MutableStateFlow("Calculating…")
     val storageUsed: StateFlow<String> = _storageUsed.asStateFlow()
-
-    private val _exportReady = Channel<ExportPayload>(Channel.BUFFERED)
-    val exportReady = _exportReady.receiveAsFlow()
 
     private val _importPreview = MutableStateFlow<BackupPreview?>(null)
     val importPreview: StateFlow<BackupPreview?> = _importPreview.asStateFlow()
@@ -107,43 +108,55 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun exportTrackingHistory() {
+    /**
+     * Saves every shipment to the file the user just created. That file already exists
+     * and is empty, so the save runs to the end even when Settings closes meanwhile.
+     */
+    fun exportBackup(uri: Uri) {
         viewModelScope.launch {
-            val payload = withContext(Dispatchers.IO) {
-                val details = readRepository.listAllShipmentDetails()
-                buildPracelyBackup(
-                    details = details,
-                    appVersion = BuildConfig.VERSION_NAME.substringBefore("-"),
-                )
+            val saved = withContext(NonCancellable + Dispatchers.IO) {
+                runCatching {
+                    val details = readRepository.listAllShipmentDetails()
+                    val backup = buildPracelyBackup(
+                        details = details,
+                        appVersion = BuildConfig.VERSION_NAME.substringBefore("-"),
+                    )
+                    backupFiles.write(uri, backup.json)
+                    details.size
+                }
             }
-            _exportReady.send(payload)
+            val message = saved.fold(
+                onSuccess = { count ->
+                    if (count == 1) "Backup saved with 1 shipment." else "Backup saved with $count shipments."
+                },
+                onFailure = { "Couldn't save backup. Try another location." },
+            )
+            _messages.send(SettingsUiMessage(message))
         }
     }
 
-    fun previewImportJson(json: String) {
+    /** Reads the picked file and shows what it holds before anything is imported. */
+    fun openBackup(uri: Uri) {
         viewModelScope.launch {
-            parsePracelyBackup(json)
-                .onSuccess { preview ->
-                    _importPreview.value = preview
-                }
-                .onFailure { error ->
-                    _messages.send(
-                        SettingsUiMessage(
-                            error.message ?: "Couldn't read this backup file.",
-                        ),
-                    )
-                }
+            withContext(Dispatchers.IO) {
+                runCatching { backupFiles.read(uri) }.mapCatching { parsePracelyBackup(it).getOrThrow() }
+            }.onSuccess { preview ->
+                _importPreview.value = preview
+            }.onFailure { error ->
+                _messages.send(SettingsUiMessage(importErrorMessage(error)))
+            }
         }
     }
+
+    /** Our own checks explain themselves; parser and storage errors are too technical to show. */
+    private fun importErrorMessage(error: Throwable): String = when (error) {
+        is SerializationException -> null
+        is BackupTooLargeException, is IllegalArgumentException -> error.message
+        else -> null
+    } ?: "Couldn't read this backup file."
 
     fun dismissImportPreview() {
         _importPreview.value = null
-    }
-
-    fun reportUserMessage(text: String) {
-        viewModelScope.launch {
-            _messages.send(SettingsUiMessage(text))
-        }
     }
 
     fun confirmImport() {
