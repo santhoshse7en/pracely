@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Flight
@@ -78,6 +79,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -202,6 +206,7 @@ fun JourneyPanel(
             text = if (path.isReturnJourney) "Return journey" else "How it travels",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(4.dp))
         Text(
@@ -820,7 +825,7 @@ private fun ContinuousJourneyRoute(
                             text = stop.emoji,
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier
-                                .width(22.dp)
+                                .widthIn(min = 22.dp)
                                 .graphicsLayer {
                                     alpha = when {
                                         dimmed -> 0.35f
@@ -840,7 +845,7 @@ private fun ContinuousJourneyRoute(
                                 dimmed -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                                 active && replaying -> MaterialTheme.colorScheme.onSurface
                                 reached -> MaterialTheme.colorScheme.onSurface
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
                             },
                         )
                     }
@@ -1073,6 +1078,7 @@ fun ScanHistoryHeader(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)
+            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
             .padding(vertical = 4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

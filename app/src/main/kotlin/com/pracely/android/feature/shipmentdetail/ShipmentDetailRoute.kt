@@ -31,9 +31,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -93,6 +96,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -114,6 +121,7 @@ import com.pracely.core.ui.component.courierBrand
 import com.pracely.core.ui.component.statusAtmosphere
 import com.pracely.core.ui.component.statusVisual
 import com.pracely.core.ui.component.timelineEmoji
+import com.pracely.core.ui.theme.PracelySpacing
 import com.pracely.domain.copy.ArrivalConfidenceCopy
 import com.pracely.domain.copy.JourneySummaryCopy
 import com.pracely.domain.copy.JourneySummaryLine
@@ -696,7 +704,9 @@ private fun HeroSection(
                 text = title,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
             )
             Icon(
                 imageVector = Icons.Outlined.Edit,
@@ -728,9 +738,10 @@ private fun HeroSection(
                 style = MaterialTheme.typography.titleMedium,
                 color = visual.color,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
             )
             if (confidence != null) {
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = confidence.headline,
@@ -979,7 +990,7 @@ private fun WebsiteLiveStatusCard(
                 text = "Pracely keeps this package saved on your phone. " +
                     "Open $courierName for the latest scans — then come back anytime.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(16.dp))
             Button(
@@ -1346,7 +1357,9 @@ private fun JourneySummaryCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" },
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onToggle,
@@ -1380,7 +1393,7 @@ private fun JourneySummaryCard(
                             Text(
                                 text = line.emoji,
                                 style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.width(28.dp),
+                                modifier = Modifier.widthIn(min = 28.dp),
                             )
                             Text(
                                 text = line.text,
@@ -1522,7 +1535,10 @@ private fun TimelineNode(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { showOriginal = !showOriginal },
+                    modifier = Modifier
+                        .clickable(role = Role.Button) { showOriginal = !showOriginal }
+                        .heightIn(min = PracelySpacing.touchTarget)
+                        .wrapContentHeight(),
                 )
                 AnimatedVisibility(
                     visible = showOriginal,
@@ -1628,16 +1644,16 @@ private fun groupScansByDay(
 private fun ScanStatusChipView(chip: ScanStatusChip) {
     val (container, content) = when (chip.tone) {
         ScanChipTone.FACILITY, ScanChipTone.PICKED_UP, ScanChipTone.DELIVERED ->
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) to
+            MaterialTheme.colorScheme.primaryContainer to
                 MaterialTheme.colorScheme.onPrimaryContainer
         ScanChipTone.TRANSIT, ScanChipTone.OUT_FOR_DELIVERY, ScanChipTone.ADDRESS ->
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f) to
+            MaterialTheme.colorScheme.secondaryContainer to
                 MaterialTheme.colorScheme.onSecondaryContainer
         ScanChipTone.ATTEMPT ->
-            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f) to
+            MaterialTheme.colorScheme.tertiaryContainer to
                 MaterialTheme.colorScheme.onTertiaryContainer
         ScanChipTone.PROBLEM ->
-            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f) to
+            MaterialTheme.colorScheme.errorContainer to
                 MaterialTheme.colorScheme.onErrorContainer
     }
     Surface(shape = MaterialTheme.shapes.small, color = container) {

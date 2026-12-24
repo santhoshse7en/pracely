@@ -109,6 +109,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -354,7 +355,8 @@ fun HomeRoute(
                     icon = {
                         Icon(
                             Icons.Outlined.Add,
-                            contentDescription = null,
+                            // The button hides its text from TalkBack, so the icon names it.
+                            contentDescription = "Track package",
                             modifier = Modifier.size(16.dp),
                         )
                     },
@@ -472,6 +474,7 @@ private fun HomeWeatherHeader(
             text = brief.greeting,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
         )
         if (brief.summary.isNotBlank()) {
             Spacer(Modifier.height(2.dp))
@@ -1256,6 +1259,7 @@ private fun HomeRecentActivity(
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(8.dp))
         shipments.forEach { shipment ->

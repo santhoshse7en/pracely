@@ -7,15 +7,20 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -37,6 +42,7 @@ import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +68,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -74,6 +86,8 @@ import com.pracely.core.datastore.AutoDeletePolicy
 import com.pracely.core.datastore.LockScreenNotificationMode
 import com.pracely.core.datastore.RefreshPolicy
 import com.pracely.core.datastore.ThemeMode
+import com.pracely.core.ui.theme.PracelySpacing
+import com.pracely.core.ui.theme.isLargeText
 import com.pracely.domain.copy.PrivacyCopy
 import com.pracely.domain.repository.ShipmentCounts
 
@@ -448,21 +462,13 @@ private fun AutoDeleteRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(10.dp))
-        val options = AutoDeletePolicy.entries
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            options.forEachIndexed { index, policy ->
-                SegmentedButton(
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = options.size,
-                    ),
-                    onClick = { onSelect(policy) },
-                    selected = selected == policy,
-                ) {
-                    Text(policy.shortLabel)
-                }
-            }
-        }
+        OptionPicker(
+            options = AutoDeletePolicy.entries,
+            selected = selected,
+            shortLabel = { it.shortLabel },
+            spokenLabel = { it.label },
+            onSelect = onSelect,
+        )
     }
 }
 
@@ -534,21 +540,13 @@ private fun RefreshPolicyRow(
             }
         }
         Spacer(Modifier.height(10.dp))
-        val options = RefreshPolicy.entries
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            options.forEachIndexed { index, policy ->
-                SegmentedButton(
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = options.size,
-                    ),
-                    onClick = { onSelect(policy) },
-                    selected = selected == policy,
-                ) {
-                    Text(policy.shortLabel)
-                }
-            }
-        }
+        OptionPicker(
+            options = RefreshPolicy.entries,
+            selected = selected,
+            shortLabel = { it.shortLabel },
+            spokenLabel = { it.label },
+            onSelect = onSelect,
+        )
     }
 }
 
@@ -569,7 +567,9 @@ private fun ThemeModeRow(
         )
         Spacer(Modifier.height(10.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ThemeModeChip(
@@ -616,8 +616,9 @@ private fun ThemeModeChip(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
+        selected = selected,
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.semantics { role = Role.RadioButton },
         shape = MaterialTheme.shapes.small,
         color = bg,
     ) {
@@ -887,8 +888,58 @@ private fun SectionLabel(text: String) {
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 4.dp, start = 4.dp),
+        modifier = Modifier
+            .padding(top = 4.dp, start = 4.dp)
+            .semantics { heading() },
     )
+}
+
+/** One choice from a few: segments normally, wrapping chips once large text stops fitting. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> OptionPicker(
+    options: List<T>,
+    selected: T,
+    shortLabel: (T) -> String,
+    spokenLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    val label: @Composable (T) -> Unit = { option ->
+        // TalkBack reads "15m" as fifteen metres.
+        Text(
+            text = shortLabel(option),
+            modifier = Modifier.semantics { contentDescription = spokenLabel(option) },
+        )
+    }
+    if (isLargeText()) {
+        FlowRow(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            options.forEach { option ->
+                FilterChip(
+                    selected = option == selected,
+                    onClick = { onSelect(option) },
+                    label = { label(option) },
+                    modifier = Modifier
+                        .heightIn(min = PracelySpacing.touchTarget)
+                        .semantics { role = Role.RadioButton },
+                )
+            }
+        }
+    } else {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            options.forEachIndexed { index, option ->
+                SegmentedButton(
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                    onClick = { onSelect(option) },
+                    selected = option == selected,
+                ) {
+                    label(option)
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -915,7 +966,7 @@ private fun PreferenceToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onToggle(!checked) }
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onToggle)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -933,6 +984,8 @@ private fun PreferenceToggleRow(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.Medium,
+            // The row already announces its switch state.
+            modifier = Modifier.clearAndSetSemantics { },
         )
         Icon(
             imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,

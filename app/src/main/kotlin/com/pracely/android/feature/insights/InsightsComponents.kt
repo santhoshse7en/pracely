@@ -42,6 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pracely.core.ui.component.CourierLogo
 import com.pracely.core.ui.icon.PracelyIcons
+import com.pracely.core.ui.theme.isLargeText
 import com.pracely.domain.insights.CourierInsight
 import com.pracely.domain.insights.DeliveryInsights
 import com.pracely.domain.insights.DeliveryInsightsBuilder
@@ -116,25 +119,35 @@ fun InsightsUnlockHint(deliveredCount: Int, hasRichInsights: Boolean) {
 
 @Composable
 fun InsightsStatRow(data: DeliveryInsights) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val tiles: @Composable (Modifier) -> Unit = { tileModifier ->
         InsightStatTile(
             icon = Icons.Outlined.LocalShipping,
             label = "Active",
             value = data.activeCount.toString(),
-            modifier = Modifier.weight(1f),
+            modifier = tileModifier,
         )
         InsightStatTile(
             icon = Icons.Outlined.CheckCircle,
             label = "Delivered",
             value = data.deliveredCount.toString(),
-            modifier = Modifier.weight(1f),
+            modifier = tileModifier,
         )
         InsightStatTile(
             icon = Icons.Outlined.FolderOpen,
             label = "Archived",
             value = data.archivedCount.toString(),
-            modifier = Modifier.weight(1f),
+            modifier = tileModifier,
         )
+    }
+    // Three across splits "Delivered" mid-word at large text sizes.
+    if (isLargeText()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            tiles(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            tiles(Modifier.weight(1f))
+        }
     }
 }
 
@@ -150,6 +163,7 @@ fun TypicalDeliveryCard(deliveredCount: Int, medianHours: Double?, averageHours:
                 text = "🕒 Average delivery time",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
             )
             Spacer(modifier = Modifier.height(12.dp))
             when {
@@ -247,6 +261,7 @@ fun FavoriteCourierCard(
                 text = "🏆 Favorite courier",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -264,7 +279,7 @@ fun FavoriteCourierCard(
                     }
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
     }
@@ -358,6 +373,7 @@ fun DeliveryRouteCard(labels: List<String>) {
                 text = "Your deliveries",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() },
             )
             Spacer(modifier = Modifier.height(12.dp))
             labels.forEachIndexed { index, label ->
@@ -389,7 +405,9 @@ fun YourCouriersSection(
         text = "🚚 Most used couriers",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 4.dp),
+        modifier = Modifier
+            .padding(top = 4.dp)
+            .semantics { heading() },
     )
     Spacer(modifier = Modifier.height(8.dp))
     val totalShipments = couriers.sumOf { it.shipmentCount }.coerceAtLeast(1)
