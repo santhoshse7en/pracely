@@ -1,0 +1,65 @@
+package com.pracely.domain.repository
+
+import com.pracely.domain.merchant.MerchantId
+import com.pracely.domain.model.CourierId
+import com.pracely.domain.model.ShipmentDetail
+import com.pracely.domain.model.ShipmentId
+import com.pracely.domain.model.TrackingNumber
+import com.pracely.domain.result.Outcome
+
+/**
+ * Local-first writes (notes, favorites, add/delete). Refresh is separate.
+ */
+@Suppress("TooManyFunctions") // Write surface mirrors every user-owned mutation.
+interface ShipmentWriteRepository {
+    suspend fun addShipment(
+        trackingNumber: TrackingNumber,
+        courierId: CourierId,
+        title: String? = null,
+        merchantId: MerchantId? = null,
+        orderId: String? = null,
+    ): Outcome<ShipmentId>
+
+    suspend fun updateNotes(id: ShipmentId, notes: String?): Outcome<Unit>
+
+    /** User-facing package name ("Laptop Stand"); null clears back to the tracking number. */
+    suspend fun updateTitle(id: ShipmentId, title: String?): Outcome<Unit>
+
+    /**
+     * Adopt a courier-issued replacement AWB onto this shipment (same card,
+     * new tracking number). Merges away any duplicate that was accidentally
+     * added for the successor waybill.
+     */
+    suspend fun adoptSuccessorTracking(id: ShipmentId): Outcome<TrackingNumber>
+
+    suspend fun setFavorite(id: ShipmentId, favorite: Boolean): Outcome<Unit>
+
+    suspend fun setNotificationEnabled(id: ShipmentId, enabled: Boolean): Outcome<Unit>
+
+    suspend fun markDeliveredLocally(id: ShipmentId): Outcome<Unit>
+
+    suspend fun archiveShipment(id: ShipmentId): Outcome<Unit>
+
+    suspend fun unarchiveShipment(id: ShipmentId): Outcome<Unit>
+
+    suspend fun deleteShipment(id: ShipmentId): Outcome<Unit>
+
+    /**
+     * Permanently delete completed deliveries older than [cutoffEpochMillis].
+     * Returns how many rows were removed.
+     */
+    suspend fun deleteCompletedOlderThan(cutoffEpochMillis: Long): Outcome<Int>
+
+    suspend fun clearAll(): Outcome<Unit>
+
+    /**
+     * Import shipments from a local backup. Skips rows that already exist for the
+     * same courier + tracking number. Events are restored for newly imported rows.
+     */
+    suspend fun importShipmentDetails(details: List<ShipmentDetail>): Outcome<ImportBackupResult>
+}
+
+data class ImportBackupResult(
+    val imported: Int,
+    val skippedDuplicates: Int,
+)

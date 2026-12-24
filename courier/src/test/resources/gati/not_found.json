@@ -1,0 +1,12 @@
+{
+  "requid": "999999999",
+  "result": "successful",
+  "dktInfo": [
+    {
+      "dktno": "999999999",
+      "result": "failed",
+      "errmsg": " Check Docket No"
+    }
+  ],
+  "errmsg": ""
+}

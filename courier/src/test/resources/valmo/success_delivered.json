@@ -1,0 +1,95 @@
+{
+  "success": true,
+  "request_id": "1719700000000",
+  "tracking_id": "VL0079830856386",
+  "main_status": {
+    "status": "ORDER_DELIVERED",
+    "display_name": "Delivered",
+    "description": "Your order has been delivered"
+  },
+  "timeline": [
+    {
+      "status": "ORDER_CONFIRMED",
+      "display_name": "Confirmed",
+      "date": 1719700000000,
+      "is_current": false,
+      "is_complete": true
+    },
+    {
+      "status": "ORDER_SHIPPED",
+      "display_name": "Shipped",
+      "date": 1719800000000,
+      "is_current": false,
+      "is_complete": true
+    },
+    {
+      "status": "ORDER_OUT_FOR_DELIVERY",
+      "display_name": "Out for Delivery",
+      "date": 1719900000000,
+      "is_current": false,
+      "is_complete": true
+    },
+    {
+      "status": "ORDER_DELIVERED",
+      "display_name": "Delivered",
+      "date": 1720000000000,
+      "is_current": true,
+      "is_complete": true
+    }
+  ],
+  "tracking": [
+    {
+      "status": "ORDER_CONFIRMED",
+      "display_name": "Order Confirmed",
+      "date": 1719700000000,
+      "is_current": false,
+      "is_complete": true,
+      "sub_status_list": []
+    },
+    {
+      "status": "ORDER_SHIPPED",
+      "display_name": "Shipped",
+      "date": 1719800000000,
+      "is_current": false,
+      "is_complete": true,
+      "sub_status_list": [
+        {
+          "display_name": "Picked up from seller",
+          "date": 1719801000000,
+          "is_current": false,
+          "is_complete": true
+        },
+        {
+          "display_name": "Arrived at Valmo hub",
+          "date": 1719850000000,
+          "is_current": false,
+          "is_complete": true
+        }
+      ]
+    },
+    {
+      "status": "ORDER_OUT_FOR_DELIVERY",
+      "display_name": "Out for Delivery",
+      "date": 1719900000000,
+      "is_current": false,
+      "is_complete": true,
+      "sub_status_list": []
+    },
+    {
+      "status": "ORDER_DELIVERED",
+      "display_name": "Delivered",
+      "date": 1720000000000,
+      "is_current": true,
+      "is_complete": true,
+      "sub_status_list": []
+    },
+    {
+      "status": "ORDER_DELIVERED",
+      "display_name": "Future placeholder",
+      "date": 0,
+      "is_current": false,
+      "is_complete": false,
+      "sub_status_list": []
+    }
+  ]
+}

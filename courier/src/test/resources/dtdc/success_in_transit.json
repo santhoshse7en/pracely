@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "courier": "dtdc",
+  "trackingNumber": "D1005560078",
+  "status": "IN_TRANSIT",
+  "statusRaw": "In Transit",
+  "etaEpochMillis": null,
+  "events": [
+    {
+      "eventTimeEpochMillis": 1752985800000,
+      "status": "CREATED",
+      "statusRaw": "Booked",
+      "description": "Consignment booked",
+      "location": "BANGALORE"
+    },
+    {
+      "eventTimeEpochMillis": 1753065900000,
+      "status": "AT_HUB",
+      "statusRaw": "Arrived at Hub",
+      "description": "Arrived at facility",
+      "location": "HUB BLR"
+    }
+  ],
+  "fetchedAtEpochMillis": 1753272000000
+}

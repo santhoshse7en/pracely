@@ -1,0 +1,47 @@
+{
+  "message": "Success",
+  "order_details": {
+    "awb_number": "SF3487236798SIN",
+    "customer_contact": "90XXXXXXX1",
+    "exp_delivery_date": "2024-04-30",
+    "status_id": "delivered",
+    "final_status": "Delivered",
+    "remarks": "",
+    "genuine_nc": false
+  },
+  "map_view": false,
+  "data": [
+    {
+      "main_status": "Order Placed",
+      "sub_status": ["Shipment created"],
+      "time": ["2024-04-25T10:00:00"],
+      "main_status_id": 1
+    },
+    {
+      "main_status": "Picked Up",
+      "sub_status": ["Pickup done from seller"],
+      "time": ["2024-04-26T14:20:00"],
+      "main_status_id": 2
+    },
+    {
+      "main_status": "In Transit",
+      "sub_status": ["Shipment in transit"],
+      "time": ["2024-04-27T09:15:00"],
+      "main_status_id": 3
+    },
+    {
+      "main_status": "Out for Delivery",
+      "sub_status": ["Out for delivery"],
+      "time": ["2024-04-30T08:45:00"],
+      "main_status_id": 4
+    },
+    {
+      "main_status": "Delivered",
+      "sub_status": ["Delivered to consignee"],
+      "time": ["2024-04-30T16:10:00"],
+      "main_status_id": 5
+    }
+  ],
+  "return_alert_flag": false,
+  "pod_data": []
+}

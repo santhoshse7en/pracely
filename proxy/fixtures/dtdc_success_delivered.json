@@ -1,0 +1,43 @@
+{
+  "statusFlag": true,
+  "statusCode": 200,
+  "status": "SUCCESS",
+  "trackHeader": {
+    "strCNNO": "D1005560078",
+    "strStatus": "Delivered",
+    "strOrigin": "BANGALORE",
+    "strDestination": "CHENNAI",
+    "strBookedDate": "20-07-2026 10:00:00",
+    "strExpectedDeliveryDate": "23-07-2026"
+  },
+  "trackDetails": [
+    {
+      "strAction": "Booked",
+      "strActionDate": "20-07-2026",
+      "strActionTime": "10:00",
+      "strOrigin": "BANGALORE",
+      "strRemarks": "Consignment booked"
+    },
+    {
+      "strAction": "In Transit",
+      "strActionDate": "21-07-2026",
+      "strActionTime": "08:15",
+      "strOrigin": "HUB BLR",
+      "strRemarks": "Shipment in transit"
+    },
+    {
+      "strAction": "Out for Delivery",
+      "strActionDate": "23-07-2026",
+      "strActionTime": "09:00",
+      "strOrigin": "CHENNAI",
+      "strRemarks": "Out for delivery"
+    },
+    {
+      "strAction": "Delivered",
+      "strActionDate": "23-07-2026",
+      "strActionTime": "14:30",
+      "strOrigin": "CHENNAI",
+      "strRemarks": "Delivered to consignee"
+    }
+  ]
+}

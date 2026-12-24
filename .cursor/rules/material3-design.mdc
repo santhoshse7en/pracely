@@ -1,0 +1,42 @@
+---
+description: Material 3 foundation + Pracely brand identity for Compose UI
+globs: app/**/*.kt,core/**/*.kt
+alwaysApply: false
+---
+
+# Material 3 + Pracely Design
+
+Use **Material 3** as the foundation — not the visual identity.
+
+## Theme & tokens
+- `MaterialTheme` for colors, typography, shapes, spacing.
+- `PracelySpacing` (8dp grid) and `PracelyThemeTokens.status` for semantic delivery colors.
+- Dynamic Color (Material You) when enabled; support light + dark.
+- Shapes: cards use `MaterialTheme.shapes.extraLarge` (24dp).
+
+## Status colors (never mix)
+- Blue = In transit
+- Green = Delivered
+- Purple = Returning
+- Orange = Out for delivery
+- Red = Delayed / Exception
+- Gray = Archived (`shipmentStatusColor(..., isArchived = true)`)
+
+## Components
+- Cards: `PracelyCard` — tonal `surfaceContainerLow`, M3 ripple, no heavy shadows.
+- Primary: `Button` · Secondary: `OutlinedButton` · Inline: `TextButton` · FAB: `ExtendedFloatingActionButton`
+- Text fields: `OutlinedTextField` with M3 focus/error states.
+- Empty states: `PracelyEmptyState` · Privacy: `PrivacyCue`
+- Min touch target: 48dp (`PracelySpacing.touchTarget`)
+
+## Keep Pracely identity
+- Journey timeline & mini milestone rails (`HomeJourneyMilestones`)
+- Courier logos, animated refresh breath, status-colored copy
+- Privacy-first messaging, minimal hierarchy, calm surfaces
+
+## Motion
+- Subtle M3 motion (fade, scale). No custom shadows or `indication = null` on tappable cards.
+- Journey replay: smooth, natural — not excessive.
+
+## Philosophy
+Minimal · Calm · Private · Fast · Native Android.

@@ -1,0 +1,34 @@
+{
+  "success": true,
+  "data": [
+    {
+      "awb": "123456789012",
+      "status": "In Transit",
+      "statusLocation": "Bengaluru_Hub (Karnataka)",
+      "expectedDeliveryDate": "2026-07-22T23:59:59",
+      "scans": [
+        {
+          "scanDateTime": "2026-07-18T10:15:00",
+          "scanType": "UD",
+          "scan": "Manifested",
+          "scanNslRemark": "Manifest uploaded",
+          "cityLocation": "Mumbai_Andheri_C (Maharashtra)"
+        },
+        {
+          "scanDateTime": "2026-07-18T18:40:00",
+          "scanType": "UD",
+          "scan": "In Transit",
+          "scanNslRemark": "Shipment in transit to next hub",
+          "cityLocation": "Pune_Bhosari_H (Maharashtra)"
+        },
+        {
+          "scanDateTime": "2026-07-19T09:05:00",
+          "scanType": "UD",
+          "scan": "Pending",
+          "scanNslRemark": "Arrived at Delhivery hub",
+          "cityLocation": "Bengaluru_Hub (Karnataka)"
+        }
+      ]
+    }
+  ]
+}

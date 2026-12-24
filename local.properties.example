@@ -1,0 +1,9 @@
+## Copy to local.properties (gitignored) and set your SDK path.
+sdk.dir=/Users/YOUR_USER/Library/Android/sdk
+
+## Optional: Pracely thin proxy (DTDC in-app track). Empty = website deep-link only.
+# Local Node proxy (no Cloudflare): cd proxy && cp .env.example .env && npm run dev
+# Emulator → host machine:
+# pracely.proxy.baseUrl=http://10.0.2.2:8787
+# Or after `adb reverse tcp:8787 tcp:8787`:
+# pracely.proxy.baseUrl=http://127.0.0.1:8787

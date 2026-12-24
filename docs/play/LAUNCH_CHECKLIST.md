@@ -1,0 +1,108 @@
+# Launch checklist (MVP 1.0.0)
+
+**Ship bar:** trust · reliability · polish — not feature count.  
+Full product criteria: [`SHIP_CRITERIA.md`](./SHIP_CRITERIA.md).  
+Positioning: [`POSITIONING.md`](../../POSITIONING.md).
+
+**Hero metric:** % of shipments successfully refreshed without user intervention.
+
+Close these gates before promoting Internal testing → Production.
+
+---
+
+## A. Trust & Play Console
+
+- [x] Deploy [`pracely-pages`](../../pracely-pages) → `https://santhoshse7en.github.io/pracely-pages/privacy/` (HTTP 200)
+- [x] Confirm licenses at `https://santhoshse7en.github.io/pracely-pages/licenses/`
+- [ ] Paste privacy URL into Play Console — see [`PLAY_CONSOLE_PACK.md`](./PLAY_CONSOLE_PACK.md)
+- [ ] Fill Data Safety using [`DATA_SAFETY.md`](./DATA_SAFETY.md)
+- [ ] Paste store listing from [`STORE_LISTING.md`](./STORE_LISTING.md) (local-first delivery tracker)
+- [x] Upload feature graphic [`feature-graphic.png`](./feature-graphic.png)
+- [x] Phone screenshots ready — [`SCREENSHOTS.md`](./SCREENSHOTS.md) (upload in Console)
+- [ ] Upload 4–8 phone screenshots in Play Console (files in `docs/play/screenshots/play_*.png`)
+- [ ] Complete content rating questionnaire
+- [ ] Confirm contact email `santhoshse7en@gmail.com`
+- [ ] No account required (verify fresh install path)
+- [ ] Export + delete local data work
+- [ ] Every permission has a clear explanation (store + in-app)
+
+## B. Release binary
+
+- [x] Create upload keystore ([`RELEASE_SIGNING.md`](./RELEASE_SIGNING.md)) — stored in `pracely-secrets/` (outside git)
+- [x] Add local `keystore.properties` (gitignored)
+- [x] `./gradlew :app:bundleRelease` succeeds → `app/build/outputs/bundle/release/app-release.aab`
+- [ ] Upload signed `app-release.aab` to **Internal testing** first
+- [x] `versionName` is `1.0.0` (or higher); bump `versionCode` on every upload
+- [ ] Note AAB size for regression tracking (~20 MB)
+
+## C. Reliability (real device) — quality over breadth
+
+Fixtures cover mappers. On a **physical phone** with network:
+
+| Courier | Detection | Refresh / UI | Exceptions OK | Notifs calm | Notes |
+|---------|-----------|--------------|---------------|-------------|-------|
+| Delhivery | [ ] | [ ] | [ ] | [ ] | Must be production quality |
+| Ekart | [ ] | [ ] | [ ] | [ ] | Must be production quality |
+| Blue Dart | [ ] | [ ] | [ ] | [ ] | Must be production quality |
+| DTDC | [ ] | N/A — website | — | — | Do not claim in-app |
+| Xpressbees | [ ] | [ ] | [ ] | [ ] | Must be production quality |
+| Shadowfax | [ ] | [ ] | [ ] | [ ] | Must be production quality |
+| India Post | [ ] | N/A — website | — | — | Do not claim in-app |
+
+Also:
+
+- [ ] Offline: open a previously refreshed shipment in airplane mode
+- [ ] Share target: Share delivery message/text → Add prefilled (no SMS permission)
+- [ ] Notifications: permission path + at least one meaningful update (no spam)
+- [ ] Lock-screen redaction hides sensitive fields
+- [ ] Export JSON; Delete all data wipe works
+- [ ] Spot-check: most refreshes succeed without manual retry (hero metric)
+
+## D. Android quality & performance
+
+- [ ] Material 3 / Dynamic Color / edge-to-edge look correct on a mid-range device
+- [ ] Predictive Back: Detail → Home feels native
+- [ ] Home scroll feels smooth
+- [ ] TalkBack: add shipment, open detail, go back
+- [ ] Large text / display size: cards remain usable
+- [ ] Contrast: status not color-only
+- [ ] Cold start measured ([`COLD_START.md`](./COLD_START.md)); note warm start too
+- [ ] Battery: background refresh does not feel abusive
+- [ ] Network: refresh uses only expected courier traffic
+
+## E. Privacy QA
+
+- [ ] Fresh install → add shipments
+- [ ] Airplane mode → history still opens
+- [ ] Reboot → data intact
+- [ ] Clear cache → shipment data intact
+- [ ] Cloud backup / D2D → shipment DB **excluded**
+- [ ] Export + delete all
+- [ ] Notification redaction
+- [ ] Logcat free of tracking numbers during refresh
+
+## F. Honesty / non-goals
+
+- [ ] Store listing does **not** claim in-app tracking for DTDC / India Post
+- [ ] About roadmap marks website-only couriers correctly
+- [ ] Privacy policy matches shipped behavior
+- [ ] Did **not** sneak in: mandatory accounts, default cloud sync, ads, AI gimmicks, vanity courier count
+
+---
+
+## Exit criteria (v1.0)
+
+| Criterion | Bar |
+|-----------|-----|
+| Trust | Policy live + Data Safety accurate + export/delete |
+| Reliability | 3 DIRECT couriers production-quality on device |
+| Website fallback | DTDC + India Post detect + deep-link |
+| Offline | Prior history readable |
+| Privacy architecture | No central user delivery history; backup excluded |
+| Android polish | M3 + a11y smoke + cold start measured |
+| Hero metric | High unattended refresh success (qualitative OK for first ship) |
+| CI | Unit tests + Detekt + lint + assembleRelease green |
+
+When A–F are checked → Internal → Closed → Production.
+
+**Ambition:** the default Android home for a person’s deliveries — not the biggest platform.

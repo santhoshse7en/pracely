@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "exported_at": 1753362000000,
+  "app_version": "1.0.0",
+  "shipments": [
+    {
+      "tracking_number": "18051676204",
+      "courier_id": "bluedart",
+      "title": "Laptop case",
+      "merchant_id": null,
+      "order_id": null,
+      "status": "IN_TRANSIT",
+      "notes": null,
+      "is_favorite": false,
+      "eta_at": 1753387200000,
+      "created_at": 1753100000000,
+      "updated_at": 1753362000000,
+      "delivered_at": null,
+      "last_refreshed_at": 1753362000000,
+      "manual_delivered": false,
+      "archived_at": null,
+      "last_known_location": "Chennai Airport",
+      "notification_enabled": true,
+      "previous_tracking_number": "36127498223",
+      "successor_tracking_number": null,
+      "events": [
+        {
+          "event_time": 1753103600000,
+          "received_at": 1753103600000,
+          "status": "PICKED_UP",
+          "description": "Shipment picked up",
+          "location": "Nagari",
+          "raw_status": "Pickup",
+          "sort_key": 0,
+          "fingerprint": "bd-pickup-nagari"
+        },
+        {
+          "event_time": 1753180000000,
+          "received_at": 1753180000000,
+          "status": "AT_HUB",
+          "description": "Arrived at facility",
+          "location": "Nagari",
+          "raw_status": "Hub",
+          "sort_key": 1,
+          "fingerprint": "bd-hub-nagari"
+        },
+        {
+          "event_time": 1753270000000,
+          "received_at": 1753270000000,
+          "status": "IN_TRANSIT",
+          "description": "Departed facility",
+          "location": "Nagari",
+          "raw_status": "In Transit",
+          "sort_key": 2,
+          "fingerprint": "bd-left-nagari"
+        },
+        {
+          "event_time": 1753358000000,
+          "received_at": 1753358000000,
+          "status": "IN_TRANSIT",
+          "description": "Arrived at gateway",
+          "location": "Chennai Airport",
+          "raw_status": "In Transit",
+          "sort_key": 3,
+          "fingerprint": "bd-chennai-airport"
+        }
+      ]
+    },
+    {
+      "tracking_number": "195042583128342",
+      "courier_id": "delhivery",
+      "title": "Running shoes",
+      "merchant_id": null,
+      "order_id": "1206014103",
+      "status": "RETURN_IN_PROGRESS",
+      "notes": null,
+      "is_favorite": false,
+      "eta_at": null,
+      "created_at": 1753000000000,
+      "updated_at": 1753362000000,
+      "delivered_at": null,
+      "last_refreshed_at": 1753362000000,
+      "manual_delivered": false,
+      "archived_at": null,
+      "last_known_location": "Thane",
+      "notification_enabled": true,
+      "previous_tracking_number": null,
+      "successor_tracking_number": null,
+      "events": [
+        {
+          "event_time": 1753003600000,
+          "received_at": 1753003600000,
+          "status": "DELIVERED",
+          "description": "Delivered to consignee",
+          "location": "Thane",
+          "raw_status": "Delivered",
+          "sort_key": 0,
+          "fingerprint": "dl-delivered-thane"
+        },
+        {
+          "event_time": 1753200000000,
+          "received_at": 1753200000000,
+          "status": "RETURN_IN_PROGRESS",
+          "description": "Return initiated",
+          "location": "Thane",
+          "raw_status": "RTO",
+          "sort_key": 1,
+          "fingerprint": "dl-rto-start"
+        },
+        {
+          "event_time": 1753350000000,
+          "received_at": 1753350000000,
+          "status": "RETURN_IN_PROGRESS",
+          "description": "Package returned to hub",
+          "location": "Greater Thane",
+          "raw_status": "DTO",
+          "sort_key": 2,
+          "fingerprint": "dl-rto-hub"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "date": "2026-07-23",
+  "tester": "automated + visual review (emulator-5554)",
+  "device": "emulator-5554 (sdk_gphone64_arm64)",
+  "package": "com.pracely.android.debug",
+  "build_note": "debug build — Internal testing AAB not installed yet",
+  "caveat": "DEVICE_QA.md prefers a physical phone. Emulator used because no USB device was connected.",
+  "results": [
+    {
+      "courier": "Blue Dart",
+      "tracking": "18051676204",
+      "add_detect": "PASS",
+      "refresh_timeline": "PASS",
+      "exception_delay_ok": "PASS (in transit / live facility)",
+      "calm_notif": "SKIPPED (permission pre-granted; no spam observed during add)",
+      "pass": true,
+      "notes": "Detail shows Blue Dart, In transit, LIVE facility, journey hops."
+    },
+    {
+      "courier": "Delhivery",
+      "tracking": "195042583128342",
+      "add_detect": "PASS",
+      "refresh_timeline": "PASS",
+      "exception_delay_ok": "PASS (Returning to sender UI + LIVE Thane)",
+      "calm_notif": "SKIPPED",
+      "pass": true,
+      "notes": "Return-path UI rendered correctly; not a happy-path delivered case."
+    },
+    {
+      "courier": "Ekart",
+      "tracking": "FMPC2427425830",
+      "add_detect": "PASS",
+      "refresh_timeline": "FAIL",
+      "exception_delay_ok": "N/A",
+      "calm_notif": "SKIPPED",
+      "pass": false,
+      "notes": "Detected as Ekart and saved locally. Live refresh: 'We couldn't reach Ekart right now' (Network). Fixture AWB may be stale and/or emulator egress to ekartlogistics.com failing. Needs live AWB on physical phone."
+    }
+  ],
+  "courier_table_pass": {
+    "Blue Dart": true,
+    "Delhivery": true,
+    "Ekart": false
+  }
+}

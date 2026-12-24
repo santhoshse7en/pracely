@@ -1,0 +1,14 @@
+{
+  "data": {
+    "domestic": [
+      {
+        "shippingId": "134096116240415",
+        "status": "Delivered",
+        "shippingDate": "19-07-2026",
+        "origin": "Hyderabad",
+        "EDD": "23-07-2026"
+      }
+    ],
+    "international": []
+  }
+}

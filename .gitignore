@@ -1,0 +1,30 @@
+# Built artifacts
+/.gradle/
+**/build/
+/local.properties
+*.iml
+.idea/
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Keys
+*.jks
+*.keystore
+!debug.keystore
+keystore.properties
+
+# CI / tooling
+.tools/
+.kotlin/
+
+# Thin proxy (Cloudflare Worker)
+/proxy/node_modules/
+/proxy/.wrangler/
+/proxy/.dev.vars
+

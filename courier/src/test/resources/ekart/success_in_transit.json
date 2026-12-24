@@ -1,0 +1,32 @@
+{
+  "trackingId": "FMPC2427425830",
+  "shipmentStatus": "IN_TRANSIT",
+  "expectedDeliveryDate": "2026-07-24",
+  "merchantName": "Flipkart",
+  "shipmentTrackingDetails": [
+    {
+      "date": "2026-07-19",
+      "time": "18:40",
+      "statusDetails": "Shipment Created",
+      "city": "Mumbai"
+    },
+    {
+      "date": "2026-07-20",
+      "time": "10:15",
+      "statusDetails": "Pick Up From Seller",
+      "city": "Mumbai"
+    },
+    {
+      "date": "2026-07-20",
+      "time": "22:31",
+      "statusDetails": "Received at MotherHub BOM",
+      "city": "Bhiwandi"
+    },
+    {
+      "date": "2026-07-21",
+      "time": "06:05",
+      "statusDetails": "Dispatched to MotherHub BLR",
+      "city": "Bhiwandi"
+    }
+  ]
+}

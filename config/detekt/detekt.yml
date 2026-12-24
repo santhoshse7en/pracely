@@ -1,0 +1,35 @@
+complexity:
+  LongMethod:
+    threshold: 60
+    # Compose UI trees are declarative layout, not imperative logic;
+    # length limits produce arbitrary extraction, not clarity.
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+  # Compose screens branch on UI state by design; complexity budgets stay
+  # enforced for mappers, repositories, and other imperative logic.
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+  # Screen files are collections of small private composables by design.
+  TooManyFunctions:
+    ignoreAnnotatedFunctions: ['Composable']
+  ComplexCondition:
+    threshold: 5
+
+style:
+  MagicNumber:
+    active: false
+  WildcardImport:
+    active: true
+  ReturnCount:
+    max: 4
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable', 'Test', 'ParameterizedTest']
+
+comments:
+  UndocumentedPublicClass:
+    active: false
+  UndocumentedPublicFunction:
+    active: false

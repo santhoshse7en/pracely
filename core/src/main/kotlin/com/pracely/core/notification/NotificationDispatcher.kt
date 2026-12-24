@@ -1,0 +1,170 @@
+package com.pracely.core.notification
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import com.pracely.core.datastore.LockScreenNotificationMode
+import com.pracely.core.datastore.UserPreferencesRepository
+import com.pracely.domain.model.CanonicalStatus
+import com.pracely.domain.model.Shipment
+import com.pracely.domain.model.displayLabel
+import com.pracely.domain.model.packageDisplayTitle
+import com.pracely.domain.model.packageEmoji
+import com.pracely.domain.notification.FriendlyNotificationCopy
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
+import javax.inject.Inject
+import javax.inject.Singleton
+
+interface NotificationDispatcher {
+    fun ensureChannels()
+
+    /**
+     * Posts a milestone notification for a status change. Honors the global
+     * notifications toggle and lock-screen redaction preference; no-ops when
+     * the user has revoked POST_NOTIFICATIONS.
+     */
+    suspend fun notifyStatusChange(
+        shipment: Shipment,
+        courierDisplayName: String,
+        locationLabel: String? = null,
+    )
+}
+
+@Singleton
+class NotificationDispatcherImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val userPreferences: UserPreferencesRepository,
+) : NotificationDispatcher {
+
+    override fun ensureChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_DELIVERY,
+                "Delivery updates",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_EXCEPTIONS,
+                "Delivery problems",
+                NotificationManager.IMPORTANCE_HIGH,
+            ),
+        )
+    }
+
+    @Suppress("LongMethod") // Channel + title/body + lock-screen redaction in one post.
+    override suspend fun notifyStatusChange(
+        shipment: Shipment,
+        courierDisplayName: String,
+        locationLabel: String?,
+    ) {
+        val prefs = userPreferences.preferences.first()
+        if (!prefs.notificationsEnabled) return
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return
+
+        ensureChannels()
+        val channel = if (shipment.status in EXCEPTION_STATUSES) CHANNEL_EXCEPTIONS else CHANNEL_DELIVERY
+        val packageLabel = shipment.packageDisplayTitle()
+        val packageEmoji = shipment.packageEmoji()
+        val title = FriendlyNotificationCopy.title(
+            status = shipment.status,
+            packageEmoji = packageEmoji,
+            packageLabel = packageLabel,
+            locationLabel = locationLabel,
+        )
+        val body = FriendlyNotificationCopy.body(
+            status = shipment.status,
+            locationLabel = locationLabel,
+        )
+
+        // Redacted lock-screen face: no tracking number, no courier, no merchant.
+        val publicVersion = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle("Package update")
+            .setContentText(shipment.status.displayLabel())
+            .build()
+
+        val notification = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setContentIntent(detailPendingIntent(shipment.id.value))
+            .setAutoCancel(true)
+            .setGroup(GROUP_SHIPMENTS)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .apply {
+                when (prefs.lockScreenNotificationMode) {
+                    LockScreenNotificationMode.REDACT -> {
+                        setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                        setPublicVersion(publicVersion)
+                    }
+                    LockScreenNotificationMode.SHOW_DETAILS ->
+                        setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                }
+            }
+            .build()
+
+        val summary = NotificationCompat.Builder(context, CHANNEL_DELIVERY)
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle("Shipment updates")
+            .setGroup(GROUP_SHIPMENTS)
+            .setGroupSummary(true)
+            .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .build()
+
+        // POST_NOTIFICATIONS can be revoked between the check above and notify().
+        runCatching {
+            manager.notify(shipment.id.value.hashCode(), notification)
+            manager.notify(SUMMARY_ID, summary)
+        }
+    }
+
+    /**
+     * Explicit launch intent carrying a pracely://shipment/{id} URI. Navigation Compose
+     * resolves it via the matching navDeepLink on the detail destination. The scheme has
+     * no manifest intent-filter on purpose — it is reachable only from our own notifications.
+     */
+    private fun detailPendingIntent(shipmentId: String): PendingIntent? {
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?.apply {
+                action = Intent.ACTION_VIEW
+                data = Uri.parse("pracely://shipment/$shipmentId")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+            } ?: return null
+        return PendingIntent.getActivity(
+            context,
+            shipmentId.hashCode(),
+            launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    companion object {
+        const val CHANNEL_DELIVERY = "delivery_updates"
+        const val CHANNEL_EXCEPTIONS = "exceptions"
+        const val GROUP_SHIPMENTS = "com.pracely.SHIPMENT_UPDATES"
+        const val SUMMARY_ID = 1_000_000
+
+        private val EXCEPTION_STATUSES = setOf(
+            CanonicalStatus.FAILED,
+            CanonicalStatus.EXCEPTION,
+            CanonicalStatus.DELAYED,
+            CanonicalStatus.LOST,
+            CanonicalStatus.ATTEMPT_MISSED,
+        )
+    }
+}

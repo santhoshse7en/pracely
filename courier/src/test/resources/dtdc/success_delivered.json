@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "courier": "dtdc",
+  "trackingNumber": "D1005560078",
+  "status": "DELIVERED",
+  "statusRaw": "Delivered",
+  "etaEpochMillis": 1753209000000,
+  "events": [
+    {
+      "eventTimeEpochMillis": 1752985800000,
+      "status": "CREATED",
+      "statusRaw": "Booked",
+      "description": "Consignment booked",
+      "location": "BANGALORE"
+    },
+    {
+      "eventTimeEpochMillis": 1753065900000,
+      "status": "IN_TRANSIT",
+      "statusRaw": "In Transit",
+      "description": "Shipment in transit",
+      "location": "HUB BLR"
+    },
+    {
+      "eventTimeEpochMillis": 1753237800000,
+      "status": "OUT_FOR_DELIVERY",
+      "statusRaw": "Out for Delivery",
+      "description": "Out for delivery",
+      "location": "CHENNAI"
+    },
+    {
+      "eventTimeEpochMillis": 1753257600000,
+      "status": "DELIVERED",
+      "statusRaw": "Delivered",
+      "description": "Delivered to consignee",
+      "location": "CHENNAI"
+    }
+  ],
+  "fetchedAtEpochMillis": 1753272000000
+}

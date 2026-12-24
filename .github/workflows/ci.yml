@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Unit tests
+        run: ./gradlew :domain:test :courier:testDebugUnitTest :core:testDebugUnitTest :app:testDebugUnitTest --stacktrace
+
+      - name: Detekt
+        run: ./gradlew detekt --stacktrace
+
+      - name: Assemble debug
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Assemble release (unsigned OK without keystore)
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Android Lint (release)
+        run: ./gradlew :app:lintRelease --stacktrace

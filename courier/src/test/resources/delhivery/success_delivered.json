@@ -1,0 +1,32 @@
+{
+  "success": true,
+  "data": [
+    {
+      "awb": "987654321098",
+      "status": "Delivered",
+      "scans": [
+        {
+          "scanDateTime": "2026-07-10T08:00:00",
+          "scanType": "PP",
+          "scan": "Picked Up",
+          "Instructions": "Shipment picked up",
+          "cityLocation": "Delhi_Okhla_C (Delhi)"
+        },
+        {
+          "scanDateTime": "2026-07-12T11:20:00",
+          "scanType": "OF",
+          "scan": "Out for Delivery",
+          "Instructions": "Out for delivery",
+          "cityLocation": "Noida_Sec63_D (Uttar Pradesh)"
+        },
+        {
+          "scanDateTime": "2026-07-12T14:05:00",
+          "scanType": "DL",
+          "scan": "Delivered",
+          "Instructions": "Delivered to consignee",
+          "cityLocation": "Noida_Sec63_D (Uttar Pradesh)"
+        }
+      ]
+    }
+  ]
+}

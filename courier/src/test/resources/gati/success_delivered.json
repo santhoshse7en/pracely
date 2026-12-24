@@ -1,0 +1,121 @@
+{
+  "requid": "409143138",
+  "result": "successful",
+  "dktInfo": [
+    {
+      "dktno": "409143138",
+      "result": "successful",
+      "docketNumber": "409143138",
+      "reference": "REDACTED",
+      "docketStatus": "Delivered ",
+      "consignorName": "REDACTED",
+      "consigneeName": "REDACTED",
+      "bookingStation": "HYDERABAD CENTRAL",
+      "bookedDateTime": "06-SEP-2021",
+      "actualWeight": "197  (Kgs)",
+      "noOfPkgs": "5",
+      "consignorCode": "REDACTED",
+      "bkgBasis": "1",
+      "prodServCode": "24",
+      "goodsCode": "101",
+      "seriveName": "REDACTED",
+      "ReceiversRemarks": "REDACTED",
+      "ReceiversName": "REDACTED",
+      "GARemarks": "REDACTED",
+      "deliveryStation": "PATNA ECOM",
+      "assuredDlyDate": "15-SEP-2021",
+      "TRANSIT_DTLS": [
+        {
+          "intransitDate": "15-SEP-2021",
+          "intransitTime": "16:49",
+          "intransitLocation": "Patna Ecom",
+          "intransitStatus": "Delivered ",
+          "milestonecode": "DDLVD",
+          "milestonestatus": "M8"
+        },
+        {
+          "intransitDate": "15-SEP-2021",
+          "intransitTime": "09:02",
+          "intransitLocation": "Patna Ecom",
+          "intransitStatus": "Out For Delivery",
+          "milestonecode": "DPDCC",
+          "milestonestatus": "M5"
+        },
+        {
+          "intransitDate": "15-SEP-2021",
+          "intransitTime": "07:47",
+          "intransitLocation": "Patna Ecom",
+          "intransitStatus": "Arrived At Destination",
+          "milestonecode": "DKTAD",
+          "milestonestatus": "M4"
+        },
+        {
+          "intransitDate": "15-SEP-2021",
+          "intransitTime": "03:02",
+          "intransitLocation": "Patna Stc",
+          "intransitStatus": "Out For Next Location Patna Ecom",
+          "milestonecode": "TCSEO",
+          "milestonestatus": "N"
+        },
+        {
+          "intransitDate": "14-SEP-2021",
+          "intransitTime": "18:03",
+          "intransitLocation": "Patna Stc",
+          "intransitStatus": "Received At Patna Stc",
+          "milestonecode": "TCAER",
+          "milestonestatus": "N"
+        },
+        {
+          "intransitDate": "12-SEP-2021",
+          "intransitTime": "07:14",
+          "intransitLocation": "Kolkatta",
+          "intransitStatus": "Out For Next Location Patna Stc",
+          "milestonecode": "TCSEO",
+          "milestonestatus": "N"
+        },
+        {
+          "intransitDate": "11-SEP-2021",
+          "intransitTime": "18:49",
+          "intransitLocation": "Kolkatta",
+          "intransitStatus": "Received At Kolkatta",
+          "milestonecode": "TCAER",
+          "milestonestatus": "N"
+        },
+        {
+          "intransitDate": "08-SEP-2021",
+          "intransitTime": "16:40",
+          "intransitLocation": "Hyderabad Outbound",
+          "intransitStatus": "Out For Next Location Kolkatta",
+          "milestonecode": "TCSEO",
+          "milestonestatus": "N"
+        },
+        {
+          "intransitDate": "07-SEP-2021",
+          "intransitTime": "22:33",
+          "intransitLocation": "Hyderabad Outbound",
+          "intransitStatus": "Received At Hyderabad Outbound",
+          "milestonecode": "TCAER",
+          "milestonestatus": "N"
+        },
+        {
+          "intransitDate": "07-SEP-2021",
+          "intransitTime": "21:03",
+          "intransitLocation": "Hyderabad Central",
+          "intransitStatus": "Departed From Origin",
+          "milestonecode": "TCSOU",
+          "milestonestatus": "M2"
+        },
+        {
+          "intransitDate": "06-SEP-2021",
+          "intransitTime": "18:37",
+          "intransitLocation": "Hyderabad Central",
+          "intransitStatus": "Shipment Booked",
+          "milestonecode": "DCRE",
+          "milestonestatus": "M1"
+        }
+      ],
+      "pod": "-"
+    }
+  ],
+  "errmsg": ""
+}

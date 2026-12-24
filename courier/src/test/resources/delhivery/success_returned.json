@@ -1,0 +1,34 @@
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": [
+    {
+      "awb": "195042583128342",
+      "currentFlow": "Reverse",
+      "deliveryDate_v1": "Returned on 19 Jun",
+      "deliveryPillLabel": "Return",
+      "hqStatus": "DTO",
+      "referenceNo": "1206014103",
+      "status": {
+        "instructions": "RETURN Accepted",
+        "status": "DELIVERED_SELLER",
+        "statusDateTime": "2026-06-19T11:44:08.915000",
+        "statusType": "DL"
+      },
+      "trackingStates": [
+        {
+          "label": "Returned",
+          "scans": [
+            {
+              "cityLocation": "Greater Thane",
+              "scan": "DTO",
+              "scanNslRemark": "Package returned",
+              "scanType": "DL",
+              "scannedLocation": "Bhiwandi_Lonad_R (Maharashtra)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

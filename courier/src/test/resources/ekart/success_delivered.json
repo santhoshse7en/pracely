@@ -1,0 +1,24 @@
+{
+  "trackingId": "SRTP7811155562",
+  "shipmentStatus": "DELIVERED",
+  "shipmentTrackingDetails": [
+    {
+      "date": "2026-07-15",
+      "time": "09:12",
+      "statusDetails": "Pick Up From Seller",
+      "city": "Chennai"
+    },
+    {
+      "date": "2026-07-17",
+      "time": "07:44",
+      "statusDetails": "Out For Delivery",
+      "city": "Bengaluru"
+    },
+    {
+      "date": "2026-07-17",
+      "time": "13:29",
+      "statusDetails": "Delivered",
+      "city": "Bengaluru"
+    }
+  ]
+}
