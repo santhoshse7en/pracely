@@ -61,7 +61,7 @@ object DatabaseModule {
             .apply {
                 // Release builds must ship explicit migrations; wiping user data is
                 // acceptable only during development.
-                if (BuildConfig.DEBUG) fallbackToDestructiveMigration()
+                if (BuildConfig.DEBUG) fallbackToDestructiveMigration(dropAllTables = true)
             }
             .build()
 
