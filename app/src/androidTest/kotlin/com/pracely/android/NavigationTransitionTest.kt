@@ -1,14 +1,26 @@
 package com.pracely.android
 
+import android.Manifest
+import android.os.Build
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
+import com.pracely.domain.model.CourierId
+import com.pracely.domain.model.TrackingNumber
+import com.pracely.domain.result.Outcome
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,6 +63,49 @@ class NavigationTransitionTest {
         assertHomeIsVisible()
     }
 
+    @Test
+    fun backAfterSavingAPackage_showsHome() {
+        savePackage()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        assertHomeIsVisible()
+    }
+
+    @Test
+    fun systemBackAfterSavingAPackage_showsHome() {
+        savePackage()
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        assertHomeIsVisible()
+    }
+
+    /** Leaves the new package's detail screen open. */
+    private fun savePackage() {
+        composeRule.onNodeWithTag("fab_track").performClick()
+        composeRule.onNodeWithText("Tracking number").performTextInput(TEST_NUMBER)
+        composeRule.onNodeWithText("Track package").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithText("Tracking ID").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    /** Saving asks for this on Android 13+, and the system dialog would cover the app. */
+    @Before
+    fun allowNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
+            composeRule.activity.packageName,
+            Manifest.permission.POST_NOTIFICATIONS,
+        )
+    }
+
+    /** Adding a number that is already saved returns its id, so this removes the test's package. */
+    @After
+    fun removeTestPackage() = runBlocking {
+        val repository = composeRule.activity.writeRepository
+        val saved = repository.addShipment(TrackingNumber(TEST_NUMBER), CourierId.Delhivery)
+        if (saved is Outcome.Success) repository.deleteShipment(saved.value)
+        Unit
+    }
+
     /** Existing in the tree is not enough: a screen stuck at alpha 0 still exists. */
     private fun assertHomeIsVisible() {
         composeRule.onNodeWithText("Deliveries").assertExists()
@@ -67,5 +122,9 @@ class NavigationTransitionTest {
         const val MID_TRANSITION_MS = 100L
         const val SAMPLE_STEP = 4
         const val MIN_COLORS = 20
+        const val TIMEOUT_MS = 5_000L
+
+        /** Made up; 15 digits is recognized as Delhivery without asking. */
+        const val TEST_NUMBER = "100000000000009"
     }
 }
