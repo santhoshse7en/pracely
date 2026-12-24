@@ -146,13 +146,14 @@ class FakeShipmentReadRepository : ShipmentReadRepository {
         )
 
     override suspend fun listInsightShipments(): List<com.pracely.domain.insights.InsightShipmentInput> =
-        emptyList()
+        insightShipments
 
     override fun observeLastUpdatedAt(): Flow<Long?> = flowOf(null)
 
     override suspend fun listAllShipmentDetails(): List<ShipmentDetail> =
         detailFlow.value?.let { listOf(it) } ?: emptyList()
 
+    var insightShipments = emptyList<com.pracely.domain.insights.InsightShipmentInput>()
     val countsFlow = MutableStateFlow(ShipmentCounts())
     val categoryCountsFlow = MutableStateFlow(emptyMap<ShoppingCategory, Int>())
 }
@@ -189,4 +190,10 @@ class FakeUserPreferencesRepository : com.pracely.core.datastore.UserPreferences
     override suspend fun setLockScreenNotificationMode(
         mode: com.pracely.core.datastore.LockScreenNotificationMode,
     ) = Unit
+
+    private var lastReviewPromptAt: Long? = null
+    override suspend fun lastReviewPromptAt(): Long? = lastReviewPromptAt
+    override suspend fun setLastReviewPromptAt(epochMillis: Long) {
+        lastReviewPromptAt = epochMillis
+    }
 }

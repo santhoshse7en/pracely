@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
+import com.pracely.android.feature.review.ReviewPrompter
 import com.pracely.domain.courier.CourierRegistry
 import com.pracely.domain.merchant.MerchantRegistry
 import com.pracely.domain.merchant.ShoppingCategory
@@ -62,6 +63,7 @@ class HomeViewModel @Inject constructor(
     private val writeRepository: ShipmentWriteRepository,
     private val refreshCoordinator: RefreshCoordinator,
     private val courierRegistry: CourierRegistry,
+    private val reviewPrompter: ReviewPrompter,
 ) : ViewModel() {
 
     fun courierDisplayName(id: CourierId): String =
@@ -143,6 +145,12 @@ class HomeViewModel @Inject constructor(
                 countsByCategory
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    suspend fun consumeDueReviewPrompt(): Boolean = reviewPrompter.consumeDuePrompt()
+
+    fun onReviewPromptLaunched() {
+        viewModelScope.launch { reviewPrompter.onPromptLaunched() }
+    }
 
     fun setFilter(value: ShipmentFilter) {
         filter.value = value

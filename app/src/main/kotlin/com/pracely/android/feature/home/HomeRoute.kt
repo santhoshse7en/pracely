@@ -2,6 +2,7 @@ package com.pracely.android.feature.home
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -124,6 +125,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.pracely.android.feature.review.launchInAppReview
 import com.pracely.android.ui.brand.PracelyBrandMark
 import com.pracely.android.ui.format.formatRelativeAgo
 import com.pracely.android.ui.format.formatShortRelativeAgo
@@ -156,6 +158,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
+
+/** Lets Home settle before Play's rating card can cover it. */
+private const val REVIEW_PROMPT_DELAY_MS = 1_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -217,6 +222,16 @@ fun HomeRoute(
                 duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(deleted)
+        }
+    }
+
+    // Runs each time Home returns to the screen; leaving or searching cancels it.
+    val activity = LocalActivity.current
+    LaunchedEffect(activity, uiState.isSearchVisible) {
+        if (activity == null || uiState.isSearchVisible) return@LaunchedEffect
+        delay(REVIEW_PROMPT_DELAY_MS)
+        if (viewModel.consumeDueReviewPrompt() && launchInAppReview(activity)) {
+            viewModel.onReviewPromptLaunched()
         }
     }
 

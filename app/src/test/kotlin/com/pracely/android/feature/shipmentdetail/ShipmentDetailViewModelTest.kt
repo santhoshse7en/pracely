@@ -1,6 +1,7 @@
 package com.pracely.android.feature.shipmentdetail
 
 import androidx.lifecycle.SavedStateHandle
+import com.pracely.android.feature.review.ReviewPrompter
 import com.pracely.android.testing.FakeShipmentReadRepository
 import com.pracely.android.testing.FakeShipmentWriteRepository
 import com.pracely.android.testing.FakeUserPreferencesRepository
@@ -42,6 +43,7 @@ class ShipmentDetailViewModelTest {
         writeRepository = writeRepository,
         refreshCoordinator = coordinator,
         courierRegistry = registry,
+        reviewPrompter = ReviewPrompter(readRepository, FakeUserPreferencesRepository()),
         preferencesRepository = FakeUserPreferencesRepository(),
     )
 

@@ -2,8 +2,10 @@ package com.pracely.android.feature.home
 
 import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
+import com.pracely.android.feature.review.ReviewPrompter
 import com.pracely.android.testing.FakeShipmentReadRepository
 import com.pracely.android.testing.FakeShipmentWriteRepository
+import com.pracely.android.testing.FakeUserPreferencesRepository
 import com.pracely.android.testing.MainDispatcherRule
 import com.pracely.android.testing.RecordingRefreshCoordinator
 import com.pracely.courier.delhivery.DelhiveryCourierProvider
@@ -39,6 +41,7 @@ class HomeViewModelTest {
         writeRepository = writeRepository,
         refreshCoordinator = coordinator,
         courierRegistry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider())),
+        reviewPrompter = ReviewPrompter(readRepository, FakeUserPreferencesRepository()),
     )
 
     @Test

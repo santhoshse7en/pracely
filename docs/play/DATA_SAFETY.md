@@ -50,6 +50,7 @@ Practical Play Console approach used by similar local-first apps:
    - Couriers receive the tracking number for lookup.  
    - Keep “shared” declared: background refreshes make the user-initiated exemption hard to rely on.  
    - OpenFreeMap receives map tile requests when the journey map is opened.  
+   - Google Play receives a rating or review only if the user submits its in-app card. Play handles that data itself, and Pracely never sees it through the app.  
    - No sale of data.  
    - No advertising partners.
 

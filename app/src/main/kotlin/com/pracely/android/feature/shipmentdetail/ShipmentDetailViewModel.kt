@@ -3,6 +3,7 @@ package com.pracely.android.feature.shipmentdetail
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pracely.android.feature.review.ReviewPrompter
 import com.pracely.core.datastore.RefreshPolicy
 import com.pracely.core.datastore.UserPreferencesRepository
 import com.pracely.domain.courier.CourierRegistry
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -52,13 +54,14 @@ data class DetailUiState(
 )
 
 @HiltViewModel
-@Suppress("TooManyFunctions") // Thin UI-intent handlers, one per user action.
+@Suppress("TooManyFunctions", "LongParameterList") // Thin UI-intent handlers; injected collaborators.
 class ShipmentDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val readRepository: ShipmentReadRepository,
     private val writeRepository: ShipmentWriteRepository,
     private val refreshCoordinator: RefreshCoordinator,
     private val courierRegistry: CourierRegistry,
+    private val reviewPrompter: ReviewPrompter,
     preferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
@@ -66,6 +69,7 @@ class ShipmentDetailViewModel @Inject constructor(
 
     val detail: StateFlow<ShipmentDetail?> = readRepository
         .observeShipmentDetail(shipmentId)
+        .onEach { it?.shipment?.let(reviewPrompter::onShipmentViewed) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val refreshPolicy: StateFlow<RefreshPolicy> = preferencesRepository.preferences

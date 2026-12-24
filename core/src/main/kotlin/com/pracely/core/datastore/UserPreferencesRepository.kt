@@ -4,8 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -119,6 +121,10 @@ interface UserPreferencesRepository {
     suspend fun setAutoDeletePolicy(policy: AutoDeletePolicy)
     suspend fun setNotificationsEnabled(enabled: Boolean)
     suspend fun setLockScreenNotificationMode(mode: LockScreenNotificationMode)
+
+    /** When Play's rating card was last requested; null if never. */
+    suspend fun lastReviewPromptAt(): Long?
+    suspend fun setLastReviewPromptAt(epochMillis: Long)
 }
 
 @Singleton
@@ -166,6 +172,13 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         dataStore.edit { it[Keys.LOCK_SCREEN] = mode.name }
     }
 
+    override suspend fun lastReviewPromptAt(): Long? =
+        dataStore.data.first()[Keys.LAST_REVIEW_PROMPT]
+
+    override suspend fun setLastReviewPromptAt(epochMillis: Long) {
+        dataStore.edit { it[Keys.LAST_REVIEW_PROMPT] = epochMillis }
+    }
+
     private object Keys {
         val THEME = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
@@ -173,5 +186,6 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         val AUTO_DELETE = stringPreferencesKey("auto_delete_policy")
         val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
         val LOCK_SCREEN = stringPreferencesKey("lock_screen_notification_mode")
+        val LAST_REVIEW_PROMPT = longPreferencesKey("last_review_prompt_at")
     }
 }
