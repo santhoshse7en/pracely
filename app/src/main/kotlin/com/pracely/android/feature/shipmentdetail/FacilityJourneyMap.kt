@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Color as AndroidColor
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -94,57 +93,15 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
-import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
-import org.maplibre.android.style.layers.LineLayer
-import org.maplibre.android.style.layers.Property.LINE_CAP_ROUND
-import org.maplibre.android.style.layers.Property.LINE_JOIN_ROUND
-import org.maplibre.android.style.layers.PropertyFactory.circleColor
-import org.maplibre.android.style.layers.PropertyFactory.circleOpacity
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
-import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
-import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
-import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
-import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
-import org.maplibre.android.style.layers.PropertyFactory.textIgnorePlacement
-import org.maplibre.android.style.layers.PropertyFactory.iconOpacity
-import org.maplibre.android.style.layers.PropertyFactory.iconImage
-import org.maplibre.android.style.layers.PropertyFactory.iconSize
-import org.maplibre.android.style.layers.PropertyFactory.lineCap
-import org.maplibre.android.style.layers.PropertyFactory.lineColor
-import org.maplibre.android.style.layers.PropertyFactory.lineDasharray
-import org.maplibre.android.style.layers.PropertyFactory.lineJoin
-import org.maplibre.android.style.layers.PropertyFactory.lineOpacity
-import org.maplibre.android.style.layers.PropertyFactory.lineWidth
-import org.maplibre.android.style.layers.PropertyFactory.textAllowOverlap
-import org.maplibre.android.style.layers.PropertyFactory.textColor
-import org.maplibre.android.style.layers.PropertyFactory.textField
-import org.maplibre.android.style.layers.PropertyFactory.textHaloColor
-import org.maplibre.android.style.layers.PropertyFactory.textHaloWidth
-import org.maplibre.android.style.layers.PropertyFactory.textOffset
-import org.maplibre.android.style.layers.PropertyFactory.textSize
-import org.maplibre.android.style.layers.SymbolLayer
-import org.maplibre.android.style.sources.GeoJsonSource
-import org.maplibre.geojson.Feature
-import org.maplibre.geojson.FeatureCollection
-import org.maplibre.geojson.LineString
-import org.maplibre.geojson.Point
+import android.graphics.Color as AndroidColor
 
 /** Free OpenFreeMap styles — no API key, no billing. */
 private object PracelyMapStyles {
     const val LIGHT = "https://tiles.openfreemap.org/styles/liberty"
     const val DARK = "https://tiles.openfreemap.org/styles/dark"
 }
-
-private const val SOURCE_DONE = "pracely-route-done"
-private const val SOURCE_AHEAD = "pracely-route-ahead"
-private const val SOURCE_STOPS = "pracely-stops"
-private const val LAYER_DONE = "pracely-line-done"
-private const val LAYER_AHEAD = "pracely-line-ahead"
-private const val LAYER_HALO = "pracely-stop-halo"
-private const val LAYER_DOTS = "pracely-stop-dots"
-private const val LAYER_ICONS = "pracely-stop-icons"
-private const val LAYER_LABELS = "pracely-stop-labels"
 
 private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 private val PeekHeight = 340.dp
@@ -333,7 +290,7 @@ fun FacilityJourneyMapScreen(
                 } else {
                     path.stops.indices
                 }
-                    for (idx in order) {
+                for (idx in order) {
                     highlightIndex = idx
                     val stop = path.stops[idx]
                     val map = mapRef
@@ -873,13 +830,14 @@ private fun FacilityMapView(
                         addMarkerImages(style, routeArgb)
                         applyJourneyLayers(
                             style = style,
-                            plottable = plottable,
                             allStops = allStops,
                             highlightIndex = highlightIndex,
-                            routeArgb = routeArgb,
-                            aheadArgb = aheadArgb,
-                            labelColor = labelColor,
-                            haloColor = haloColor,
+                            colors = JourneyLayerColors(
+                                route = routeArgb,
+                                ahead = aheadArgb,
+                                label = labelColor,
+                                halo = haloColor,
+                            ),
                             compactLabels = compactLabels,
                         )
                         val focus = allStops.getOrNull(highlightIndex)
@@ -922,218 +880,7 @@ private fun addMarkerImages(style: Style, accentArgb: Int) {
     }
 }
 
-private fun iconKey(kind: JourneyStopKind, current: Boolean): String =
-    "pracely-${kind.name.lowercase()}-${if (current) "now" else "std"}"
-
-private fun applyJourneyLayers(
-    style: Style,
-    plottable: List<JourneyStop>,
-    allStops: List<JourneyStop>,
-    highlightIndex: Int,
-    routeArgb: Int,
-    aheadArgb: Int,
-    labelColor: Int,
-    haloColor: Int,
-    compactLabels: Boolean,
-) {
-    if (style.getSource(SOURCE_STOPS) != null) return
-
-    val currentPlotIndex = plottable.indexOfFirst { it.isCurrent }
-        .let { if (it < 0) plottable.lastIndex else it }
-    val donePoints = plottable.take(currentPlotIndex + 1).map {
-        Point.fromLngLat(it.point!!.longitude, it.point!!.latitude)
-    }
-    val aheadPoints = plottable.drop(currentPlotIndex).map {
-        Point.fromLngLat(it.point!!.longitude, it.point!!.latitude)
-    }
-
-    if (donePoints.size >= 2) {
-        style.addSource(
-            GeoJsonSource(SOURCE_DONE, Feature.fromGeometry(LineString.fromLngLats(donePoints))),
-        )
-        style.addLayer(
-            LineLayer(LAYER_DONE, SOURCE_DONE).withProperties(
-                lineColor(routeArgb),
-                lineWidth(5f),
-                lineOpacity(0.92f),
-                lineCap(LINE_CAP_ROUND),
-                lineJoin(LINE_JOIN_ROUND),
-            ),
-        )
-    }
-    if (aheadPoints.size >= 2) {
-        style.addSource(
-            GeoJsonSource(SOURCE_AHEAD, Feature.fromGeometry(LineString.fromLngLats(aheadPoints))),
-        )
-        style.addLayer(
-            LineLayer(LAYER_AHEAD, SOURCE_AHEAD).withProperties(
-                lineColor(aheadArgb),
-                lineWidth(3f),
-                lineOpacity(0.55f),
-                lineDasharray(arrayOf(1.4f, 1.8f)),
-                lineCap(LINE_CAP_ROUND),
-                lineJoin(LINE_JOIN_ROUND),
-            ),
-        )
-    }
-
-    style.addSource(GeoJsonSource(SOURCE_STOPS, stopFeatureCollection(allStops, highlightIndex)))
-
-    // Soft glow under the current facility only.
-    style.addLayer(
-        CircleLayer(LAYER_HALO, SOURCE_STOPS).withProperties(
-            circleRadius(22f),
-            circleColor(routeArgb),
-            circleOpacity(
-                Expression.match(
-                    Expression.get("state"),
-                    Expression.literal("current"),
-                    Expression.literal(0.32f),
-                    Expression.literal(0f),
-                ),
-            ),
-        ),
-    )
-
-    // Hop markers via CircleLayer (reliable across styles — symbol icons were vanishing).
-    style.addLayer(
-        CircleLayer(LAYER_DOTS, SOURCE_STOPS).withProperties(
-            circleRadius(
-                Expression.match(
-                    Expression.get("state"),
-                    Expression.literal("current"),
-                    Expression.literal(11f),
-                    Expression.literal("reached"),
-                    Expression.literal(7f),
-                    Expression.literal(6f),
-                ),
-            ),
-            circleColor(
-                Expression.match(
-                    Expression.get("state"),
-                    Expression.literal("current"),
-                    Expression.color(routeArgb),
-                    Expression.literal("reached"),
-                    Expression.color(routeArgb),
-                    Expression.color(AndroidColor.TRANSPARENT),
-                ),
-            ),
-            circleOpacity(
-                Expression.match(
-                    Expression.get("state"),
-                    Expression.literal("future"),
-                    Expression.literal(0.12f),
-                    Expression.literal("reached"),
-                    Expression.literal(0.9f),
-                    Expression.literal(1f),
-                ),
-            ),
-            circleStrokeWidth(
-                Expression.match(
-                    Expression.get("state"),
-                    Expression.literal("future"),
-                    Expression.literal(2.4f),
-                    Expression.literal(2.2f),
-                ),
-            ),
-            circleStrokeColor(
-                Expression.match(
-                    Expression.get("state"),
-                    Expression.literal("future"),
-                    Expression.color(aheadArgb),
-                    Expression.color(AndroidColor.WHITE),
-                ),
-            ),
-        ),
-    )
-
-    // Kind glyphs on top of circles (fullscreen). Compact/embedded keeps circles + current label.
-    if (!compactLabels) {
-        style.addLayer(
-            SymbolLayer(LAYER_ICONS, SOURCE_STOPS).withProperties(
-                iconImage(Expression.get("icon")),
-                iconSize(
-                    Expression.match(
-                        Expression.get("state"),
-                        Expression.literal("current"),
-                        Expression.literal(0.72f),
-                        Expression.literal(0.55f),
-                    ),
-                ),
-                iconAllowOverlap(true),
-                iconIgnorePlacement(true),
-                iconOpacity(
-                    Expression.match(
-                        Expression.get("state"),
-                        Expression.literal("future"),
-                        Expression.literal(0.45f),
-                        Expression.literal(1f),
-                    ),
-                ),
-            ),
-        )
-    }
-
-    val labelExpr = if (compactLabels) {
-        Expression.match(
-            Expression.get("state"),
-            Expression.literal("current"),
-            Expression.get("label"),
-            Expression.literal(""),
-        )
-    } else {
-        Expression.get("name")
-    }
-    style.addLayer(
-        SymbolLayer(LAYER_LABELS, SOURCE_STOPS).withProperties(
-            textField(labelExpr),
-            textSize(
-                Expression.match(
-                    Expression.get("state"),
-                    Expression.literal("current"),
-                    Expression.literal(12f),
-                    Expression.literal(11f),
-                ),
-            ),
-            textColor(labelColor),
-            textHaloColor(haloColor),
-            textHaloWidth(1.4f),
-            textOffset(arrayOf(0f, 2.1f)),
-            textAllowOverlap(compactLabels),
-            textIgnorePlacement(compactLabels),
-        ),
-    )
-}
-
-private fun updateStopFeatures(style: Style, allStops: List<JourneyStop>, highlightIndex: Int) {
-    val source = style.getSourceAs<GeoJsonSource>(SOURCE_STOPS) ?: return
-    source.setGeoJson(stopFeatureCollection(allStops, highlightIndex))
-}
-
-private fun stopFeatureCollection(
-    allStops: List<JourneyStop>,
-    highlightIndex: Int,
-): FeatureCollection {
-    val features = allStops.mapIndexedNotNull { index, stop ->
-        val p = stop.point ?: return@mapIndexedNotNull null
-        val state = when {
-            index == highlightIndex -> "current"
-            stop.reached -> "reached"
-            else -> "future"
-        }
-        Feature.fromGeometry(Point.fromLngLat(p.longitude, p.latitude)).also { feature ->
-            feature.addStringProperty("name", stop.label)
-            feature.addStringProperty(
-                "label",
-                if (state == "current") "Current facility" else stop.label,
-            )
-            feature.addStringProperty("state", state)
-            feature.addStringProperty("icon", iconKey(stop.kind, current = state == "current"))
-        }
-    }
-    return FeatureCollection.fromFeatures(features)
-}
-
+@Suppress("LongParameterList") // Camera inputs; a wrapper type would add noise.
 private fun fitJourneyCamera(
     map: MapLibreMap,
     stops: List<JourneyStop>,
@@ -1198,6 +945,7 @@ private fun stopMarkerBitmap(kind: JourneyStopKind, accentArgb: Int, current: Bo
     val size = if (current) 96 else 72
     val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
+
     @Suppress("UNUSED_PARAMETER")
     val ignoredAccent = accentArgb
 

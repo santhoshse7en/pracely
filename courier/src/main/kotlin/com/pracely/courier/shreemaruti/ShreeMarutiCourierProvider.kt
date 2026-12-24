@@ -68,7 +68,7 @@ class ShreeMarutiCourierProvider(
             }
 
             val request = Request.Builder()
-                .url("$apiBaseUrl/${awb}")
+                .url("$apiBaseUrl/$awb")
                 .get()
                 .header("Accept", "application/json")
                 .header("Origin", TRACKER_ORIGIN)

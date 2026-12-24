@@ -56,6 +56,7 @@ class ShadowfaxCourierProvider(
         return DetectionResult(id, confidence)
     }
 
+    @Suppress("CyclomaticComplexMethod") // HTTP outcome → DomainError table.
     override suspend fun track(trackingNumber: TrackingNumber): Outcome<TrackingSnapshot> =
         withContext(ioDispatcher) {
             val awb = normalizeTracking(trackingNumber).uppercase()
@@ -147,6 +148,7 @@ class ShadowfaxCourierProvider(
 
         /** e.g. SF3487236798SIN, SF891398043KAK */
         private val AWB_SF_STRICT = Regex("^SF\\d{8,13}[A-Z]{2,3}$")
+
         /** e.g. R2191503893FPL, R612267653KR */
         private val AWB_R_STRICT = Regex("^R\\d{8,12}[A-Z]{2,3}$")
         private val AWB_SF_LOOSE = Regex("^SF\\d{8,15}$")

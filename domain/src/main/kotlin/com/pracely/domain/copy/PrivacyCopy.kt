@@ -9,6 +9,7 @@ package com.pracely.domain.copy
 object PrivacyCopy {
 
     const val STORED_LOCALLY = "Stored only on this device"
+
     /** Detail footer differentiator — Android + privacy identity. */
     const val DETAIL_FOOTER_TRUST =
         "Only this phone knows your shipment history. No account. No cloud. No ads."

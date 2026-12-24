@@ -48,6 +48,21 @@ data class JourneyPath(
  */
 object JourneyPathBuilder {
 
+    /** Package is moving between, or sitting at, courier facilities. */
+    private val FACILITY_STATUSES = setOf(
+        CanonicalStatus.IN_TRANSIT,
+        CanonicalStatus.AT_HUB,
+        CanonicalStatus.DELAYED,
+        CanonicalStatus.REROUTED,
+        CanonicalStatus.RESCHEDULED,
+    )
+
+    private val LAST_MILE_STATUSES = setOf(
+        CanonicalStatus.OUT_FOR_DELIVERY,
+        CanonicalStatus.ATTEMPT_MISSED,
+        CanonicalStatus.FAILED,
+    )
+
     fun build(
         locationsChronological: List<String>,
         status: CanonicalStatus,
@@ -61,96 +76,88 @@ object JourneyPathBuilder {
             return JourneyPath(emptyList())
         }
 
-        val unique = cleaned.fold(mutableListOf<String>()) { acc, location ->
-            if (acc.lastOrNull()?.equals(location, ignoreCase = true) != true) {
-                acc += location
-            }
-            acc
-        }.let { consecutive ->
-            // If a facility reappears later (noisy scans), keep the latest visit only
-            // so "where now" stays at the end of the path — no duplicate hubs.
-            consecutive.fold(mutableListOf<String>()) { acc, location ->
-                acc.removeAll { it.equals(location, ignoreCase = true) }
-                acc += location
-                acc
-            }
-        }
-
-        val isReturn = status == CanonicalStatus.RETURN_IN_PROGRESS ||
-            status == CanonicalStatus.RETURNED
-        if (isReturn) {
+        val unique = latestVisits(cleaned)
+        if (status == CanonicalStatus.RETURN_IN_PROGRESS || status == CanonicalStatus.RETURNED) {
             return buildReturnJourney(unique, status, catalog)
         }
 
         val isDelivered = status == CanonicalStatus.DELIVERED
-        val atLocalDelivery = status == CanonicalStatus.OUT_FOR_DELIVERY ||
-            status == CanonicalStatus.ATTEMPT_MISSED ||
-            status == CanonicalStatus.FAILED
-        val inFacilityPhase = status == CanonicalStatus.IN_TRANSIT ||
-            status == CanonicalStatus.AT_HUB ||
-            status == CanonicalStatus.DELAYED ||
-            status == CanonicalStatus.REROUTED ||
-            status == CanonicalStatus.RESCHEDULED
-        val pickedUpReached = unique.isNotEmpty() ||
-            status == CanonicalStatus.PICKED_UP ||
-            inFacilityPhase ||
-            atLocalDelivery ||
-            isDelivered
-
-        val stops = mutableListOf<JourneyStop>()
-
-        stops += JourneyStop(
-            label = "Picked up",
-            emoji = "📦",
-            kind = JourneyStopKind.PICKED_UP,
-            rawLocation = "Picked up",
-            point = null,
-            reached = pickedUpReached,
-            isCurrent = status == CanonicalStatus.PICKED_UP ||
-                (status == CanonicalStatus.CREATED && unique.isEmpty()),
-        )
-
-        unique.forEachIndexed { index, raw ->
-            val label = catalog.displayLabel(raw)
-            val kind = classifyFacility(label, raw)
-            val isLastFacility = index == unique.lastIndex
-            val currentHere = isLastFacility && inFacilityPhase && !isDelivered && !atLocalDelivery
-            stops += JourneyStop(
-                label = label,
-                emoji = facilityEmoji(kind, label, raw),
-                kind = kind,
-                rawLocation = raw,
-                point = catalog.resolve(raw),
-                reached = true,
-                isCurrent = currentHere,
-            )
+        val stops = buildList {
+            add(pickedUpStop(status, hasFacilities = unique.isNotEmpty()))
+            addAll(facilityStops(unique, status, catalog))
+            if (!isDelivered) add(localDeliveryStop(active = status in LAST_MILE_STATUSES))
+            add(homeStop(isDelivered))
         }
-
-        if (!isDelivered) {
-            stops += JourneyStop(
-                label = "Local Delivery",
-                emoji = "🚚",
-                kind = JourneyStopKind.LOCAL_DELIVERY,
-                rawLocation = "Local Delivery",
-                point = null,
-                reached = atLocalDelivery,
-                isCurrent = atLocalDelivery,
-            )
-        }
-
-        stops += JourneyStop(
-            label = "Home",
-            emoji = "🏠",
-            kind = JourneyStopKind.HOME,
-            rawLocation = "Home",
-            point = null,
-            reached = isDelivered,
-            isCurrent = false,
-            isDestination = true,
-        )
-
         return JourneyPath(stops)
     }
+
+    /**
+     * If a facility reappears later (noisy scans), keep the latest visit only
+     * so "where now" stays at the end of the path — no duplicate hubs.
+     */
+    private fun latestVisits(locations: List<String>): List<String> =
+        locations.fold(mutableListOf()) { acc, location ->
+            // A back-to-back repeat keeps the wording of its first scan.
+            if (acc.lastOrNull()?.equals(location, ignoreCase = true) != true) {
+                acc.removeAll { it.equals(location, ignoreCase = true) }
+                acc += location
+            }
+            acc
+        }
+
+    private fun pickedUpStop(status: CanonicalStatus, hasFacilities: Boolean) = JourneyStop(
+        label = "Picked up",
+        emoji = "📦",
+        kind = JourneyStopKind.PICKED_UP,
+        rawLocation = "Picked up",
+        point = null,
+        reached = hasFacilities ||
+            status == CanonicalStatus.PICKED_UP ||
+            status == CanonicalStatus.DELIVERED ||
+            status in FACILITY_STATUSES ||
+            status in LAST_MILE_STATUSES,
+        isCurrent = status == CanonicalStatus.PICKED_UP ||
+            (status == CanonicalStatus.CREATED && !hasFacilities),
+    )
+
+    private fun facilityStops(
+        locations: List<String>,
+        status: CanonicalStatus,
+        catalog: FacilityCatalog,
+    ): List<JourneyStop> = locations.mapIndexed { index, raw ->
+        val label = catalog.displayLabel(raw)
+        val kind = classifyFacility(label, raw)
+        JourneyStop(
+            label = label,
+            emoji = facilityEmoji(kind, label, raw),
+            kind = kind,
+            rawLocation = raw,
+            point = catalog.resolve(raw),
+            reached = true,
+            isCurrent = index == locations.lastIndex && status in FACILITY_STATUSES,
+        )
+    }
+
+    private fun localDeliveryStop(active: Boolean) = JourneyStop(
+        label = "Local Delivery",
+        emoji = "🚚",
+        kind = JourneyStopKind.LOCAL_DELIVERY,
+        rawLocation = "Local Delivery",
+        point = null,
+        reached = active,
+        isCurrent = active,
+    )
+
+    private fun homeStop(isDelivered: Boolean) = JourneyStop(
+        label = "Home",
+        emoji = "🏠",
+        kind = JourneyStopKind.HOME,
+        rawLocation = "Home",
+        point = null,
+        reached = isDelivered,
+        isCurrent = false,
+        isDestination = true,
+    )
 
     /**
      * Reverse journey — sender at top (destination), recipient at bottom (origin of return leg).

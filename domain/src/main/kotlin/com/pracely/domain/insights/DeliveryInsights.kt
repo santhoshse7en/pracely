@@ -1,6 +1,7 @@
 package com.pracely.domain.insights
 
 import com.pracely.domain.journey.JourneyPathBuilder
+import com.pracely.domain.journey.JourneyStop
 import com.pracely.domain.journey.JourneyStopKind
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.CourierId
@@ -68,42 +69,13 @@ object DeliveryInsightsBuilder {
             !it.archived && !it.status.isTerminal && !it.manualDelivered
         }
         val archived = shipments.count { it.archived }
-        val delivered = shipments.filter {
-            !it.archived &&
-                (it.status == CanonicalStatus.DELIVERED || it.manualDelivered) &&
-                it.deliveredAtEpochMillis != null
-        }
-        val durationsHours = delivered.mapNotNull { s ->
-            val end = s.deliveredAtEpochMillis ?: return@mapNotNull null
-            val hours = (end - s.createdAtEpochMillis) / 3_600_000.0
-            hours.takeIf { it in 0.5..720.0 }
-        }.sorted()
+        val delivered = shipments.filter { !it.archived && it.hasDeliveryRecord() }
+        val durationsHours = delivered.mapNotNull { it.deliveryHoursOrNull() }.sorted()
 
         val byCourier = shipments
             .filter { !it.archived }
             .groupBy { it.courierId }
-            .map { (id, list) ->
-                val deliveredHere = list.filter {
-                    (it.status == CanonicalStatus.DELIVERED || it.manualDelivered) &&
-                        it.deliveredAtEpochMillis != null
-                }
-                val inProgress = list.count {
-                    !it.status.isTerminal && !it.manualDelivered
-                }
-                val hours = deliveredHere.mapNotNull { s ->
-                    val end = s.deliveredAtEpochMillis ?: return@mapNotNull null
-                    ((end - s.createdAtEpochMillis) / 3_600_000.0).takeIf { it in 0.5..720.0 }
-                }
-                CourierInsight(
-                    courierId = id,
-                    courierDisplayName = courierNames[id] ?: id.value,
-                    shipmentCount = list.size,
-                    deliveredCount = deliveredHere.size,
-                    inProgressCount = inProgress,
-                    lastUsedEpochMillis = list.maxOfOrNull { it.lastActivityEpochMillis },
-                    averageDeliveryHours = hours.takeIf { it.isNotEmpty() }?.average(),
-                )
-            }
+            .map { (id, list) -> courierInsight(id, list, courierNames) }
             .sortedWith(
                 compareByDescending<CourierInsight> { it.shipmentCount }
                     .thenByDescending { it.lastUsedEpochMillis ?: 0L },
@@ -137,34 +109,37 @@ object DeliveryInsightsBuilder {
         )
     }
 
-    private fun aggregateJourneys(shipments: List<InsightShipmentInput>): JourneyAggregate {
-        val cityLabels = mutableSetOf<String>()
-        var hubs = 0
-        var airports = 0
+    private fun courierInsight(
+        id: CourierId,
+        shipments: List<InsightShipmentInput>,
+        courierNames: Map<CourierId, String>,
+    ): CourierInsight {
+        val delivered = shipments.filter { it.hasDeliveryRecord() }
+        val hours = delivered.mapNotNull { it.deliveryHoursOrNull() }
+        return CourierInsight(
+            courierId = id,
+            courierDisplayName = courierNames[id] ?: id.value,
+            shipmentCount = shipments.size,
+            deliveredCount = delivered.size,
+            inProgressCount = shipments.count { !it.status.isTerminal && !it.manualDelivered },
+            lastUsedEpochMillis = shipments.maxOfOrNull { it.lastActivityEpochMillis },
+            averageDeliveryHours = hours.takeIf { it.isNotEmpty() }?.average(),
+        )
+    }
 
-        shipments.filter { !it.archived && it.eventLocations.isNotEmpty() }.forEach { shipment ->
-            val path = JourneyPathBuilder.build(shipment.eventLocations, shipment.status)
-            path.stops.forEach { stop ->
-                when (stop.kind) {
-                    JourneyStopKind.HUB -> {
-                        hubs++
-                        cityLabels.add(stop.label)
-                    }
-                    JourneyStopKind.AIRPORT -> {
-                        airports++
-                        cityLabels.add(stop.label)
-                    }
-                    JourneyStopKind.PICKED_UP,
-                    JourneyStopKind.LOCAL_DELIVERY,
-                    -> {
-                        if (stop.label != "Picked up" && stop.label != "Local Delivery") {
-                            cityLabels.add(stop.label)
-                        }
-                    }
-                    JourneyStopKind.HOME -> Unit
-                }
-            }
-        }
+    private fun InsightShipmentInput.hasDeliveryRecord(): Boolean =
+        (status == CanonicalStatus.DELIVERED || manualDelivered) && deliveredAtEpochMillis != null
+
+    /** Null when undelivered or implausible (under 30 minutes / over 30 days). */
+    private fun InsightShipmentInput.deliveryHoursOrNull(): Double? {
+        val end = deliveredAtEpochMillis ?: return null
+        return ((end - createdAtEpochMillis) / 3_600_000.0).takeIf { it in 0.5..720.0 }
+    }
+
+    private fun aggregateJourneys(shipments: List<InsightShipmentInput>): JourneyAggregate {
+        val stops = shipments
+            .filter { !it.archived && it.eventLocations.isNotEmpty() }
+            .flatMap { JourneyPathBuilder.build(it.eventLocations, it.status).stops }
 
         val recentDelivered = shipments
             .filter {
@@ -181,11 +156,19 @@ object DeliveryInsightsBuilder {
         } ?: emptyList()
 
         return JourneyAggregate(
-            citiesVisited = cityLabels.size,
-            hubsVisited = hubs,
-            airportsVisited = airports,
+            citiesVisited = stops.mapNotNull(::cityLabelOrNull).distinct().size,
+            hubsVisited = stops.count { it.kind == JourneyStopKind.HUB },
+            airportsVisited = stops.count { it.kind == JourneyStopKind.AIRPORT },
             recentJourneyLabels = recentLabels,
         )
+    }
+
+    /** Synthetic stops ("Picked up", "Local Delivery", home) aren't places. */
+    private fun cityLabelOrNull(stop: JourneyStop): String? = when (stop.kind) {
+        JourneyStopKind.HUB, JourneyStopKind.AIRPORT -> stop.label
+        JourneyStopKind.PICKED_UP, JourneyStopKind.LOCAL_DELIVERY ->
+            stop.label.takeIf { it != "Picked up" && it != "Local Delivery" }
+        JourneyStopKind.HOME -> null
     }
 
     private data class JourneyAggregate(

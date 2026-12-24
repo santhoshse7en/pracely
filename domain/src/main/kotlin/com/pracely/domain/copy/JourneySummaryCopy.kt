@@ -26,40 +26,16 @@ object JourneySummaryCopy {
 
         val lines = mutableListOf<JourneySummaryLine>()
 
-        val pickedUp = path.stops.any {
-            it.kind == JourneyStopKind.PICKED_UP && it.reached
-        } || events.any {
-            it.status == CanonicalStatus.PICKED_UP ||
-                "picked" in it.description.lowercase()
-        }
-        if (pickedUp) {
+        if (wasPickedUp(path, events)) {
             lines += JourneySummaryLine("📦", "Picked up")
         }
-
-        val flew = path.stops.any {
-            it.kind == JourneyStopKind.AIRPORT && it.reached
-        }
-        if (flew) {
+        if (path.hasReached(JourneyStopKind.AIRPORT)) {
             lines += JourneySummaryLine("✈", "Air transport")
         }
 
-        val facilities = path.stops.count {
-            (it.kind == JourneyStopKind.HUB || it.kind == JourneyStopKind.AIRPORT) && it.reached
-        }
-        if (facilities > 0) {
-            lines += JourneySummaryLine(
-                "🏢",
-                if (facilities == 1) "1 facility" else "$facilities facilities",
-            )
-        }
+        facilitiesLine(path)?.let { lines += it }
 
-        val attempts = events.count { event ->
-            val lower = event.description.lowercase()
-            event.status == CanonicalStatus.ATTEMPT_MISSED ||
-                event.status == CanonicalStatus.RESCHEDULED ||
-                ("attempt" in lower && "delivery" in lower) ||
-                "consignee not available" in lower
-        }
+        val attempts = events.count(::isDeliveryAttempt)
         if (attempts > 0) {
             lines += JourneySummaryLine(
                 "🚚",
@@ -67,25 +43,54 @@ object JourneySummaryCopy {
             )
         }
 
-        if (trackingNumberChanged ||
-            events.any { it.status == CanonicalStatus.REROUTED }
-        ) {
+        if (trackingNumberChanged || events.any { it.status == CanonicalStatus.REROUTED }) {
             lines += JourneySummaryLine("🔄", "Tracking number changed")
         }
-
-        if (path.isReturnJourney ||
-            events.any {
-                it.status == CanonicalStatus.RETURN_IN_PROGRESS ||
-                    it.status == CanonicalStatus.RETURNED
-            }
-        ) {
-            lines += JourneySummaryLine("↩", "Returning to sender")
-        } else if (path.stops.any { it.kind == JourneyStopKind.HOME && it.reached } ||
-            events.any { it.status == CanonicalStatus.DELIVERED }
-        ) {
-            lines += JourneySummaryLine("🏠", "Delivered")
-        }
+        outcomeLine(path, events)?.let { lines += it }
 
         return lines
     }
+
+    private fun wasPickedUp(path: JourneyPath, events: List<TrackingEvent>): Boolean =
+        path.hasReached(JourneyStopKind.PICKED_UP) ||
+            events.any {
+                it.status == CanonicalStatus.PICKED_UP || "picked" in it.description.lowercase()
+            }
+
+    private fun facilitiesLine(path: JourneyPath): JourneySummaryLine? {
+        val facilities = path.stops.count {
+            (it.kind == JourneyStopKind.HUB || it.kind == JourneyStopKind.AIRPORT) && it.reached
+        }
+        return when (facilities) {
+            0 -> null
+            1 -> JourneySummaryLine("🏢", "1 facility")
+            else -> JourneySummaryLine("🏢", "$facilities facilities")
+        }
+    }
+
+    private fun isDeliveryAttempt(event: TrackingEvent): Boolean {
+        val lower = event.description.lowercase()
+        return event.status == CanonicalStatus.ATTEMPT_MISSED ||
+            event.status == CanonicalStatus.RESCHEDULED ||
+            ("attempt" in lower && "delivery" in lower) ||
+            "consignee not available" in lower
+    }
+
+    /** A return always wins over "Delivered" — delivery back to the sender isn't a delivery. */
+    private fun outcomeLine(path: JourneyPath, events: List<TrackingEvent>): JourneySummaryLine? {
+        val returning = path.isReturnJourney ||
+            events.any {
+                it.status == CanonicalStatus.RETURN_IN_PROGRESS || it.status == CanonicalStatus.RETURNED
+            }
+        val delivered = path.hasReached(JourneyStopKind.HOME) ||
+            events.any { it.status == CanonicalStatus.DELIVERED }
+        return when {
+            returning -> JourneySummaryLine("↩", "Returning to sender")
+            delivered -> JourneySummaryLine("🏠", "Delivered")
+            else -> null
+        }
+    }
+
+    private fun JourneyPath.hasReached(kind: JourneyStopKind): Boolean =
+        stops.any { it.kind == kind && it.reached }
 }

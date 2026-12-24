@@ -57,6 +57,7 @@ class TrackonCourierProvider : BaseCourierProvider() {
 
         /** Shorter numeric AWBs — Trackon's distinctive range vs Blue Dart / Delhivery. */
         private val AWB_SHORT = Regex("^\\d{7,9}$")
+
         /** Website accepts 7–12 chars (see GlobalValidation.js minlength / maxlength). */
         private val AWB_LOOSE = Regex("^[A-Z0-9]{7,12}$")
     }

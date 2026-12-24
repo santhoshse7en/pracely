@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
  * Pracely icon family — one stroke, one personality.
  * Rounded hub · runway airport · outline truck · curved return · home+check delivered.
  */
+@Suppress("TooManyFunctions") // Icon catalog — one builder per glyph.
 object PracelyIcons {
     val Hub: ImageVector by lazy { hub() }
     val Airport: ImageVector by lazy { airport() }

@@ -127,7 +127,9 @@ class BlueDartResponseMapper {
     private fun extractScans(html: String, awb: String): List<TrackingSnapshotEvent> {
         if (awb.isBlank()) return emptyList()
         val sectionPattern = Regex(
-            """id\s*=\s*["']SCAN${Regex.escape(awb)}["'](.*?)(?:id\s*=\s*["']MAP${Regex.escape(awb)}["']|id\s*=\s*["']SCAN\d|<!--\s*AWB)""",
+            """id\s*=\s*["']SCAN${Regex.escape(
+                awb
+            )}["'](.*?)(?:id\s*=\s*["']MAP${Regex.escape(awb)}["']|id\s*=\s*["']SCAN\d|<!--\s*AWB)""",
             setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
         )
         val chunks = sectionPattern.findAll(html).map { it.groupValues[1] }.toList()

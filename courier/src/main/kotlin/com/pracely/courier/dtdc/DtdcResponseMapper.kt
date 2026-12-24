@@ -15,8 +15,8 @@ import com.pracely.domain.result.Outcome
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 /**
  * Maps Pracely thin-proxy DTDC JSON → [TrackingSnapshot].

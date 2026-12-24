@@ -36,8 +36,10 @@ data class PackageIdentity(
     val label: String,
 )
 
+@Suppress("TooManyFunctions") // One small detector per package kind.
 object PackageIntelligence {
 
+    @Suppress("LongParameterList") // One optional parameter per evidence source.
     fun infer(
         title: String?,
         merchantId: MerchantId?,
@@ -52,21 +54,23 @@ object PackageIntelligence {
         val merchant = merchantId?.let(MerchantRegistry::find)
             ?: MerchantRegistry.detect(blob)?.let { MerchantRegistry.find(it.id) }
 
-        detectGovernment(blob)?.let { return it }
-        detectCreditCard(blob)?.let { return it }
-        detectApple(blob, merchant?.id?.value)?.let { return it }
-        // Product keywords beat marketplace defaults ("Running shoes" from Amazon → shoes).
-        detectProduct(blob)?.let { return it }
-        detectAmazon(blob, merchant?.id?.value)?.let { return it }
+        return detectGovernment(blob)
+            ?: detectCreditCard(blob)
+            ?: detectApple(blob, merchant?.id?.value)
+            // Product keywords beat marketplace defaults ("Running shoes" from Amazon → shoes).
+            ?: detectProduct(blob)
+            ?: detectAmazon(blob, merchant?.id?.value)
+            ?: merchant?.let(::merchantIdentity)
+            ?: genericIdentity(courierDisplayName)
+    }
 
-        merchant?.let {
-            val kind = kindForCategory(it.category)
-            return PackageIdentity(
-                kind = kind,
-                emoji = merchantEmoji(it),
-                label = merchantLabel(it),
-            )
-        }
+    private fun merchantIdentity(merchant: Merchant): PackageIdentity = PackageIdentity(
+        kind = kindForCategory(merchant.category),
+        emoji = merchantEmoji(merchant),
+        label = merchantLabel(merchant),
+    )
+
+    private fun genericIdentity(courierDisplayName: String?): PackageIdentity {
         val courierLabel = courierDisplayName?.trim()?.takeIf { it.isNotEmpty() }
         return PackageIdentity(
             kind = PackageKind.GENERIC,
@@ -79,6 +83,7 @@ object PackageIntelligence {
      * Prefer a user-chosen name; otherwise the inferred identity.
      * Facility jargon and blank placeholders ("Your package") never stick.
      */
+    @Suppress("LongParameterList") // Mirrors infer().
     fun displayTitle(
         title: String?,
         merchantId: MerchantId?,
@@ -159,6 +164,7 @@ object PackageIntelligence {
         return PackageIdentity(PackageKind.CREDIT_CARD, "💳", label)
     }
 
+    @Suppress("CyclomaticComplexMethod") // Merchant → label table; complexity is nominal.
     private fun merchantLabel(merchant: Merchant): String = when (merchant.id.value) {
         "amazon" -> "Amazon Package"
         "flipkart" -> "Flipkart Delivery"
@@ -213,21 +219,20 @@ object PackageIntelligence {
         return null
     }
 
-    private fun detectGovernment(blob: String): PackageIdentity? {
+    private fun detectGovernment(blob: String): PackageIdentity? =
         when {
             "passport" in blob ->
-                return PackageIdentity(PackageKind.GOVERNMENT_DOCUMENT, "🪪", "Your passport")
+                PackageIdentity(PackageKind.GOVERNMENT_DOCUMENT, "🪪", "Your passport")
             Regex("""\bpan(\s+card)?\b""").containsMatchIn(blob) ->
-                return PackageIdentity(PackageKind.GOVERNMENT_DOCUMENT, "🪪", "PAN Card")
+                PackageIdentity(PackageKind.GOVERNMENT_DOCUMENT, "🪪", "PAN Card")
             "aadhaar" in blob || "aadhar" in blob ->
-                return PackageIdentity(PackageKind.GOVERNMENT_DOCUMENT, "🪪", "Aadhaar Card")
+                PackageIdentity(PackageKind.GOVERNMENT_DOCUMENT, "🪪", "Aadhaar Card")
             "driving licen" in blob || "driver's licen" in blob || "dl card" in blob ->
-                return PackageIdentity(PackageKind.GOVERNMENT_DOCUMENT, "🪪", "Driving Licence")
+                PackageIdentity(PackageKind.GOVERNMENT_DOCUMENT, "🪪", "Driving Licence")
             "government" in blob && ("document" in blob || "id" in blob) ->
-                return PackageIdentity(PackageKind.GOVERNMENT_DOCUMENT, "🪪", "Government Document")
+                PackageIdentity(PackageKind.GOVERNMENT_DOCUMENT, "🪪", "Government Document")
+            else -> null
         }
-        return null
-    }
 
     private val PRODUCT_SHOES = Regex(
         """\b(shoes?|sneakers?|footwear|sandals?|boots?|trainers?|loafers?)\b""",

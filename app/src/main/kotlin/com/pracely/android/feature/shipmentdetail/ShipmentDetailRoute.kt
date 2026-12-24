@@ -39,11 +39,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -89,14 +84,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -324,7 +324,7 @@ fun ShipmentDetailRoute(
                 val isRedirectHandoff = redirectPhase != RedirectHandoffPhase.None
                 val showRedirectCard = redirectNumber != null && (
                     shipment.successorTrackingNumber != null || isRedirectHandoff
-                )
+                    )
                 val journey = remember(eventsChronological, shipment.status) {
                     JourneyPathBuilder.build(
                         locationsChronological = eventsChronological.mapNotNull { it.location },
@@ -367,7 +367,7 @@ fun ShipmentDetailRoute(
                         loc.isNotEmpty() && (
                             loc.equals(current.rawLocation, ignoreCase = true) ||
                                 loc.equals(current.label, ignoreCase = true)
-                        )
+                            )
                     }?.eventTimeEpochMillis
                 }
                 val enter = remember { Animatable(0f) }
@@ -417,7 +417,7 @@ fun ShipmentDetailRoute(
                         }
                     }
 
-                                        redirectNumber?.takeIf { showRedirectCard }?.let { number ->
+                    redirectNumber?.takeIf { showRedirectCard }?.let { number ->
                         item(key = "redirect-handoff") {
                             RedirectHandoffCard(
                                 newTrackingNumber = number,
@@ -446,13 +446,15 @@ fun ShipmentDetailRoute(
                         }
                     }
 
-                    if (!isRedirectHandoff) statusHero?.let { hero ->
-                        item(key = "status-hero") {
-                            PackageStatusHeroCard(
-                                hero = hero,
-                                accent = statusVisual(shipment.status).color,
-                                modifier = Modifier.padding(top = 16.dp),
-                            )
+                    if (!isRedirectHandoff) {
+                        statusHero?.let { hero ->
+                            item(key = "status-hero") {
+                                PackageStatusHeroCard(
+                                    hero = hero,
+                                    accent = statusVisual(shipment.status).color,
+                                    modifier = Modifier.padding(top = 16.dp),
+                                )
+                            }
                         }
                     }
 
@@ -480,38 +482,40 @@ fun ShipmentDetailRoute(
                         }
                     }
 
-                    if (!isRedirectHandoff) item(key = "scans-header") {
-                        Spacer(Modifier.height(20.dp))
-                        if (eventsNewestFirst.isEmpty()) {
-                            if (!websiteFallback) {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = MaterialTheme.shapes.large,
-                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                ) {
-                                    Column(modifier = Modifier.padding(16.dp)) {
-                                        Text(
-                                            text = "Waiting for the first scan",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                        Spacer(Modifier.height(4.dp))
-                                        Text(
-                                            text = "As soon as ${viewModel.courierDisplayName()} updates your " +
-                                                "shipment, every scan will show up here.",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                    if (!isRedirectHandoff) {
+                        item(key = "scans-header") {
+                            Spacer(Modifier.height(20.dp))
+                            if (eventsNewestFirst.isEmpty()) {
+                                if (!websiteFallback) {
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = MaterialTheme.shapes.large,
+                                        color = MaterialTheme.colorScheme.surfaceContainer,
+                                    ) {
+                                        Column(modifier = Modifier.padding(16.dp)) {
+                                            Text(
+                                                text = "Waiting for the first scan",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(
+                                                text = "As soon as ${viewModel.courierDisplayName()} updates your " +
+                                                    "shipment, every scan will show up here.",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
                                     }
                                 }
+                            } else {
+                                ScanHistoryHeader(
+                                    scanCount = eventsNewestFirst.size,
+                                    expanded = scansExpanded,
+                                    onToggle = { scansExpanded = !scansExpanded },
+                                    isReturnJourney = journey.isReturnJourney,
+                                )
                             }
-                        } else {
-                            ScanHistoryHeader(
-                                scanCount = eventsNewestFirst.size,
-                                expanded = scansExpanded,
-                                onToggle = { scansExpanded = !scansExpanded },
-                                isReturnJourney = journey.isReturnJourney,
-                            )
                         }
                     }
 
@@ -546,24 +550,28 @@ fun ShipmentDetailRoute(
                         }
                     }
 
-                    if (!isRedirectHandoff) item(key = "actions") {
-                        ActionsSection(
-                            shipment = shipment,
-                            courierName = viewModel.courierDisplayName(),
-                            websiteOnly = websiteOnly,
-                            websiteUrl = viewModel.websiteUrl(),
-                            onMarkDelivered = viewModel::markDelivered,
-                        )
+                    if (!isRedirectHandoff) {
+                        item(key = "actions") {
+                            ActionsSection(
+                                shipment = shipment,
+                                courierName = viewModel.courierDisplayName(),
+                                websiteOnly = websiteOnly,
+                                websiteUrl = viewModel.websiteUrl(),
+                                onMarkDelivered = viewModel::markDelivered,
+                            )
+                        }
                     }
 
-                    if (!isRedirectHandoff) item(key = "courier") {
-                        CourierCard(
-                            courierName = viewModel.courierDisplayName(),
-                            websiteUrl = viewModel.websiteUrl(),
-                            shipment = shipment,
-                            refreshPolicy = refreshPolicy,
-                            websiteOnly = websiteOnly,
-                        )
+                    if (!isRedirectHandoff) {
+                        item(key = "courier") {
+                            CourierCard(
+                                courierName = viewModel.courierDisplayName(),
+                                websiteUrl = viewModel.websiteUrl(),
+                                shipment = shipment,
+                                refreshPolicy = refreshPolicy,
+                                websiteOnly = websiteOnly,
+                            )
+                        }
                     }
 
                     item(key = "detail-footer") {
@@ -1139,6 +1147,7 @@ private fun ActionsSection(
  * Manual override only when Pracely can't (or hasn't) confirmed delivery itself —
  * website-only couriers, never-refreshed packages, or long-stale live trackers.
  */
+@Suppress("ReturnCount") // Guard clauses, one per rule.
 private fun shouldOfferMarkDelivered(
     shipment: Shipment,
     websiteOnly: Boolean,

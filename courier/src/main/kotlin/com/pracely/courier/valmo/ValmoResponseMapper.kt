@@ -62,8 +62,8 @@ class ValmoResponseMapper(
             remarks?.contains("not found", ignoreCase = true) == true
 
         if (invalid && main == null &&
-            (tracking == null || tracking.isEmpty()) &&
-            (timeline == null || timeline.isEmpty())
+            tracking.isNullOrEmpty() &&
+            timeline.isNullOrEmpty()
         ) {
             return Outcome.Failure(
                 DomainError.NotFound(remarks ?: "Tracking ID not found on Valmo"),
@@ -131,36 +131,33 @@ class ValmoResponseMapper(
     private fun buildEvents(rows: JsonArray?): List<TrackingSnapshotEvent> {
         if (rows == null) return emptyList()
         val out = mutableListOf<TrackingSnapshotEvent>()
-        for (element in rows) {
-            val row = element.jsonObjectOrNull() ?: continue
-            val complete = row.bool("is_complete") ?: row.bool("isComplete")
-            val current = row.bool("is_current") ?: row.bool("isCurrent")
-            // Skip future placeholder milestones the SPA greys out.
-            if (complete == false && current != true) continue
-
+        reachedMilestones(rows).forEach { row ->
             val subs = row.array("sub_status_list") ?: row.array("subStatusList")
-            if (subs != null && subs.isNotEmpty()) {
-                for (subEl in subs) {
-                    val sub = subEl.jsonObjectOrNull() ?: continue
-                    val subComplete = sub.bool("is_complete") ?: sub.bool("isComplete")
-                    val subCurrent = sub.bool("is_current") ?: sub.bool("isCurrent")
-                    if (subComplete == false && subCurrent != true) continue
-                    out += eventFrom(sub, fallbackStatus = row.firstString("status"))
-                }
+            if (subs.isNullOrEmpty()) {
+                out += eventFrom(row)
+            } else {
+                val parentStatus = row.firstString("status")
+                reachedMilestones(subs).mapTo(out) { eventFrom(it, fallbackStatus = parentStatus) }
                 // Also keep the parent milestone when it has a distinct label.
-                if (complete == true || current == true) {
-                    val parent = eventFrom(row)
-                    if (out.none { it.fingerprint == parent.fingerprint }) {
-                        out += parent
-                    }
+                val parent = eventFrom(row)
+                if ((row.isComplete() == true || row.isCurrent() == true) &&
+                    out.none { it.fingerprint == parent.fingerprint }
+                ) {
+                    out += parent
                 }
-                continue
             }
-
-            out += eventFrom(row)
         }
         return out.sortedBy { it.eventTimeEpochMillis ?: Long.MAX_VALUE }
     }
+
+    /** Drops future placeholder milestones the SPA greys out. */
+    private fun reachedMilestones(rows: JsonArray): List<JsonObject> = rows
+        .mapNotNull { it.jsonObjectOrNull() }
+        .filterNot { it.isComplete() == false && it.isCurrent() != true }
+
+    private fun JsonObject.isComplete(): Boolean? = bool("is_complete") ?: bool("isComplete")
+
+    private fun JsonObject.isCurrent(): Boolean? = bool("is_current") ?: bool("isCurrent")
 
     private fun eventFrom(
         row: JsonObject,
@@ -186,13 +183,9 @@ class ValmoResponseMapper(
         this[key]?.jsonPrimitive?.booleanOrNull
 
     /** Accepts epoch millis/seconds numbers or date strings. */
-    private fun JsonObject.epochOrString(vararg keys: String): String? {
-        for (key in keys) {
-            val el = this[key] ?: continue
-            val prim = runCatching { el.jsonPrimitive }.getOrNull() ?: continue
-            prim.longOrNull?.let { return it.toString() }
-            prim.contentOrNull?.takeIf { it.isNotBlank() }?.let { return it }
+    private fun JsonObject.epochOrString(vararg keys: String): String? =
+        keys.firstNotNullOfOrNull { key ->
+            val prim = runCatching { this[key]?.jsonPrimitive }.getOrNull()
+            prim?.longOrNull?.toString() ?: prim?.contentOrNull?.takeIf { it.isNotBlank() }
         }
-        return null
-    }
 }

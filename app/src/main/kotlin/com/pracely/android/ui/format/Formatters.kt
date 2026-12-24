@@ -50,7 +50,6 @@ fun formatEventTime(epochMillis: Long?, now: Long = System.currentTimeMillis()):
     }
 }
 
-
 /** "Today 1:24 PM" or "Mon, 21 Jul 1:24 PM" for settings freshness. */
 fun formatLastUpdated(epochMillis: Long?): String? {
     if (epochMillis == null) return null
@@ -132,4 +131,3 @@ fun highlightQueryMatch(
         append(text.substring(end))
     }
 }
-

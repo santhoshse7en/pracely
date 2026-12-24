@@ -153,6 +153,7 @@ class XpressbeesResponseMapper(
         }.sortedBy { it.eventTimeEpochMillis ?: Long.MAX_VALUE }
     }
 
+    @Suppress("ReturnCount") // Shape-probing returns on first match by design.
     private fun findListRow(root: JsonObject?, awb: String): JsonObject? {
         if (root == null) return null
         val data = root.obj("data") ?: root

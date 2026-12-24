@@ -56,6 +56,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
+@Suppress("TooManyFunctions") // Mirrors ShipmentReadRepository 1:1.
 class ShipmentReadRepositoryImpl @Inject constructor(
     private val shipmentDao: ShipmentDao,
     private val trackingEventDao: TrackingEventDao,
@@ -310,12 +311,8 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
                     trackingNumber = shipment.trackingNumber.value,
                     courierId = shipment.courierId.value,
                 )
-                if (existing != null) {
-                    skipped++
-                    continue
-                }
-                val rowId = shipmentDao.insert(shipment.toEntity())
-                if (rowId == -1L) {
+                val alreadySaved = existing != null || shipmentDao.insert(shipment.toEntity()) == -1L
+                if (alreadySaved) {
                     skipped++
                     continue
                 }
@@ -483,46 +480,7 @@ class RefreshCoordinatorImpl @Inject constructor(
         }
 
         database.withTransaction {
-            // Deterministic ids + IGNORE dedupe events across refreshes; sortKey is the
-            // mapper's chronological index, used only to break ties among undated events.
-            val eventEntities = buildList {
-                snapshot.events.mapIndexedTo(this) { index, event ->
-                    TrackingEventEntity(
-                        id = UUID.nameUUIDFromBytes(
-                            "${existing.id}:${event.fingerprint}".toByteArray(),
-                        ).toString(),
-                        shipmentId = existing.id,
-                        eventTime = event.eventTimeEpochMillis,
-                        receivedAt = now,
-                        canonicalStatus = event.status.name,
-                        rawStatus = event.rawStatus,
-                        description = event.description,
-                        location = event.location,
-                        sortKey = index.toLong(),
-                        fingerprint = event.fingerprint,
-                    )
-                }
-                // One-shot transfer marker so the timeline explains the AWB handoff.
-                snapshot.successorTrackingNumber?.let { successor ->
-                    val fingerprint = "transfer|${existing.trackingNumber}|${successor.value}"
-                    add(
-                        TrackingEventEntity(
-                            id = UUID.nameUUIDFromBytes(
-                                "${existing.id}:$fingerprint".toByteArray(),
-                            ).toString(),
-                            shipmentId = existing.id,
-                            eventTime = now,
-                            receivedAt = now,
-                            canonicalStatus = CanonicalStatus.REROUTED.name,
-                            rawStatus = "Shipment transferred",
-                            description = "Shipment transferred · New tracking number ${successor.value}",
-                            location = null,
-                            sortKey = size.toLong(),
-                            fingerprint = fingerprint,
-                        ),
-                    )
-                }
-            }
+            val eventEntities = timelineEntities(existing, snapshot, now)
             // Redirect / post-Continue: replace timeline so old AWB hops don't stick.
             val resetTimeline = snapshot.successorTrackingNumber != null ||
                 !existing.previousTrackingNumber.isNullOrBlank()
@@ -571,6 +529,53 @@ class RefreshCoordinatorImpl @Inject constructor(
             )
         }
         return RefreshOutcome.Updated(statusChanged = statusChanged)
+    }
+
+    private fun timelineEntities(
+        existing: ShipmentEntity,
+        snapshot: TrackingSnapshot,
+        now: Long,
+    ): List<TrackingEventEntity> {
+        // Deterministic ids + IGNORE dedupe events across refreshes; sortKey is the
+        // mapper's chronological index, used only to break ties among undated events.
+        return buildList {
+            snapshot.events.mapIndexedTo(this) { index, event ->
+                TrackingEventEntity(
+                    id = UUID.nameUUIDFromBytes(
+                        "${existing.id}:${event.fingerprint}".toByteArray(),
+                    ).toString(),
+                    shipmentId = existing.id,
+                    eventTime = event.eventTimeEpochMillis,
+                    receivedAt = now,
+                    canonicalStatus = event.status.name,
+                    rawStatus = event.rawStatus,
+                    description = event.description,
+                    location = event.location,
+                    sortKey = index.toLong(),
+                    fingerprint = event.fingerprint,
+                )
+            }
+            // One-shot transfer marker so the timeline explains the AWB handoff.
+            snapshot.successorTrackingNumber?.let { successor ->
+                val fingerprint = "transfer|${existing.trackingNumber}|${successor.value}"
+                add(
+                    TrackingEventEntity(
+                        id = UUID.nameUUIDFromBytes(
+                            "${existing.id}:$fingerprint".toByteArray(),
+                        ).toString(),
+                        shipmentId = existing.id,
+                        eventTime = now,
+                        receivedAt = now,
+                        canonicalStatus = CanonicalStatus.REROUTED.name,
+                        rawStatus = "Shipment transferred",
+                        description = "Shipment transferred · New tracking number ${successor.value}",
+                        location = null,
+                        sortKey = size.toLong(),
+                        fingerprint = fingerprint,
+                    ),
+                )
+            }
+        }
     }
 
     private suspend fun persistError(

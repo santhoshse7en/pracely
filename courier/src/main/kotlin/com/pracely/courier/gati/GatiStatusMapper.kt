@@ -12,13 +12,7 @@ object GatiStatusMapper {
     fun map(raw: String?): CanonicalStatus {
         if (raw.isNullOrBlank()) return CanonicalStatus.UNKNOWN
         val code = raw.trim().uppercase()
-        when (code) {
-            "DDLVD" -> return CanonicalStatus.DELIVERED
-            "DPDCC" -> return CanonicalStatus.OUT_FOR_DELIVERY
-            "DKTAD" -> return CanonicalStatus.AT_HUB
-            "DCRE" -> return CanonicalStatus.CREATED
-            "TCSOU", "TCSEO", "TCAER" -> return CanonicalStatus.IN_TRANSIT
-        }
+        exactMatch(code)?.let { return it }
 
         val s = raw.trim().lowercase().replace('_', ' ').replace('-', ' ')
         return when {
@@ -58,4 +52,14 @@ object GatiStatusMapper {
             else -> CanonicalStatus.UNKNOWN
         }
     }
+
+    private fun exactMatch(code: String): CanonicalStatus? =
+        when (code) {
+            "DDLVD" -> CanonicalStatus.DELIVERED
+            "DPDCC" -> CanonicalStatus.OUT_FOR_DELIVERY
+            "DKTAD" -> CanonicalStatus.AT_HUB
+            "DCRE" -> CanonicalStatus.CREATED
+            "TCSOU", "TCSEO", "TCAER" -> CanonicalStatus.IN_TRANSIT
+            else -> null
+        }
 }

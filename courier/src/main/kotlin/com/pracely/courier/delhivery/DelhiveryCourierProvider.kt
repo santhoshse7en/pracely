@@ -119,6 +119,7 @@ class DelhiveryCourierProvider(
          */
         private val WAYBILL_STRICT = Regex("^\\d{12,15}$")
         private val WAYBILL_LOOSE = Regex("^[A-Za-z0-9]{10,20}$")
+
         /** Shared with Xpressbees — Meesho/XB numeric series. */
         private val XPRESSBEES_SERIES = Regex("^(133|134|143)\\d{11,12}$")
 

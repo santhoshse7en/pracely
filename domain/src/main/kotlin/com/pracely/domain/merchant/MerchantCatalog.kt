@@ -330,7 +330,13 @@ object MerchantCatalog {
         add(
             merchant("meesho", "Meesho", "🛍️", ShoppingCategory.GENERAL, 0xFF580A46, "https://www.meesho.com")
                 .keywords("meesho")
-                .ships(CourierId.Delhivery, CourierId.Xpressbees, CourierId.Ekart, CourierId.Shadowfax, CourierId.Valmo),
+                .ships(
+                    CourierId.Delhivery,
+                    CourierId.Xpressbees,
+                    CourierId.Ekart,
+                    CourierId.Shadowfax,
+                    CourierId.Valmo
+                ),
         )
     }
 

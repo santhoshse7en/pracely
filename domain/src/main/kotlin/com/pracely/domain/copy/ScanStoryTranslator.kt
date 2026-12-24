@@ -20,6 +20,7 @@ data class ScanStory(
 
 object ScanStoryTranslator {
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod") // Status → copy table; complexity is nominal.
     fun translate(
         status: CanonicalStatus,
         description: String,
@@ -97,6 +98,7 @@ object ScanStoryTranslator {
         }.rememberOriginal(raw)
     }
 
+    @Suppress("CyclomaticComplexMethod", "LongMethod") // Ordered keyword table; first match wins.
     private fun smartExplanation(lower: String, place: String?, next: String?): ScanStory? = when {
         ("shifted" in lower && "address" in lower) ||
             "address changed" in lower ||

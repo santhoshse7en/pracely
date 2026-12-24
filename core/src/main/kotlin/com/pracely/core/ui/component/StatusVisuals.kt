@@ -36,6 +36,7 @@ data class StatusAtmosphere(
 fun statusAtmosphere(status: CanonicalStatus): StatusAtmosphere {
     val colors = PracelyThemeTokens.status
     val surface = MaterialTheme.colorScheme.surface
+
     // Soft wash — ~25% quieter than before so status tint never dominates content.
     fun wash(accent: Color, strength: Float = 0.16f) = StatusAtmosphere(
         top = androidx.compose.ui.graphics.lerp(surface, accent, strength * 0.85f),

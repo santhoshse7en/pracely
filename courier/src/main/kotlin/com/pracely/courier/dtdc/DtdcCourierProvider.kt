@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.io.IOException
 
 /**
@@ -84,29 +85,7 @@ class DtdcCourierProvider(
             try {
                 httpClient.newCall(request).execute().use { response ->
                     val body = response.body?.string().orEmpty()
-                    when {
-                        response.code == 404 ->
-                            if (body.isNotBlank()) {
-                                mapper.map(TrackingNumber(awb), body, System.currentTimeMillis())
-                            } else {
-                                Outcome.Failure(DomainError.NotFound("Shipment not found on DTDC"))
-                            }
-                        response.code == 429 ->
-                            Outcome.Failure(DomainError.Blocked("DTDC rate limited this device"))
-                        response.code == 403 ->
-                            Outcome.Failure(DomainError.Blocked("DTDC blocked the request"))
-                        response.code == 503 ->
-                            Outcome.Failure(
-                                DomainError.Unsupported(
-                                    "DTDC status opens on their website. Your shipment stays saved here.",
-                                ),
-                            )
-                        !response.isSuccessful && body.isBlank() ->
-                            Outcome.Failure(DomainError.Network("Couldn't reach DTDC right now"))
-                        body.isBlank() ->
-                            Outcome.Failure(DomainError.Parse("Couldn't read DTDC tracking data"))
-                        else -> mapper.map(TrackingNumber(awb), body, System.currentTimeMillis())
-                    }
+                    mapResponse(awb, response, body)
                 }
             } catch (_: IOException) {
                 Outcome.Failure(DomainError.Network("Couldn't reach DTDC right now"))
@@ -115,6 +94,31 @@ class DtdcCourierProvider(
             ) {
                 Outcome.Failure(DomainError.Unknown("Couldn't update DTDC right now", t))
             }
+        }
+
+    private fun mapResponse(awb: String, response: Response, body: String): Outcome<TrackingSnapshot> =
+        when {
+            response.code == 404 ->
+                if (body.isNotBlank()) {
+                    mapper.map(TrackingNumber(awb), body, System.currentTimeMillis())
+                } else {
+                    Outcome.Failure(DomainError.NotFound("Shipment not found on DTDC"))
+                }
+            response.code == 429 ->
+                Outcome.Failure(DomainError.Blocked("DTDC rate limited this device"))
+            response.code == 403 ->
+                Outcome.Failure(DomainError.Blocked("DTDC blocked the request"))
+            response.code == 503 ->
+                Outcome.Failure(
+                    DomainError.Unsupported(
+                        "DTDC status opens on their website. Your shipment stays saved here.",
+                    ),
+                )
+            !response.isSuccessful && body.isBlank() ->
+                Outcome.Failure(DomainError.Network("Couldn't reach DTDC right now"))
+            body.isBlank() ->
+                Outcome.Failure(DomainError.Parse("Couldn't read DTDC tracking data"))
+            else -> mapper.map(TrackingNumber(awb), body, System.currentTimeMillis())
         }
 
     override fun trackingWebsiteUrl(trackingNumber: TrackingNumber): String =

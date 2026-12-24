@@ -28,6 +28,7 @@ object HomeCardCopy {
         )
     }
 
+    @Suppress("CyclomaticComplexMethod") // Exhaustive enum → copy table; complexity is nominal.
     fun statusLine(status: CanonicalStatus, place: String? = null): String = when (status) {
         CanonicalStatus.OUT_FOR_DELIVERY -> "Out with delivery partner"
         CanonicalStatus.RETURN_IN_PROGRESS -> "Returning to sender"

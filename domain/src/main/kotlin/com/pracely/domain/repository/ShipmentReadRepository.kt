@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Read path — UI collects Flows from local SSOT only.
  */
+@Suppress("TooManyFunctions") // Read surface mirrors every query the UI needs.
 interface ShipmentReadRepository {
     fun observePagedShipments(
         query: ShipmentListQuery,

@@ -12,6 +12,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -21,15 +22,13 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -77,13 +76,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.pracely.domain.journey.JourneyPath
 import com.pracely.android.ui.format.formatShortRelativeAgo
+import com.pracely.domain.journey.JourneyPath
 import com.pracely.domain.journey.JourneyStop
 import com.pracely.domain.journey.JourneyStopKind
 import kotlinx.coroutines.Job
@@ -907,7 +906,7 @@ private fun ContinuousJourneyRoute(
                 }
 
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    BoxWithConstraints(
+                    Box(
                         modifier = Modifier
                             .width(36.dp)
                             .height(ConnectorHeight),
@@ -1037,6 +1036,7 @@ private fun journeyStopIcon(kind: JourneyStopKind): ImageVector = when (kind) {
     JourneyStopKind.HOME -> Icons.Outlined.Home
 }
 
+@Suppress("CyclomaticComplexMethod") // Ordered caption table — first match wins.
 private fun stopCaption(
     stop: JourneyStop,
     active: Boolean,

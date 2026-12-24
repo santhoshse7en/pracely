@@ -157,6 +157,7 @@ class DelhiveryResponseMapper(
         return null
     }
 
+    @Suppress("ReturnCount") // Field-name fallback chain across API surfaces.
     private fun extractRollupRawStatus(shipmentNode: JsonObject): String? {
         shipmentNode.string("deliveryPillLabel")?.takeIf { it.isNotBlank() }?.let { return it }
         shipmentNode.string("hqStatus")?.takeIf { it.isNotBlank() }?.let { hq ->

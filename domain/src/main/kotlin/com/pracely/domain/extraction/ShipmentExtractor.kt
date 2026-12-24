@@ -110,6 +110,7 @@ class ShipmentExtractor(
      * SMS/share text often names the courier ("XpressBees", "XB Rider"). Prefer that
      * over a competing numeric heuristic when the named courier can claim the AWB.
      */
+    @Suppress("ReturnCount") // Guard clauses keep the original hit by design.
     private fun applyCourierNameHint(hit: TrackingHit?, text: String): TrackingHit? {
         if (hit == null) return null
         val namedId = detectCourierNameInText(text) ?: return hit
@@ -199,6 +200,7 @@ class ShipmentExtractor(
     private fun extractOrderId(text: String): String? =
         ORDER_ID.find(text)?.groupValues?.get(2)?.trimEnd('.', ',')
 
+    @Suppress("CyclomaticComplexMethod") // Ordered keyword table — first match wins.
     private fun extractStatusHint(text: String): CanonicalStatus? {
         val s = text.lowercase()
         return when {

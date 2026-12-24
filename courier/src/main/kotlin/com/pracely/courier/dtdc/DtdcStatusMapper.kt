@@ -22,9 +22,11 @@ object DtdcStatusMapper {
             s.contains("cancel") -> CanonicalStatus.CANCELLED
             s.contains("lost") -> CanonicalStatus.LOST
             s.contains("rto") || s.contains("return to origin") ||
-                (s.contains("return") && (
-                    s.contains("transit") || s.contains("process") || s.contains("initiated")
-                    )) ->
+                (
+                    s.contains("return") && (
+                        s.contains("transit") || s.contains("process") || s.contains("initiated")
+                        )
+                    ) ->
                 CanonicalStatus.RETURN_IN_PROGRESS
             s.contains("returned") || s.contains("return delivered") ||
                 s.contains("reverse delivered") ->
