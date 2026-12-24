@@ -1,5 +1,7 @@
 # Play Store phone screenshots
 
+**For the store listing, upload the captioned set in [`store/`](./store/).** Its unedited captures are in `store/raw/`, taken with [`store_demo_data.py`](./store_demo_data.py), and [`build_store_graphics.py`](./build_store_graphics.py) adds the captions. The older plain captures below are for docs only.
+
 All images are **1080×2400** (phone). Upload order recommended for Main store listing.
 
 **Canonical latest copies:** [`../screenshots/`](../screenshots/)  

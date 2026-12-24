@@ -57,16 +57,11 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): PracelyDatabase =
         Room.databaseBuilder(context, PracelyDatabase::class.java, "pracely.db")
-            .addMigrations(
-                PracelyDatabase.MIGRATION_1_2,
-                PracelyDatabase.MIGRATION_2_3,
-                PracelyDatabase.MIGRATION_3_4,
-                PracelyDatabase.MIGRATION_4_5,
-            )
+            .apply { PracelyDatabase.ALL_MIGRATIONS.forEach { addMigrations(it) } }
             .apply {
                 // Release builds must ship explicit migrations; wiping user data is
                 // acceptable only during development.
-                if (BuildConfig.DEBUG) fallbackToDestructiveMigration()
+                if (BuildConfig.DEBUG) fallbackToDestructiveMigration(dropAllTables = true)
             }
             .build()
 

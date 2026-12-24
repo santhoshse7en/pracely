@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 /**
  * Fixed semantic status colors — brand surfaces follow Material You dynamic color,
  * but status meaning must be stable regardless of wallpaper (DESIGN_TOKENS).
+ * Used as text on cards and tinted chips: StatusColorContrastTest keeps them at 4.5:1.
  */
 @Immutable
 data class StatusColors(
@@ -38,29 +39,29 @@ data class StatusColors(
     val archived: Color,
 )
 
-private val LightStatusColors = StatusColors(
-    created = Color(0xFF546E7A),
-    transit = Color(0xFF1E88E5),
-    outForDelivery = Color(0xFFEF6C00),
-    delivered = Color(0xFF2E7D32),
-    delayed = Color(0xFFB26A00),
-    failed = Color(0xFFC62828),
-    exception = Color(0xFFD84315),
+internal val LightStatusColors = StatusColors(
+    created = Color(0xFF445963),
+    transit = Color(0xFF115794),
+    outForDelivery = Color(0xFF8B3F00),
+    delivered = Color(0xFF246227),
+    delayed = Color(0xFF695000),
+    failed = Color(0xFFA12020),
+    exception = Color(0xFF992F0F),
     returned = Color(0xFF6A1B9A),
-    unknown = Color(0xFF607D8B),
-    archived = Color(0xFF757575),
+    unknown = Color(0xFF445963),
+    archived = Color(0xFF565656),
 )
 
-private val DarkStatusColors = StatusColors(
-    created = Color(0xFF90A4AE),
-    transit = Color(0xFF64B5F6),
+internal val DarkStatusColors = StatusColors(
+    created = Color(0xFFA4B4BD),
+    transit = Color(0xFF68B7F6),
     outForDelivery = Color(0xFFFFB74D),
     delivered = Color(0xFF81C784),
     delayed = Color(0xFFFFD54F),
-    failed = Color(0xFFE57373),
-    exception = Color(0xFFFF8A65),
-    returned = Color(0xFFCE93D8),
-    unknown = Color(0xFF90A4AE),
+    failed = Color(0xFFEC9B9B),
+    exception = Color(0xFFFF9371),
+    returned = Color(0xFFD39FDC),
+    unknown = Color(0xFFA4B4BD),
     archived = Color(0xFFBDBDBD),
 )
 

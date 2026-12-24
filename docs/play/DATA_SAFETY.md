@@ -8,6 +8,7 @@ If code changes, update this file in the same PR.
 
 - We do **not** collect personal info (name/email/phone) into a Pracely account.
 - Tracking numbers are **processed on-device** and **sent to couriers** only to look up status (ephemeral lookup — Pracely does not store a cloud history).
+- Opening the journey map loads tiles from **OpenFreeMap**, which sees the map areas loaded and the IP address, not the tracking number or device location.
 - No ads, no advertising ID, no analytics SDK.
 
 ---
@@ -23,7 +24,7 @@ If code changes, update this file in the same PR.
 Practical Play Console approach used by similar local-first apps:
 
 1. **Data collected**  
-   - Declare that tracking / logistics identifiers are processed to provide the core feature.  
+   - Declare tracking numbers as **App activity → Other user-generated content**, both collected and shared (Play has no exact type for them).  
    - Purpose: **App functionality**.  
    - Shared: **Yes, with courier services** (necessary to retrieve tracking) — not for advertising.  
    - Ephemeral / not retained by Pracely on a server.
@@ -47,6 +48,8 @@ Practical Play Console approach used by similar local-first apps:
 
 4. **Data sharing**  
    - Couriers receive the tracking number for lookup.  
+   - Keep “shared” declared: background refreshes make the user-initiated exemption hard to rely on.  
+   - OpenFreeMap receives map tile requests when the journey map is opened.  
    - No sale of data.  
    - No advertising partners.
 
@@ -66,6 +69,7 @@ Practical Play Console approach used by similar local-first apps:
 | Photos / videos | No | — | — |
 | Advertising ID | No | — | — |
 | Tracking number | Not stored in Pracely cloud; processed for refresh | Sent to courier / future relay | App functionality |
+| Map areas loaded | No | OpenFreeMap, when the map is opened | App functionality |
 | Crash stacks | Only if future opt-in | Vendor if opted | Stability |
 
 ---
@@ -82,7 +86,7 @@ Declare honestly in the listing / Data Safety notes if asked:
 | `RECEIVE_BOOT_COMPLETED` | WorkManager reschedule (library) |
 | `FOREGROUND_SERVICE` / `WAKE_LOCK` | WorkManager (library) |
 
-No `CAMERA`, no SMS, no fine location in MVP.
+No `CAMERA`, SMS, location or Wi-Fi state permissions. MapLibre declares location and Wi-Fi state; `app/src/main/AndroidManifest.xml` removes them. Check the merged manifest after upgrading it.
 
 ---
 

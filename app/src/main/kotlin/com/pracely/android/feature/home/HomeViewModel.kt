@@ -11,6 +11,7 @@ import com.pracely.domain.merchant.ShoppingCategory
 import com.pracely.domain.merchant.displayLabel
 import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.Shipment
+import com.pracely.domain.model.ShipmentDetail
 import com.pracely.domain.model.ShipmentId
 import com.pracely.domain.model.packageDisplayTitle
 import com.pracely.domain.repository.RefreshCoordinator
@@ -19,6 +20,7 @@ import com.pracely.domain.repository.ShipmentFilter
 import com.pracely.domain.repository.ShipmentListQuery
 import com.pracely.domain.repository.ShipmentReadRepository
 import com.pracely.domain.repository.ShipmentWriteRepository
+import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.RefreshOutcome
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -74,6 +77,10 @@ class HomeViewModel @Inject constructor(
     private val _refreshError = MutableSharedFlow<String>()
     val refreshError: SharedFlow<String> = _refreshError.asSharedFlow()
 
+    /** Just-deleted shipments with their timeline, so the UI can offer Undo. */
+    private val _deletedShipments = MutableSharedFlow<ShipmentDetail>()
+    val deletedShipments: SharedFlow<ShipmentDetail> = _deletedShipments.asSharedFlow()
+
     private val filter = MutableStateFlow(ShipmentFilter.ACTIVE)
     private val searchQuery = MutableStateFlow("")
     private val categoryFilter = MutableStateFlow<ShoppingCategory?>(null)
@@ -100,15 +107,19 @@ class HomeViewModel @Inject constructor(
      * DB pages by lifecycle filter; search and category refine in memory.
      * Search is merchant-first: merchant name, category, product title, order
      * ID, courier, and tracking number all match ("nykaa" → all Nykaa orders,
-     * "beauty" → all beauty deliveries). Client-scale data (hundreds of rows)
+     * "beauty" → all beauty deliveries). It covers every shipment, whatever tab or
+     * category chip is selected on the list behind it. Client-scale data (hundreds of rows)
      * makes PagingData.filter the simple, correct tool.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     val shipments: Flow<PagingData<Shipment>> =
         combine(filter, searchQuery, categoryFilter, ::Triple)
             .flatMapLatest { (f, query, category) ->
-                readRepository.observePagedShipments(ShipmentListQuery(filter = f))
-                    .map { paging -> paging.filter { matches(it, query, category) } }
+                val searching = query.isNotBlank()
+                val scope = if (searching) ShipmentFilter.ALL else f
+                val chip = category.takeUnless { searching }
+                readRepository.observePagedShipments(ShipmentListQuery(filter = scope))
+                    .map { paging -> paging.filter { matches(it, query, chip) } }
             }
             .cachedIn(viewModelScope)
 
@@ -201,7 +212,16 @@ class HomeViewModel @Inject constructor(
 
     fun deleteShipment(shipment: Shipment) {
         viewModelScope.launch {
+            // Captured first: deleting the row also removes its timeline.
+            val detail = readRepository.observeShipmentDetail(shipment.id).first()
             writeRepository.deleteShipment(shipment.id)
+            detail?.let { _deletedShipments.emit(it) }
+        }
+    }
+
+    fun undoDelete(detail: ShipmentDetail) {
+        viewModelScope.launch {
+            writeRepository.importShipmentDetails(listOf(detail))
         }
     }
 
@@ -228,9 +248,17 @@ class HomeViewModel @Inject constructor(
     ): RefreshFeedback? {
         // Empty inbox: stop the spinner quietly — no friction.
         if (results.isEmpty()) return null
-        val outcomes = results.map { it.second }
-        if (outcomes.all { it is RefreshOutcome.Failed }) {
-            return RefreshFeedback.Error("Couldn't reach couriers — try again soon")
+        val failures = results.map { it.second }.filterIsInstance<RefreshOutcome.Failed>()
+        if (failures.size == results.size) {
+            // Website-only couriers can't refresh in-app; that isn't a connection problem.
+            val websiteOnly = failures.all { it.error is DomainError.Unsupported }
+            return RefreshFeedback.Error(
+                if (websiteOnly) {
+                    "These packages update on the courier's website"
+                } else {
+                    "Couldn't reach couriers — try again soon"
+                },
+            )
         }
         val courierNames = results
             .filter { it.second !is RefreshOutcome.Skipped && it.second !is RefreshOutcome.Failed }

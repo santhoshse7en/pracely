@@ -23,7 +23,7 @@ interface ShipmentDao {
         """
         SELECT * FROM shipments
         WHERE (
-              (:filter = 'ALL' AND archived_at IS NULL)
+              :filter = 'ALL'
            OR (:filter = 'FAVORITES' AND is_favorite = 1 AND archived_at IS NULL)
            OR (:filter = 'ACTIVE' AND archived_at IS NULL
                AND canonical_status NOT IN ('DELIVERED', 'RETURNED', 'LOST', 'CANCELLED')
@@ -181,12 +181,15 @@ interface ShipmentDao {
     /**
      * Permanently remove completed deliveries older than [cutoffEpochMillis].
      * Uses delivered_at when present, otherwise updated_at.
+     * Favorites and archived shipments were kept on purpose, so they are never removed.
      */
     @Query(
         """
         DELETE FROM shipments
         WHERE (canonical_status IN ('DELIVERED', 'RETURNED', 'LOST', 'CANCELLED')
                OR manual_delivered = 1)
+          AND is_favorite = 0
+          AND archived_at IS NULL
           AND COALESCE(delivered_at, updated_at) < :cutoffEpochMillis
         """,
     )

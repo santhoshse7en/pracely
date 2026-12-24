@@ -5,16 +5,16 @@
 Contracts for every MVP user-facing feature.  
 Aligned with `PRODUCT.md`, `STATUS_SYSTEM.md`, `PRIVACY.md`, `DATA_MODEL.md`.
 
-**Implementation status:** `1.0.0` — see status column per feature below.  
+**Implementation status:** `1.0.6` — see status column per feature below.  
 **Analytics note:** MVP ships **no third-party analytics SDK**. Events below are a **privacy-preserving taxonomy** for optional future first-party/local diagnostics—record enums only, never tracking numbers.
 
 ### Shipped beyond original MVP scope
 
-Share target · Archive filter + swipe archive · JSON export · Delivery Insights · Journey replay · Order Inbox extraction · Merchant/category Home · Full-screen search (in-memory, not FTS).
+Share target · Archive filter + swipe archive · JSON export + import · Theme picker · Refresh frequency · Delivery Insights · Journey replay · Order Inbox extraction · Merchant/category Home · Full-screen search (in-memory, not FTS).
 
 ### Not yet implemented
 
-Scanner · Room FTS · Notes UI · Refresh-policy Settings UI · Theme picker UI · Dedicated Privacy Center · Import round-trip · Glance widget · Home clipboard suggestion.
+Scanner · Room FTS · Notes UI · Dedicated Privacy Center · Glance widget · Home clipboard suggestion.
 
 ---
 
@@ -359,7 +359,7 @@ Deep link → Detail.
 
 ## F10 — Background Refresh
 
-**Status:** ⚠️ Partial — WorkManager + RefreshCoordinator shipped; **refresh policy pref not in Settings UI**
+**Status:** ✅ Shipped — WorkManager + RefreshCoordinator; frequency in Settings (15m / 30m / 1h / Manual)
 
 ### Purpose
 Keep active shipments reasonably fresh with battery respect.
@@ -447,7 +447,7 @@ Follow system by default; overrides in Settings.
 
 ## F15 — Export (shipped early)
 
-**Status:** ✅ Shipped — JSON tracking history via Settings share sheet. Import round-trip deferred to V1.
+**Status:** ✅ Shipped — JSON backup, exported and imported from Settings.
 
 ---
 
@@ -461,5 +461,5 @@ Widgets, labels, import, SMS, AI, accounts, in-app maps, analytics SDK, scanner,
 
 | Field | Value |
 |-------|--------|
-| **Status** | Contract + implementation tracker (`1.0.0`) |
+| **Status** | Contract + implementation tracker (`1.0.6`) |
 | **Related** | `PRODUCT.md`, `ROADMAP.md`, `STATUS_SYSTEM.md`, `PRIVACY.md` |

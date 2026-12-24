@@ -1,0 +1,169 @@
+package com.pracely.android.feature.home
+
+import androidx.paging.testing.asSnapshot
+import app.cash.turbine.test
+import com.pracely.android.testing.FakeShipmentReadRepository
+import com.pracely.android.testing.FakeShipmentWriteRepository
+import com.pracely.android.testing.MainDispatcherRule
+import com.pracely.android.testing.RecordingRefreshCoordinator
+import com.pracely.courier.delhivery.DelhiveryCourierProvider
+import com.pracely.courier.registry.DefaultCourierRegistry
+import com.pracely.domain.merchant.ShoppingCategory
+import com.pracely.domain.model.CanonicalStatus
+import com.pracely.domain.model.CourierId
+import com.pracely.domain.model.Shipment
+import com.pracely.domain.model.ShipmentDetail
+import com.pracely.domain.model.ShipmentId
+import com.pracely.domain.model.TrackingEvent
+import com.pracely.domain.model.TrackingNumber
+import com.pracely.domain.repository.ShipmentFilter
+import com.pracely.domain.result.DomainError
+import com.pracely.domain.result.RefreshOutcome
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class HomeViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val readRepository = FakeShipmentReadRepository()
+    private val writeRepository = FakeShipmentWriteRepository()
+
+    private val coordinator = RecordingRefreshCoordinator()
+
+    private fun viewModel() = HomeViewModel(
+        readRepository = readRepository,
+        writeRepository = writeRepository,
+        refreshCoordinator = coordinator,
+        courierRegistry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider())),
+    )
+
+    @Test
+    fun search_findsShipmentsOutsideTheSelectedTab() = runTest {
+        seedTabs()
+        val vm = viewModel()
+        vm.setFilter(ShipmentFilter.ACTIVE)
+        vm.openSearch()
+        vm.setSearchQuery("shoes")
+
+        assertEquals(listOf("delivered-shoes", "archived-shoes"), vm.visibleIds())
+    }
+
+    @Test
+    fun search_ignoresTheCategoryChipHiddenBehindIt() = runTest {
+        seedTabs()
+        val vm = viewModel()
+        vm.setCategoryFilter(ShoppingCategory.entries.first())
+        vm.openSearch()
+        vm.setSearchQuery("shoes")
+
+        assertEquals(listOf("delivered-shoes", "archived-shoes"), vm.visibleIds())
+    }
+
+    @Test
+    fun closingSearch_returnsToTheSelectedTab() = runTest {
+        seedTabs()
+        val vm = viewModel()
+        vm.openSearch()
+        vm.setSearchQuery("shoes")
+        vm.closeSearch()
+
+        assertEquals(listOf("active-laptop"), vm.visibleIds())
+    }
+
+    @Test
+    fun delete_canBeUndoneWithItsTimeline() = runTest {
+        val detail = ShipmentDetail(shipment("s1", "Shoes"), listOf(event("s1")))
+        readRepository.detailFlow.value = detail
+        val vm = viewModel()
+
+        vm.deletedShipments.test {
+            vm.deleteShipment(detail.shipment)
+            assertEquals(listOf(ShipmentId("s1")), writeRepository.deleted)
+
+            vm.undoDelete(awaitItem())
+            assertEquals(listOf(detail), writeRepository.imported)
+        }
+    }
+
+    @Test
+    fun refresh_withOnlyWebsiteCouriers_doesNotBlameTheConnection() = runTest {
+        coordinator.batchResults = listOf(ShipmentId("a") to websiteOnly)
+        val vm = viewModel()
+
+        vm.refreshError.test {
+            vm.refreshAll()
+            assertEquals("These packages update on the courier's website", awaitItem())
+        }
+    }
+
+    @Test
+    fun refresh_whenEveryTrackableCourierFails_reportsIt() = runTest {
+        coordinator.batchResults = listOf(
+            ShipmentId("a") to websiteOnly,
+            ShipmentId("b") to RefreshOutcome.Failed(DomainError.Network("offline")),
+        )
+        val vm = viewModel()
+
+        vm.refreshError.test {
+            vm.refreshAll()
+            assertEquals("Couldn't reach couriers — try again soon", awaitItem())
+        }
+    }
+
+    private val websiteOnly = RefreshOutcome.Failed(DomainError.Unsupported("Opens on their website"))
+
+    private suspend fun HomeViewModel.visibleIds(): List<String> =
+        shipments.asSnapshot().map { it.id.value }
+
+    private fun seedTabs() {
+        val active = shipment("active-laptop", "Laptop")
+        val delivered = shipment("delivered-shoes", "Shoes", CanonicalStatus.DELIVERED)
+        val archived = shipment("archived-shoes", "Shoes", CanonicalStatus.DELIVERED, archivedAt = 5L)
+        readRepository.shipmentsByFilter[ShipmentFilter.ACTIVE] = listOf(active)
+        readRepository.shipmentsByFilter[ShipmentFilter.ALL] = listOf(active, delivered, archived)
+    }
+
+    private fun event(shipmentId: String) = TrackingEvent(
+        id = "e1",
+        shipmentId = ShipmentId(shipmentId),
+        eventTimeEpochMillis = 10L,
+        receivedAtEpochMillis = 10L,
+        status = CanonicalStatus.IN_TRANSIT,
+        rawStatus = null,
+        description = "In transit",
+        location = null,
+        sortKey = 0L,
+        fingerprint = "fp",
+    )
+
+    private fun shipment(
+        id: String,
+        title: String,
+        status: CanonicalStatus = CanonicalStatus.IN_TRANSIT,
+        archivedAt: Long? = null,
+    ) = Shipment(
+        id = ShipmentId(id),
+        trackingNumber = TrackingNumber("awb-$id"),
+        courierId = CourierId.Delhivery,
+        title = title,
+        status = status,
+        etaEpochMillis = null,
+        isFavorite = false,
+        notes = null,
+        lastRefreshedAtEpochMillis = null,
+        lastAttemptAtEpochMillis = null,
+        lastErrorCode = null,
+        lastErrorMessage = null,
+        contentFingerprint = null,
+        createdAtEpochMillis = 1L,
+        updatedAtEpochMillis = 1L,
+        deliveredAtEpochMillis = null,
+        notificationEnabled = true,
+        manualDelivered = false,
+        archivedAtEpochMillis = archivedAt,
+    )
+}

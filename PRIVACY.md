@@ -62,6 +62,15 @@ Normalize → transactional upsert → UI / local notifications
 | Coarse UA / app version | Endpoint | Transient ops logs only if proxy; short TTL |
 | IP | Normal internet | Not used to build a user history profile |
 
+### Leaves Device When the Journey Map Is Used
+
+| Data | Destination | When |
+|------|-------------|------|
+| Map areas loaded (can hint at the route), IP, network metadata | OpenFreeMap (`tiles.openfreemap.org`) | User opens the Map tab |
+| Facility names or coordinates | Google Maps or another map app | User taps to open it there |
+
+Tracking numbers, notes and device location are not sent to either.
+
 ### Does Not Leave (Default)
 
 Notes, labels (when added), favorites, full event history, camera frames, name/email/phone (not collected in MVP).
@@ -122,7 +131,7 @@ MVP restore story = re-add tracking numbers or wait for V1 export. This is inten
 | `CAMERA` | Scanner | Optional |
 | `RECEIVE_BOOT_COMPLETED` | Reschedule WM | Yes if background refresh ships |
 | `READ_SMS` | — | **Never MVP**; V2+ last-resort opt-in only |
-| Location / Contacts / broad media | — | **Not used** |
+| Location / Contacts / broad media | — | **Not used** (MapLibre's location and Wi-Fi permissions are removed in the app manifest) |
 | Foreground service | — | **Not used in MVP** |
 
 ### UX Rules
@@ -142,6 +151,7 @@ Feature-scoped prompts; rationale before system dialog; never gate viewing local
 | C Crash | Opt-in | Scrubbed |
 | D Non-identifying config | Optional | No shipment payloads |
 | E AI / sync | No | Document before enable |
+| F Map tiles | Yes | OpenFreeMap; only when the map is opened |
 
 ### Minimization
 
@@ -171,6 +181,7 @@ Purpose limitation; **no history DB**; no user identity; short TTL security logs
 ### Third Parties
 
 - Couriers see lookups like any tracking client  
+- OpenFreeMap serves map tiles and sees the areas loaded  
 - No ad SDKs  
 - No product analytics SDKs in MVP  
 - Play services only if required by chosen libraries; prefer non-GMS barcode stack  

@@ -84,7 +84,7 @@ class EkartCourierProvider(
                     .build()
 
                 httpClient.newCall(request).execute().use { response ->
-                    val body = response.body?.string().orEmpty()
+                    val body = response.body.string()
                     when {
                         response.code == 404 ->
                             Outcome.Failure(DomainError.NotFound("Tracking ID not found"))
@@ -120,7 +120,7 @@ class EkartCourierProvider(
             .build()
         httpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return null
-            val html = response.body?.string().orEmpty()
+            val html = response.body.string()
             val token = CSRF_META.find(html)?.groupValues?.get(1) ?: return null
             val cookies = response.headers.values("Set-Cookie")
                 .mapNotNull { it.substringBefore(';').takeIf { c -> c.contains('=') } }

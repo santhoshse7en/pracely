@@ -34,7 +34,7 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   );
 }
 
-function corsHeaders(): HeadersInit {
+function corsHeaders(): Record<string, string> {
   return {
     "access-control-allow-origin": "*",
     "access-control-allow-methods": "GET, OPTIONS",

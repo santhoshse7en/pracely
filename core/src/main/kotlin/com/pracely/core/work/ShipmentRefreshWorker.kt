@@ -17,6 +17,7 @@ import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.RefreshOutcome
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -39,6 +40,8 @@ class ShipmentRefreshWorker @AssistedInject constructor(
             refreshCoordinator.refreshActiveShipments(
                 minFreshnessMillis = RefreshCoordinator.BACKGROUND_MIN_INTERVAL_MS,
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             return Result.retry()
         }
@@ -55,6 +58,10 @@ class ShipmentRefreshWorker @AssistedInject constructor(
     companion object {
         const val UNIQUE_NAME = "pracely_shipment_refresh"
 
+        /**
+         * Runs on every app start, including when WorkManager starts the process to run
+         * this very job. UPDATE leaves a running job alone and keeps its schedule.
+         */
         fun applyPolicy(workManager: WorkManager, policy: RefreshPolicy) {
             val minutes = policy.intervalMinutes
             if (minutes == null) {
@@ -76,7 +83,7 @@ class ShipmentRefreshWorker @AssistedInject constructor(
                 .build()
             workManager.enqueueUniquePeriodicWork(
                 UNIQUE_NAME,
-                ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+                ExistingPeriodicWorkPolicy.UPDATE,
                 request,
             )
         }

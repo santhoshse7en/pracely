@@ -41,6 +41,10 @@ import com.pracely.domain.repository.ShipmentWriteRepository
 import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -126,6 +130,7 @@ class ShipmentReadRepositoryImpl @Inject constructor(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeDeliveryInsights(): Flow<DeliveryInsights> =
         shipmentDao.observeAll().mapLatest { entities ->
             val names = courierRegistry.all().associate { it.id to it.displayName }
@@ -393,13 +398,25 @@ class RefreshCoordinatorImpl @Inject constructor(
         return mutex.withLock { refreshLocked(id, minFreshnessMillis) }
     }
 
+    /**
+     * Couriers run side by side so a slow one can't hold up the rest. Each courier still
+     * gets one request at a time, which keeps us polite and lets its cooldown apply.
+     */
     override suspend fun refreshActiveShipments(
         minFreshnessMillis: Long,
-    ): List<Pair<ShipmentId, RefreshOutcome>> =
-        shipmentDao.activeShipmentIds().map { raw ->
-            val shipmentId = ShipmentId(raw)
-            shipmentId to refreshShipment(shipmentId, minFreshnessMillis)
-        }
+    ): List<Pair<ShipmentId, RefreshOutcome>> = coroutineScope {
+        val ids = shipmentDao.activeShipmentIds()
+        val outcomes = ids
+            .groupBy { shipmentDao.getById(it)?.courierId }
+            .values
+            .map { courierIds ->
+                async { courierIds.map { it to refreshShipment(ShipmentId(it), minFreshnessMillis) } }
+            }
+            .awaitAll()
+            .flatten()
+            .toMap()
+        ids.map { ShipmentId(it) to outcomes.getValue(it) }
+    }
 
     @Suppress("ReturnCount") // Guard clauses (missing row, freshness, cooldown) return early by design.
     private suspend fun refreshLocked(id: ShipmentId, minFreshnessMillis: Long): RefreshOutcome {
@@ -426,7 +443,12 @@ class RefreshCoordinatorImpl @Inject constructor(
                 }
                 persistError(existing, outcome.error)
             }
-            is Outcome.Success -> applySnapshot(existing, outcome.value)
+            is Outcome.Success -> {
+                // Re-read: the user may have edited or deleted the shipment during the fetch.
+                val current = shipmentDao.getById(id.value)
+                    ?: return RefreshOutcome.Failed(DomainError.NotFound("Shipment not found"))
+                applySnapshot(current, outcome.value)
+            }
         }
     }
 
@@ -453,16 +475,7 @@ class RefreshCoordinatorImpl @Inject constructor(
             CanonicalStatus.valueOf(existing.canonicalStatus)
         }.getOrDefault(CanonicalStatus.UNKNOWN)
 
-        // Intelligence layer: upgrade courier jargon into statuses users understand
-        // (rerouted, attempt missed, rescheduled, returning to sender).
-        val insight = ShipmentIntelligence.detect(
-            status = snapshot.status,
-            eventsChronological = snapshot.events.map {
-                EventSignal(it.status, it.description)
-            },
-            hasSuccessorAwb = snapshot.successorTrackingNumber != null,
-        )
-        val effectiveStatus = insight?.canonicalOverride ?: snapshot.status
+        val effectiveStatus = resolveStatus(existing, snapshot)
 
         val unchanged = existing.contentFingerprint != null &&
             existing.contentFingerprint == snapshot.contentFingerprint &&
@@ -473,11 +486,7 @@ class RefreshCoordinatorImpl @Inject constructor(
         }
 
         val now = System.currentTimeMillis()
-        val deliveredAt = if (effectiveStatus == CanonicalStatus.DELIVERED) {
-            existing.deliveredAt ?: now
-        } else {
-            existing.deliveredAt
-        }
+        val deliveredAt = resolveDeliveredAt(existing, effectiveStatus, snapshot, now)
 
         database.withTransaction {
             val eventEntities = timelineEntities(existing, snapshot, now)
@@ -511,6 +520,7 @@ class RefreshCoordinatorImpl @Inject constructor(
         val locationLabel = FriendlyNotificationCopy.locationLabel(latestLocation)
         val statusChanged = previousStatus != effectiveStatus
         val shouldNotify = existing.notificationEnabled &&
+            !existing.manualDelivered &&
             notificationPolicy.shouldNotify(
                 previous = previousStatus,
                 next = effectiveStatus,
@@ -529,6 +539,32 @@ class RefreshCoordinatorImpl @Inject constructor(
             )
         }
         return RefreshOutcome.Updated(statusChanged = statusChanged)
+    }
+
+    private fun resolveStatus(existing: ShipmentEntity, snapshot: TrackingSnapshot): CanonicalStatus {
+        // "Mark delivered" is the user's call — a lagging courier never reverts it.
+        if (existing.manualDelivered) return CanonicalStatus.DELIVERED
+        // Intelligence layer: upgrade courier jargon into statuses users understand
+        // (rerouted, attempt missed, rescheduled, returning to sender).
+        val insight = ShipmentIntelligence.detect(
+            status = snapshot.status,
+            eventsChronological = snapshot.events.map {
+                EventSignal(it.status, it.description)
+            },
+            hasSuccessorAwb = snapshot.successorTrackingNumber != null,
+        )
+        return insight?.canonicalOverride ?: snapshot.status
+    }
+
+    /** The courier's own delivered scan wins; the time we noticed is only a fallback. */
+    private fun resolveDeliveredAt(
+        existing: ShipmentEntity,
+        status: CanonicalStatus,
+        snapshot: TrackingSnapshot,
+        now: Long,
+    ): Long? {
+        if (status != CanonicalStatus.DELIVERED) return existing.deliveredAt
+        return snapshot.deliveredScanAt() ?: existing.deliveredAt ?: now
     }
 
     private fun timelineEntities(
@@ -597,6 +633,12 @@ class RefreshCoordinatorImpl @Inject constructor(
         const val BLOCKED_COOLDOWN_MS = 15L * 60 * 1000
     }
 }
+
+/** When the courier says it was handed over; null when no delivered scan carries a time. */
+private fun TrackingSnapshot.deliveredScanAt(): Long? =
+    events.filter { it.status == CanonicalStatus.DELIVERED }
+        .mapNotNull { it.eventTimeEpochMillis }
+        .maxOrNull()
 
 private fun DomainError.toUserSafe(): Pair<String, String> = when (this) {
     is DomainError.Network -> "network" to (message ?: "Network error")

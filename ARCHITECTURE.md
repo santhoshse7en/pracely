@@ -130,7 +130,7 @@ At 1M users, bottlenecks are **courier rate limits**, **proxy cost/abuse** (if u
 | Browser fallback | Custom Tabs | Never render courier HTML in WebView |
 | Profiles | Baseline Profiles by launch candidate | Module `:baselineprofile` |
 
-`minSdk`: **26** · `targetSdk`/`compileSdk`: **35** (lock at scaffold; raise with platform).
+`minSdk`: **26** · `targetSdk`: **36** · `compileSdk`: **37** (compileSdk follows the libraries; raising targetSdk changes runtime behaviour, so do it on its own).
 
 ---
 

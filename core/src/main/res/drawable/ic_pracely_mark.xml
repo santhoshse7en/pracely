@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-color Pracely mark (P, box, pin) for notifications and the themed launcher icon.
+     Android ignores its color and applies its own tint. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="460"
+    android:viewportHeight="460">
+    <group
+        android:translateX="-34"
+        android:translateY="20">
+        <path
+            android:pathData="M122,345 V180 A142,142 0 1 1 376,267"
+            android:strokeWidth="60"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M264,106 L326,140 L264,174 L202,140 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M196,156 L257,189 V258 L196,224 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M332,156 L271,189 V258 L332,224 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M192,272 C196,272 201,274 206,280 C240,316 292,334 360,330 L281,411 Q270,421 259,411 L200,350 C184,331 177,312 177,288 C177,278 183,272 192,272 Z" />
+    </group>
+</vector>
