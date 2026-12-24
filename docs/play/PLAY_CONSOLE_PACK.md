@@ -1,4 +1,4 @@
-# Play Console paste pack (v1.0.0)
+# Play Console paste pack (v1.0.6)
 
 Use this while creating the Play listing. Privacy pages are live.
 
@@ -37,42 +37,7 @@ Full worksheet: [`DATA_SAFETY.md`](./DATA_SAFETY.md)
 Pracely
 ```
 
-**Short description**
-
-```text
-Local-first delivery tracker for India. History on your phone. No account.
-```
-
-**Full description**
-
-```text
-Pracely is a local-first delivery tracker for India.
-
-Track every delivery in one Android app. Your delivery history stays on your phone — not in our database. No account required. Ad-free experience.
-
-WHY PRACELY
-• Local-first: 100% of your delivery history stored on-device by default
-• India-first: built for Indian couriers and shopping habits
-• Android-first: Material 3, share-to-track, clipboard assist, offline history
-• Lightweight: no account wall, no clutter, no unnecessary cloud
-
-WHAT YOU GET
-• One home for active, completed, favorite, and archived packages
-• Smart shipment detection: share or paste any delivery message, email, or tracking link — courier, AWB, merchant, and order ID extracted on-device
-• No SMS permission. Your inbox is never scanned — only text you explicitly paste or share
-• Clear delivery timelines with human-readable scan stories
-• Delivery Insights calculated locally on your phone
-• Calm notifications with lock-screen redaction
-• Export or delete your data anytime
-
-SUPPORTED CARRIERS
-• In-app: Delhivery, Ekart, Blue Dart, Xpressbees, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti
-• Web fallback: DTDC, India Post, Trackon, ST Courier
-
-Your delivery history stays on your phone. Not in our database.
-
-Contact: santhoshse7en@gmail.com
-```
+**Descriptions, release notes and graphics:** copy from [`STORE_LISTING.md`](./STORE_LISTING.md).
 
 **Category:** Tools (or Productivity)  
 **Contact email:** `santhoshse7en@gmail.com`
@@ -88,8 +53,8 @@ Contact: santhoshse7en@gmail.com
 | Asset | Size | Where |
 |-------|------|-------|
 | High-res icon | 512×512 | Export from adaptive launcher / `brand/icon/` |
-| Feature graphic | 1024×500 | `docs/play/feature-graphic.png` |
-| Phone screenshots | 2–8 | Home, Add, Detail, Insights, Settings |
+| Feature graphic | 1024×500 | `docs/play/store/feature_graphic.png` |
+| Phone screenshots | 6 | `docs/play/store/01_home.png` to `06_privacy.png` |
 
 ## 6. Release binary
 

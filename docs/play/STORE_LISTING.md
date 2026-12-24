@@ -1,8 +1,7 @@
 # Play Console — Store listing
 
 Use these strings in Play Console → Main store listing.
-Screenshots: export from a mid-range device at **1080×2400** (or use existing captures under `docs/screenshots/` if present).
-Feature graphic: [`feature-graphic.png`](./feature-graphic.png) (1024×500).
+Graphics: upload everything in [`store/`](./store/). To rebuild them, run `python3 docs/play/build_store_graphics.py`.
 
 ---
 
@@ -15,38 +14,48 @@ Pracely
 ## Short description (≤80 characters)
 
 ```text
-Local-first delivery tracker for India. History on your phone. No account.
+Track parcels from Indian couriers in one app. No account. No ads.
 ```
 
 ## Full description
 
 ```text
-Pracely is a local-first delivery tracker for India.
+Pracely keeps all your deliveries in one place. Add a tracking number once, then follow the package from pickup to your door without switching between courier websites.
 
-Track every delivery in one Android app. Your delivery history stays on your phone — not in our database. No account required. Ad-free experience.
+It is built for India, works without an account, and shows no ads.
 
-WHY PRACELY
-• Local-first: 100% of your delivery history stored on-device by default
-• India-first: built for Indian couriers and shopping habits
-• Android-first: Material 3, share-to-track, clipboard assist, offline history
-• Lightweight: no account wall, no clutter, no unnecessary cloud
+TRACK IN SECONDS
+• Paste a tracking number or link, or share a delivery message to Pracely
+• The courier is detected for you
+• Name each package so it is easy to recognise
 
-WHAT YOU GET
-• One home for active, completed, favorite, and archived packages
-• Smart shipment detection: share or paste any delivery message, email, or tracking link — courier, AWB, merchant, and order ID extracted on-device
-• No SMS permission. Your inbox is never scanned — only text you explicitly paste or share
-• Clear delivery timelines with human-readable scan stories
-• Delivery Insights calculated locally on your phone
-• Calm notifications with lock-screen redaction
-• Export or delete your data anytime
+FOLLOW EVERY STEP
+• See the current status, latest location and expected delivery date when the courier provides one
+• Read a clear timeline of every facility scan
+• View the journey on a map, based on courier scans (not live GPS)
+• Get notified when a delivery moves, with an option to hide details on the lock screen
 
-SUPPORTED CARRIERS
-• In-app: Delhivery, Ekart, Blue Dart, Xpressbees, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti
-• Web fallback: DTDC, India Post, Trackon, ST Courier
+STAY ORGANISED
+• Separate views for active, completed, favourite and archived packages
+• Search across all your deliveries
+• See your average delivery time and the couriers you use most
+• Light, dark and system themes
 
-Your delivery history stays on your phone. Not in our database.
+PRIVATE BY DESIGN
+• Your delivery history is stored on your phone, not on our servers
+• No SMS permission: Pracely only reads text you paste or share
+• No analytics or advertising trackers
+• Export or delete your data at any time
 
-Contact: santhoshse7en@gmail.com
+To fetch updates, Pracely sends the tracking number to the courier. Opening the map loads map images from OpenFreeMap.
+
+SUPPORTED COURIERS
+Track in the app: Delhivery, Ekart, Blue Dart, Xpressbees, Shadowfax, Valmo, Gati, Allcargo and Shree Maruti.
+Save in the app and check on the courier's website: DTDC, India Post, Trackon and ST Courier.
+
+Pracely is an independent app and is not affiliated with any courier. Courier names belong to their owners.
+
+Questions or feedback: santhoshse7en@gmail.com
 ```
 
 ## Category
@@ -93,17 +102,19 @@ Answer the IARC questionnaire honestly:
 
 ## Graphic assets checklist
 
-| Asset | Size | Status |
-|-------|------|--------|
-| App icon | Adaptive (already in app) | Use Play high-res 512×512 export from adaptive icon |
-| Feature graphic | 1024×500 | `docs/play/feature-graphic.png` |
-| Phone screenshots | 2–8 images | Capture Home, Add, Detail, Settings, Insights |
-| Tablet / TV | Optional | Skip for phone-only MVP |
+| Asset | Size | File |
+|-------|------|------|
+| App icon | 512×512 | `icon-512.png` |
+| Feature graphic | 1024×500 | `store/feature_graphic.png` |
+| Phone screenshots, in this order | 1080×1920 | `store/01_home.png` to `store/06_privacy.png` |
 
-## What’s new (1.0.0)
+## What’s new (1.0.6, ≤500 characters)
 
 ```text
-First public release — a local-first delivery tracker for India.
-History on your phone. In-app: Delhivery, Ekart, Blue Dart, Xpressbees, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti.
-DTDC, India Post, Trackon, and ST Courier open on the courier website. No account required.
+• Refreshing several deliveries is faster
+• Search now finds delivered and archived packages
+• Deleted a package by mistake? You can undo it
+• Delivery statuses are easier to read
+• Removed location permissions the app never needed
+• Clearer privacy wording, plus fixes for refresh and the journey map
 ```
