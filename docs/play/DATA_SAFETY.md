@@ -99,4 +99,4 @@ No `CAMERA`, SMS, location or Wi-Fi state permissions. MapLibre declares locatio
 - [ ] Privacy policy URL returns 200  
 - [ ] This form matches the shipping APK  
 - [ ] About screen privacy link opens the same URL  
-- [ ] Store listing courier claims match the README's courier table, and each in-app courier really updates (Ekart doesn't at the moment)
+- [ ] Store listing courier claims match the README's courier table, and each in-app courier really updates (Ekart still needs a check with a real package)

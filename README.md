@@ -65,8 +65,6 @@ Pracely recognises 13 couriers and tracks 9 of them inside the app.
 | **Tracks in the app** | Delhivery, Ekart, Blue Dart, Xpressbees, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti |
 | **Opens the courier's website** | DTDC, India Post, Trackon, ST Courier |
 
-Ekart changed its website, so its in-app updates are failing for now; the app offers Ekart's own page instead.
-
 DTDC can also track in the app through the optional [proxy](proxy/README.md), which keeps merchant credentials on the server and out of the APK.
 
 Pracely is not affiliated with any courier. Courier names belong to their owners.

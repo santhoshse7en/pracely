@@ -30,6 +30,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 
 ### Fixed
 
+- Ekart packages update in the app again, after Ekart moved its tracking service
 - TalkBack no longer goes silent on the package screen or repeats Home cards
 - Labels and icons fit at large text sizes, and weak text has more contrast
 - Backups are checked after saving, and rotating the phone during an export no longer leaves an empty file

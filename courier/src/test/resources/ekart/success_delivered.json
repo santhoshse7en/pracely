@@ -1,24 +1,11 @@
 {
-  "trackingId": "SRTP0000000001",
-  "shipmentStatus": "DELIVERED",
-  "shipmentTrackingDetails": [
-    {
-      "date": "2026-07-15",
-      "time": "09:12",
-      "statusDetails": "Pick Up From Seller",
-      "city": "Chennai"
-    },
-    {
-      "date": "2026-07-17",
-      "time": "07:44",
-      "statusDetails": "Out For Delivery",
-      "city": "Bengaluru"
-    },
-    {
-      "date": "2026-07-17",
-      "time": "13:29",
-      "statusDetails": "Delivered",
-      "city": "Bengaluru"
-    }
-  ]
+  "SRTP0000000001": {
+    "sourceCity": "CHENNAI",
+    "destinationCity": "BENGALURU",
+    "shipmentTrackingDetails": [
+      { "date": 1784086920000, "city": "CHENNAI", "statusDetails": "Pickup From Seller" },
+      { "date": 1784254440000, "city": "BENGALURU", "statusDetails": "Out For Delivery" },
+      { "date": 1784275140000, "city": "BENGALURU", "statusDetails": "Delivered" }
+    ]
+  }
 }

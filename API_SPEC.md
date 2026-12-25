@@ -256,7 +256,7 @@ Copy for each courier (fill during implementation—not business logic now):
 | # | Courier | Access | Track surface |
 |---|---------|--------|---------------|
 | 1 | Delhivery | `DIRECT` | Public web API (`GET /v3/track?wbn=`) |
-| 2 | Ekart | `DIRECT` | Public web API (`POST /ws/getTrackingDetails`, session + CSRF bootstrap from track page — no secrets). **Failing since at least December 2026:** this address now returns Ekart's web page, so the app falls back to the website. The new address still has to be found |
+| 2 | Ekart | `DIRECT` | Public web API (`POST /ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2`, session + CSRF bootstrap from track page — no secrets). The reply is keyed by tracking number, and `{}` means not found. Address changed in December 2026; a real package has not been checked yet |
 | 3 | Blue Dart | `DIRECT` | Public result page (`GET /trackdartresultthirdparty?trackNo=`), server-rendered HTML parsed on-device — no key, no session |
 | 4 | DTDC | `PROXY_REQUIRED` | Thin proxy → merchant `JSONCnTrk/getTrackDetails` (`x-access-token` server-side). App: AWB-only. See `proxy/README.md`. Website deep-link remains as fallback. |
 | 5 | Xpressbees | `DIRECT` | Public `POST /api/tracking` + ALTCHA PoW solved on-device (same as website widget); history via `GET /api/tracking/{shippingId}` |
