@@ -41,9 +41,8 @@ If users rarely manual-refresh or troubleshoot, the product feels reliable even 
 | Delhivery | Production quality (in-app) |
 | Blue Dart | Production quality (in-app) |
 | Ekart | Production quality (in-app) — **not confirmed**: moved to Ekart's new address, needs a check with a real package |
-| Xpressbees | Production quality (in-app) |
 | Shadowfax | Production quality (in-app) |
-| DTDC / India Post | Honest website fallback — not claimed as in-app |
+| DTDC / India Post / Xpressbees | Honest website fallback — not claimed as in-app |
 
 For each **in-app** courier:
 

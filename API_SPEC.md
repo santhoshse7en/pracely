@@ -259,7 +259,7 @@ Copy for each courier (fill during implementation—not business logic now):
 | 2 | Ekart | `DIRECT` | Public web API (`POST /ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2`, session + CSRF bootstrap from track page — no secrets). The reply is keyed by tracking number, and `{}` means not found. Address changed in December 2026; a real package has not been checked yet |
 | 3 | Blue Dart | `DIRECT` | Public result page (`GET /trackdartresultthirdparty?trackNo=`), server-rendered HTML parsed on-device — no key, no session |
 | 4 | DTDC | `PROXY_REQUIRED` | Thin proxy → merchant `JSONCnTrk/getTrackDetails` (`x-access-token` server-side). App: AWB-only. See `proxy/README.md`. Website deep-link remains as fallback. |
-| 5 | Xpressbees | `DIRECT` | Public `POST /api/tracking` + ALTCHA PoW solved on-device (same as website widget); history via `GET /api/tracking/{shippingId}` |
+| 5 | Xpressbees | `UNSUPPORTED` (website) | Detection and website link only. Their site asks for a solved puzzle before every lookup to keep automated lookups out, and Pracely respects that |
 | 6 | Shadowfax | `DIRECT` | Public `GET …/web_app/delivery/track/{AWB}/` with `sfxTrackStaticToken` bootstrapped from `tracker.shadowfax.in` (same public client token as the website) |
 | 7 | Valmo | `DIRECT` | Public `GET /api/valmo-web/track-order?tracking_id=` (same BFF as valmo.in/track SPA) |
 | 8 | Gati | `DIRECT` | Public `POST /gwebforms/GatijsonDktTrack3.jsp` (`dktno=`) — consumer mobile JSON, no secrets |
@@ -281,6 +281,6 @@ Copy for each courier (fill during implementation—not business logic now):
 | Detect NONE vs HIGH samples | Yes if DETECT |
 | No network in `detect` | Enforced by review |
 | PII absent from thrown messages | Yes |
-| Live format check with a made-up number | Yes, unless the courier's puzzle or login prevents it |
+| Live format check with a made-up number | Yes, for every `DIRECT` courier |
 
-The live check runs daily in GitHub Actions (`courier-formats.yml`). It catches a changed address or answer shape. It can't catch a change that shows only for real packages, and for Xpressbees it checks only the puzzle that comes before a lookup.
+The live check runs daily in GitHub Actions (`courier-formats.yml`). It catches a changed address or answer shape. It can't catch a change that shows only for real packages.

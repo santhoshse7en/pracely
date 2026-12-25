@@ -15,7 +15,6 @@ Run on a **real device** with network before promoting Internal → Production.
 | Delhivery | PASS (emulator 2026-07-23) | PASS — return path / LIVE Thane | PASS — Returning to sender | SKIP (grant only) | [x] emulator |
 | Ekart | PASS detect | FAIL — couldn't reach Ekart | N/A | SKIP | [ ] needs live AWB + phone |
 | Blue Dart | PASS | PASS — In transit / LIVE facility | PASS | SKIP | [x] emulator |
-| Xpressbees | PASS (emulator 2026-07-23) | PASS — Delivered timeline | PASS | SKIP | [x] emulator |
 | Shadowfax | | | | | [ ] needs live AWB |
 
 Evidence: [`DEVICE_QA_RESULTS.json`](./DEVICE_QA_RESULTS.json) · runner: [`run_device_qa.py`](./run_device_qa.py)
@@ -26,6 +25,7 @@ Evidence: [`DEVICE_QA_RESULTS.json`](./DEVICE_QA_RESULTS.json) · runner: [`run_
 |---------|---------|---------------|------|
 | DTDC | | | [ ] |
 | India Post | | | [ ] |
+| Xpressbees | | | [ ] |
 
 ## Privacy / offline
 
