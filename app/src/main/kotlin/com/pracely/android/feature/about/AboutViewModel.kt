@@ -11,17 +11,11 @@ class AboutViewModel @Inject constructor(
     courierRegistry: CourierRegistry,
 ) : ViewModel() {
 
-    /** Couriers that refresh in-app today (DIRECT). Website-only stay out of this count. */
-    val inAppCourierCount: Int =
-        courierRegistry.all().count { it.access == CourierAccess.DIRECT }
+    /** Couriers that refresh in-app today (DIRECT). */
+    val inAppCouriers: List<String> =
+        courierRegistry.all().filter { it.access == CourierAccess.DIRECT }.map { it.displayName }
 
-    val inAppCourierSummary: String =
-        courierRegistry.all()
-            .filter { it.access == CourierAccess.DIRECT }
-            .joinToString(" • ") { it.displayName }
-
-    val websiteCourierSummary: String =
-        courierRegistry.all()
-            .filter { it.access != CourierAccess.DIRECT }
-            .joinToString(" • ") { it.displayName }
+    /** Couriers that only show tracking on their own website. */
+    val websiteCouriers: List<String> =
+        courierRegistry.all().filter { it.access != CourierAccess.DIRECT }.map { it.displayName }
 }

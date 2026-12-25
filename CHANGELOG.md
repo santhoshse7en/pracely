@@ -10,6 +10,9 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - Change courier, which keeps the package's name, notes and favorite
 - Settings shows when Android is blocking notifications and links to the right system page
 - Both privacy screens say what stays on the phone, what couriers receive and what the map service receives
+- Notes on a package, which search also finds
+- A notification switch for each package
+- "Share timeline" shares every scan with its date and time
 - An occasional Google Play rating card after tracked deliveries
 
 ### Changed
@@ -27,6 +30,10 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - Labels and icons fit at large text sizes, and weak text has more contrast
 - Backups are checked after saving, and rotating the phone during an export no longer leaves an empty file
 - A double Back no longer ends on a blank screen
+- Search shows how many packages it found in total, not only the ones loaded so far
+- "Arriving today" moves on at midnight while the app stays open
+- About lists every supported courier and the right open-source licenses
+- The small journey map credits OpenFreeMap and OpenMapTiles as well as OpenStreetMap
 - Insights no longer shows 100% as the share for every courier
 
 ## [1.0.6] - 2026-12-24

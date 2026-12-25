@@ -48,12 +48,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.time.LocalDate
-import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -73,6 +72,9 @@ class ShipmentReadRepositoryImpl @Inject constructor(
             pagingSourceFactory = { shipmentDao.pagingSource(query.filter.name) },
         ).flow.map { paging -> paging.map { it.toDomain() } }
     }
+
+    override fun observeAllShipments(): Flow<List<Shipment>> =
+        shipmentDao.observeAll().map { rows -> rows.map { it.toDomain() } }
 
     override fun observeShipment(id: ShipmentId): Flow<Shipment?> =
         shipmentDao.observeById(id.value).map { it?.toDomain() }
@@ -104,17 +106,15 @@ class ShipmentReadRepositoryImpl @Inject constructor(
                 .fold(0) { acc, (_, count) -> acc + count }
         }
 
-    override fun observeCounts(): Flow<ShipmentCounts> {
-        val zone = ZoneId.systemDefault()
-        val dayStart = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
-        val dayEnd = dayStart + 24L * 60 * 60 * 1000 - 1
-        return combine(
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeCounts(): Flow<ShipmentCounts> =
+        combine(
             combine(
                 shipmentDao.observeActiveCount(),
                 shipmentDao.observeCompletedCount(),
                 shipmentDao.observeFavoriteCount(),
                 shipmentDao.observeArchivedCount(),
-                shipmentDao.observeArrivingBetween(dayStart, dayEnd),
+                currentDayMillis().flatMapLatest { shipmentDao.observeArrivingBetween(it.first, it.last) },
             ) { active, completed, favorites, archived, arrivingToday ->
                 ShipmentCounts(
                     active = active,
@@ -128,7 +128,6 @@ class ShipmentReadRepositoryImpl @Inject constructor(
         ) { counts, returning ->
             counts.copy(returning = returning)
         }
-    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeDeliveryInsights(): Flow<DeliveryInsights> =
@@ -240,7 +239,12 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateNotes(id: ShipmentId, notes: String?): Outcome<Unit> =
-        requireRow(shipmentDao.setNotes(id.value, notes?.take(MAX_NOTES_LENGTH)))
+        requireRow(
+            shipmentDao.setNotes(
+                id.value,
+                notes?.trim()?.ifBlank { null }?.take(ShipmentWriteRepository.MAX_NOTES_LENGTH),
+            ),
+        )
 
     override suspend fun updateTitle(id: ShipmentId, title: String?): Outcome<Unit> =
         requireRow(shipmentDao.setTitle(id.value, title?.trim()?.ifBlank { null }?.take(MAX_TITLE_LENGTH)))
@@ -405,7 +409,6 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
         }
 
     private companion object {
-        const val MAX_NOTES_LENGTH = 2000
         const val MAX_TITLE_LENGTH = 120
     }
 }

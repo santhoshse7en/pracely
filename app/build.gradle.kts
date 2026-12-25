@@ -141,7 +141,6 @@ dependencies {
     ksp(libs.hilt.compiler.androidx)
 
     implementation(libs.androidx.work.runtime)
-    implementation(libs.coil.compose)
     implementation(libs.timber)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.maplibre.android)

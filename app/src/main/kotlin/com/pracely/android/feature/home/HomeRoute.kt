@@ -1,6 +1,5 @@
 package com.pracely.android.feature.home
 
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.Animatable
@@ -61,7 +60,6 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Unarchive
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -119,7 +117,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -132,11 +129,14 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.pracely.android.feature.review.launchInAppReview
 import com.pracely.android.ui.brand.PracelyBrandMark
+import com.pracely.android.ui.component.RenamePackageDialog
 import com.pracely.android.ui.format.failedRefreshLine
 import com.pracely.android.ui.format.formatRelativeAgo
 import com.pracely.android.ui.format.formatShortRelativeAgo
 import com.pracely.android.ui.format.highlightQueryMatch
 import com.pracely.android.ui.format.packageDisplayTitle
+import com.pracely.android.ui.share.packageStatusText
+import com.pracely.android.ui.share.shareText
 import com.pracely.core.ui.PracelyBrowser
 import com.pracely.core.ui.component.CourierLogo
 import com.pracely.core.ui.component.IconText
@@ -410,9 +410,11 @@ fun HomeRoute(
         ) {
             if (uiState.isSearchVisible) {
                 val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
+                val searchResultCount by viewModel.searchResultCount.collectAsStateWithLifecycle()
                 HomeSearchResults(
                     query = uiState.searchQuery,
                     items = pagingItems,
+                    resultCount = searchResultCount,
                     recentSearches = recentSearches,
                     courierSuggestions = remember { viewModel.searchCourierSuggestions() },
                     courierName = { viewModel.courierDisplayName(it) },
@@ -722,14 +724,7 @@ private fun HomeContent(
                 actionsShipment = null
             },
             onShare = {
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(
-                        Intent.EXTRA_TEXT,
-                        "${packageDisplayTitle(shipment, name)} — ${shipment.status.displayLabel()} via $name",
-                    )
-                }
-                context.startActivity(Intent.createChooser(send, "Share shipment"))
+                shareText(context, packageStatusText(shipment, name), "Share shipment")
                 actionsShipment = null
             },
             onArchive = {
@@ -745,7 +740,7 @@ private fun HomeContent(
 
     renameShipment?.let { shipment ->
         val name = courierName(shipment.courierId)
-        HomeRenameDialog(
+        RenamePackageDialog(
             currentTitle = packageDisplayTitle(shipment, name),
             onDismiss = { renameShipment = null },
             onConfirm = { title ->
@@ -809,17 +804,7 @@ private fun SwipeableShipmentCard(
                 containerColor = Color(0xFF1976D2),
                 contentColor = Color.White,
                 onClick = {
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(
-                            Intent.EXTRA_TEXT,
-                            "${packageDisplayTitle(
-                                shipment,
-                                courierName,
-                            )} — ${shipment.status.displayLabel()} via $courierName",
-                        )
-                    }
-                    context.startActivity(Intent.createChooser(send, "Share shipment"))
+                    shareText(context, packageStatusText(shipment, courierName), "Share shipment")
                 },
             ),
         )
@@ -934,6 +919,7 @@ private fun HomeSearchTopBar(
 private fun HomeSearchResults(
     query: String,
     items: LazyPagingItems<Shipment>,
+    resultCount: Int?,
     recentSearches: List<String>,
     courierSuggestions: List<String>,
     courierName: (CourierId) -> String,
@@ -1008,10 +994,10 @@ private fun HomeSearchResults(
                 } else {
                     item(key = "result-count") {
                         Text(
-                            text = if (items.itemCount == 1) {
-                                "1 result"
-                            } else {
-                                "${items.itemCount} results"
+                            text = when (resultCount) {
+                                null -> ""
+                                1 -> "1 result"
+                                else -> "$resultCount results"
                             },
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1991,47 +1977,4 @@ private fun PackageActionsSheet(
             )
         }
     }
-}
-
-@Composable
-private fun HomeRenameDialog(
-    currentTitle: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var value by remember(currentTitle) { mutableStateOf(currentTitle) }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        delay(80)
-        focusRequester.requestFocus()
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Name this package") },
-        text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
-                label = { Text("Package name") },
-                placeholder = { Text("e.g. Bluetooth Speaker") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { onConfirm(value.trim()) },
-                ),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(value.trim()) }) { Text("Save") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
 }

@@ -201,7 +201,7 @@ fun EmbeddedFacilityMap(
         )
         // Attribution pinned bottom-left — never floats over the route mid-map.
         Text(
-            text = "© OpenStreetMap",
+            text = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
             modifier = Modifier

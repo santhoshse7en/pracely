@@ -26,6 +26,9 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
     val added = mutableListOf<Pair<TrackingNumber, CourierId>>()
     val favoriteChanges = mutableListOf<Pair<ShipmentId, Boolean>>()
     val titleChanges = mutableListOf<Pair<ShipmentId, String?>>()
+    val noteChanges = mutableListOf<Pair<ShipmentId, String?>>()
+    var updateNotesResult: Outcome<Unit> = Outcome.Success(Unit)
+    val notificationChanges = mutableListOf<Pair<ShipmentId, Boolean>>()
     val courierChanges = mutableListOf<Pair<ShipmentId, CourierId>>()
     var changeCourierResult: Outcome<Unit> = Outcome.Success(Unit)
     val deleted = mutableListOf<ShipmentId>()
@@ -48,8 +51,10 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
         return addResult
     }
 
-    override suspend fun updateNotes(id: ShipmentId, notes: String?): Outcome<Unit> =
-        Outcome.Success(Unit)
+    override suspend fun updateNotes(id: ShipmentId, notes: String?): Outcome<Unit> {
+        noteChanges += id to notes
+        return updateNotesResult
+    }
 
     override suspend fun updateTitle(id: ShipmentId, title: String?): Outcome<Unit> {
         titleChanges += id to title
@@ -72,8 +77,10 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
         return Outcome.Success(Unit)
     }
 
-    override suspend fun setNotificationEnabled(id: ShipmentId, enabled: Boolean): Outcome<Unit> =
-        Outcome.Success(Unit)
+    override suspend fun setNotificationEnabled(id: ShipmentId, enabled: Boolean): Outcome<Unit> {
+        notificationChanges += id to enabled
+        return Outcome.Success(Unit)
+    }
 
     override suspend fun markDeliveredLocally(id: ShipmentId): Outcome<Unit> = markDeliveredResult
 
@@ -120,6 +127,9 @@ class FakeShipmentReadRepository : ShipmentReadRepository {
 
     override fun observePagedShipments(query: ShipmentListQuery): Flow<PagingData<Shipment>> =
         flowOf(PagingData.from(shipmentsByFilter[query.filter].orEmpty(), fullyLoaded))
+
+    override fun observeAllShipments(): Flow<List<Shipment>> =
+        flowOf(shipmentsByFilter[ShipmentFilter.ALL].orEmpty())
 
     private val fullyLoaded = LoadState.NotLoading(endOfPaginationReached = true)
         .let { LoadStates(refresh = it, prepend = it, append = it) }

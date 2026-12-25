@@ -7,6 +7,8 @@ import com.pracely.android.feature.review.ReviewPrompter
 import com.pracely.android.ui.component.CourierOption
 import com.pracely.core.datastore.RefreshPolicy
 import com.pracely.core.datastore.UserPreferencesRepository
+import com.pracely.core.notification.NotificationAccess
+import com.pracely.core.notification.SystemNotifications
 import com.pracely.domain.courier.CourierRegistry
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.CourierAccess
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -48,6 +51,14 @@ enum class RedirectHandoffPhase {
     Waiting,
 }
 
+enum class NotificationBlock {
+    NONE,
+
+    /** "Delivery updates" is off in Pracely's own settings. */
+    OFF_IN_SETTINGS,
+    BLOCKED_BY_ANDROID,
+}
+
 data class DetailUiState(
     val isRefreshing: Boolean = false,
     val message: String? = null,
@@ -65,6 +76,7 @@ class ShipmentDetailViewModel @Inject constructor(
     private val courierRegistry: CourierRegistry,
     private val reviewPrompter: ReviewPrompter,
     preferencesRepository: UserPreferencesRepository,
+    private val notificationAccess: NotificationAccess,
 ) : ViewModel() {
 
     /** Registry order = integration priority; the picker mirrors it. */
@@ -81,6 +93,18 @@ class ShipmentDetailViewModel @Inject constructor(
     val refreshPolicy: StateFlow<RefreshPolicy> = preferencesRepository.preferences
         .map { it.refreshPolicy }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RefreshPolicy.EVERY_30_MIN)
+
+    private val systemNotifications = MutableStateFlow(SystemNotifications.ALLOWED)
+
+    /** What stops notifications for every package, whatever this one's own switch says. */
+    val notificationBlock: StateFlow<NotificationBlock> =
+        combine(preferencesRepository.preferences, systemNotifications) { preferences, system ->
+            when {
+                !preferences.notificationsEnabled -> NotificationBlock.OFF_IN_SETTINGS
+                system == SystemNotifications.BLOCKED -> NotificationBlock.BLOCKED_BY_ANDROID
+                else -> NotificationBlock.NONE
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotificationBlock.NONE)
 
     private val _uiState = MutableStateFlow(DetailUiState())
     val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
@@ -137,13 +161,25 @@ class ShipmentDetailViewModel @Inject constructor(
 
     fun rename(title: String?) {
         viewModelScope.launch {
-            when (val result = writeRepository.updateTitle(shipmentId, title)) {
-                is Outcome.Failure -> {
-                    _uiState.update { it.copy(message = result.error.userMessage()) }
-                }
-                is Outcome.Success -> Unit
-            }
+            showFailure(writeRepository.updateTitle(shipmentId, title))
         }
+    }
+
+    fun updateNotes(notes: String) {
+        viewModelScope.launch { showFailure(writeRepository.updateNotes(shipmentId, notes)) }
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        viewModelScope.launch { showFailure(writeRepository.setNotificationEnabled(shipmentId, enabled)) }
+    }
+
+    /** Android's setting can change while Pracely is in the background, so ask on every return. */
+    fun refreshSystemNotifications() {
+        systemNotifications.value = notificationAccess.current()
+    }
+
+    private fun showFailure(result: Outcome<Unit>) {
+        if (result is Outcome.Failure) _uiState.update { it.copy(message = result.error.userMessage()) }
     }
 
     /** Wrong courier picked or detected: keep the package, ask the right courier instead. */

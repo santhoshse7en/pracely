@@ -20,6 +20,9 @@ interface ShipmentReadRepository {
         query: ShipmentListQuery,
     ): Flow<PagingData<Shipment>>
 
+    /** Every shipment, archived ones included. */
+    fun observeAllShipments(): Flow<List<Shipment>>
+
     fun observeShipment(id: ShipmentId): Flow<Shipment?>
 
     fun observeShipmentDetail(id: ShipmentId): Flow<ShipmentDetail?>
