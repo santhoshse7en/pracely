@@ -86,6 +86,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pracely.core.ui.component.rememberIdleMotion
 import com.pracely.core.ui.theme.LocalDarkTheme
 import com.pracely.core.ui.theme.PracelyThemeTokens
+import com.pracely.core.ui.theme.inPhoneFont
 import com.pracely.domain.journey.JourneyPath
 import com.pracely.domain.journey.JourneyStop
 import com.pracely.domain.journey.JourneyStopKind
@@ -587,7 +588,7 @@ private fun JourneySheetBody(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = next.label,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMedium.inPhoneFont(),
                                 fontWeight = FontWeight.Medium,
                             )
                         }
@@ -687,7 +688,7 @@ private fun JourneySheetBody(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stop.label,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmall.inPhoneFont(),
                         fontWeight = if (active || stop.isCurrent) {
                             FontWeight.SemiBold
                         } else {

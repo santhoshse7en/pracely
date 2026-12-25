@@ -52,7 +52,7 @@ Pracely
 
 | Asset | Size | Where |
 |-------|------|-------|
-| High-res icon | 512×512 | Export from adaptive launcher / `brand/icon/` |
+| High-res icon | 512×512 | `docs/play/store/icon.png` |
 | Feature graphic | 1024×500 | `docs/play/store/feature_graphic.png` |
 | Phone screenshots | 6 | `docs/play/store/01_home.png` to `06_privacy.png` |
 

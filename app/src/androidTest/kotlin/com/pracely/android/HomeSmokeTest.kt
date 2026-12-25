@@ -1,6 +1,7 @@
 package com.pracely.android
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,7 +18,7 @@ class HomeSmokeTest {
 
     @Test
     fun home_showsBrandAndGreeting() {
-        composeRule.onNodeWithText("Pracely").assertExists()
+        composeRule.onNodeWithContentDescription("Pracely Home").assertExists()
         composeRule.onNodeWithText("Deliveries").assertExists()
     }
 

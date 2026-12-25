@@ -132,6 +132,7 @@ import com.pracely.core.ui.component.statusVisual
 import com.pracely.core.ui.component.timelineIcon
 import com.pracely.core.ui.icon.PracelyIcons
 import com.pracely.core.ui.theme.PracelySpacing
+import com.pracely.core.ui.theme.inPhoneFont
 import com.pracely.domain.copy.ArrivalCopy
 import com.pracely.domain.copy.JourneySummaryCopy
 import com.pracely.domain.copy.JourneySummaryKind
@@ -837,7 +838,7 @@ private fun HeroSection(
             Spacer(Modifier.size(8.dp))
             Text(
                 text = statusLabel,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.inPhoneFont(),
                 color = visual.color,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),
@@ -888,7 +889,7 @@ private fun HeroSection(
                 }
                 shipment.orderId?.let { append(" · Order $it") }
             },
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmall.inPhoneFont(),
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -947,7 +948,7 @@ private fun RedirectHandoffCard(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = newTrackingNumber,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmall.inPhoneFont(),
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.height(14.dp))
@@ -962,7 +963,7 @@ private fun RedirectHandoffCard(
                         Column {
                             Text(
                                 text = "Connecting…",
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.titleSmall.inPhoneFont(),
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
@@ -1594,7 +1595,7 @@ private fun TimelineNode(
             }
             Text(
                 text = story.title,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.inPhoneFont(),
                 fontWeight = if (isFirst) FontWeight.SemiBold else FontWeight.Medium,
                 color = if (isFirst) {
                     MaterialTheme.colorScheme.onSurface

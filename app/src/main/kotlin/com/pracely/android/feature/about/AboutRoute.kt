@@ -57,6 +57,7 @@ import com.pracely.android.BuildConfig
 import com.pracely.android.ui.brand.PracelyBrandPillars
 import com.pracely.android.ui.brand.PracelyRouteArt
 import com.pracely.android.ui.brand.PracelyTagline
+import com.pracely.android.ui.brand.PracelyWordmark
 import com.pracely.android.ui.share.SUPPORT_EMAIL
 import com.pracely.android.ui.share.emailSupport
 import com.pracely.core.ui.PracelyBrowser
@@ -97,6 +98,7 @@ fun AboutRoute(
                     "Apache License 2.0: AndroidX (including Room, WorkManager, DataStore and Compose), " +
                         "Material 3, Hilt, Kotlin with Coroutines and Serialization, OkHttp and Timber.\n\n" +
                         "BSD 2-Clause License: MapLibre Native.\n\n" +
+                        "SIL Open Font License 1.1: Quicksand, © 2011 The Quicksand Project Authors.\n\n" +
                         "Google's Play In-App Review library is not open source. It comes under the " +
                         "Play Core Software Development Kit Terms of Service.\n\n" +
                         "Maps: OpenFreeMap tiles, © OpenMapTiles, data from OpenStreetMap contributors.\n\n" +
@@ -173,19 +175,15 @@ fun AboutRoute(
                             },
                         ),
                 ) {
-                    PracelyRouteArt()
+                    PracelyRouteArt(symbolSize = 112.dp)
                     Spacer(Modifier.height(24.dp))
-                    Text(
-                        text = "Pracely",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(Modifier.height(4.dp))
+                    PracelyWordmark(height = 52.dp, contentDescription = "Pracely")
+                    Spacer(Modifier.height(16.dp))
                     PracelyTagline()
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "A local-first delivery tracker\nfor India",
-                        style = MaterialTheme.typography.bodyLarge,
+                        text = "A local-first delivery tracker for India",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )

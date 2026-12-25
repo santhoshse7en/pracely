@@ -126,7 +126,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.pracely.android.feature.review.launchInAppReview
-import com.pracely.android.ui.brand.PracelyBrandSymbol
+import com.pracely.android.ui.brand.PracelyLogo
 import com.pracely.android.ui.brand.PracelyRouteArt
 import com.pracely.android.ui.clipboard.ClipboardSuggestion
 import com.pracely.android.ui.clipboard.copiedItem
@@ -149,6 +149,8 @@ import com.pracely.core.ui.component.rememberIdleMotion
 import com.pracely.core.ui.component.shipmentStatusColor
 import com.pracely.core.ui.icon.PracelyIcons
 import com.pracely.core.ui.theme.PracelySpacing
+import com.pracely.core.ui.theme.inPhoneFont
+import com.pracely.core.ui.theme.isLargeText
 import com.pracely.domain.copy.HomeCardCopy
 import com.pracely.domain.copy.HomeWeatherCopy
 import com.pracely.domain.copy.PrivacyCopy
@@ -285,17 +287,12 @@ fun HomeRoute(
                                     onClick = { resetToHomeSurface() },
                                     onClickLabel = "Go to Home",
                                 )
-                                .padding(end = 8.dp)
+                                // The bar insets its title 16 dp, and the list below 20.
+                                .padding(start = 4.dp, end = 8.dp)
                                 .semantics { contentDescription = "Pracely Home" },
                         ) {
-                            PracelyBrandSymbol(size = 28.dp, contentDescription = null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Pracely",
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            // The row already says "Pracely Home".
+                            PracelyLogo(height = 26.dp, contentDescription = null)
                         }
                     },
                     actions = {
@@ -545,7 +542,7 @@ private fun HomeWeatherHeader(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = lastSeenPlace,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmall.inPhoneFont(),
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
                     )
@@ -1626,7 +1623,7 @@ private fun ShipmentCard(
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
+                        maxLines = if (isLargeText()) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
@@ -1681,7 +1678,7 @@ private fun ShipmentCard(
         Spacer(Modifier.height(PracelySpacing.xxs))
         Text(
             text = snapshot.statusLine,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmall.inPhoneFont(),
             fontWeight = FontWeight.SemiBold,
             color = statusColor,
             maxLines = 1,

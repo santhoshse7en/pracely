@@ -22,7 +22,7 @@ python3 docs/play/build_store_graphics.py
 
 The map needs a network that doesn't inspect traffic. Where one does, the script keeps the old map picture and says so.
 
-The last command needs macOS, Google Chrome and Pillow.
+The last command needs macOS, Google Chrome and Pillow. With `--icon` it rebuilds only `icon.png`, which also works on Windows with Edge.
 
 ## Play Console
 
