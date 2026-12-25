@@ -162,7 +162,7 @@ object CourierBindingModule {
                 AllcargoCourierProvider(httpClient = okHttpClient, ioDispatcher = dispatchers.io),
                 ShreeMarutiCourierProvider(httpClient = okHttpClient, ioDispatcher = dispatchers.io),
                 StCourierCourierProvider(),
-                TrackonCourierProvider(),
+                TrackonCourierProvider(httpClient = okHttpClient, ioDispatcher = dispatchers.io),
                 IndiaPostCourierProvider(),
             ),
         )

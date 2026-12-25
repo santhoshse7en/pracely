@@ -17,6 +17,23 @@ Website-fallback provider for **ST Courier Pvt Ltd** (Tamil Nadu / South India n
 
 SMS / share text that names “ST Courier” / “ST Couriers” wins via `ShipmentExtractor` aliases.
 
+## Why it isn't tracked in the app yet
+
+Checked on 25 December 2026 with a made-up number:
+
+1. `POST https://stcourier.com/track/doCheck` (`awb_no`) answers
+   `{"code":200,"msg":"Track Shipment"}` even when the number doesn't exist, so
+   the reply says nothing about the package.
+2. `GET /track/shipment` with the same `ci_session` cookie then shows the result.
+   For an unknown number that is "Sorry, Invalid AWB Number..!".
+
+The website's own form accepts exactly 11 digits.
+
+What a **successful** result looks like is still unknown, and nothing in the page
+describes it. A parser written now would be a guess.
+
 ## Next
 
-DIRECT mapper only after capturing a live success response as a fixture (cookie + HTML table or JSON). Prefer proxy if ST offers a contractual API later.
+Save the result page for a real package, change every personal detail and number
+in it, add it under `courier/src/test/resources/stcourier/`, then build the
+mapper from it and switch this provider to `DIRECT`.

@@ -16,6 +16,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - Home cards offer their swipe actions, such as archive and delete, in the TalkBack actions menu
 - "Report a problem" on the package screen opens an email you can read first, without your tracking number
 - An occasional Google Play rating card after tracked deliveries
+- Trackon packages are tracked inside the app
 
 ### Changed
 
