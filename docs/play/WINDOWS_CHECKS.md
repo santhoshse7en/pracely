@@ -12,9 +12,10 @@ These couldn't be done on the Mac, either because its network inspects secure tr
 | 2. Courier formats | Courier websites still answer as expected | PC | Yes |
 | 3. Real packages | Ekart and Trackon really update | PC, phone, real numbers | Yes |
 | 4. Journey map | The map loads | PC, phone | Yes |
-| 5. Internal testing | The Play build updates and behaves on a phone | Phone, 2.0.0 uploaded | Yes, before Production |
+| 5. Update and phone checks | Updating from 1.0.6 keeps everything, and the app behaves on a phone | PC, phone | Yes |
+| 6. Internal testing | The real Google Play update works | Phone, 2.0.0 uploaded | Yes, before Production |
 
-Parts 1 to 4 can be done now. Part 5 has to wait until 2.0.0 is on Internal testing.
+Parts 1 to 5 can be done now. Only part 6 has to wait until 2.0.0 is on Internal testing.
 
 ## Set up (once)
 
@@ -100,14 +101,40 @@ On the same phone, open a package that has scans from at least two places.
 - [ ] The full-screen map loads, and the clock and battery stay readable
 - [ ] In airplane mode, a map that can't load says so and offers to try again
 
-## 5. After 2.0.0 is on Internal testing
+## 5. Update from 1.0.6 and phone checks
 
-Use a phone that has **1.0.6 from Google Play** with a few packages saved. Export a backup first: **Settings → Export data**.
+This uses the `benchmark` build: the release build, signed with this PC's debug key so it can be installed directly.
+
+**If the phone has Pracely from Google Play, save its data first.** The test build can't install over it, because the signing keys differ, and uninstalling deletes its packages. In the app, use **Settings → Export data** and check that the file is saved outside the app. Then uninstall Pracely. A spare phone avoids this.
+
+Build both versions on the same PC, so that both get the same key:
+
+```powershell
+git switch --detach 76a3cae
+.\gradlew.bat :app:assembleBenchmark
+Copy-Item app\build\outputs\apk\benchmark\app-benchmark.apk ..\pracely-old.apk
+git switch develop
+.\gradlew.bat :app:assembleBenchmark
+Copy-Item app\build\outputs\apk\benchmark\app-benchmark.apk ..\pracely-new.apk
+```
+
+`76a3cae` is the 1.0.6 release. Install it:
+
+```powershell
+adb install ..\pracely-old.apk
+```
+
+Open it and add a few packages, or import your backup. Rename one and make one a favorite. Then update without uninstalling:
+
+```powershell
+adb install -r ..\pracely-new.apk
+```
+
+Until the version is raised, both builds say 1.0.6. The new logo shows that the update worked.
 
 **Update**
 
-- [ ] Update to 2.0.0 through Google Play, without uninstalling
-- [ ] Every package, name, favorite and timeline is still there
+- [ ] The app opens, and every package, name, favorite and timeline is still there
 - [ ] The new icon and launch screen appear
 
 **Privacy**
@@ -139,6 +166,16 @@ adb shell am start-activity -W -n com.pracely.android/.MainActivity
 - [ ] The middle value is 500 ms or less. This measures the first frame only
 - [ ] The app can be used within about 1 second
 
+When you finish, export if you want to keep anything, uninstall the test build and install Pracely from Google Play again. Then import your backup. Both versions use the same backup format, but keep your original file until you have checked the packages.
+
+## 6. After 2.0.0 is on Internal testing
+
+This is short, because part 5 covers the rest. Use a phone that has 1.0.6 **from Google Play** with a few packages saved, and export a backup first.
+
+- [ ] Google Play offers 2.0.0 and updates without uninstalling
+- [ ] Every package is still there, and one refreshes
+- [ ] About shows 2.0.0
+
 ## Results
 
 Fill this in and send it back.
@@ -157,5 +194,6 @@ Fill this in and send it back.
 | 5. Update from 1.0.6 | |
 | 5. Privacy and feel | |
 | 5. Cold start, middle value | |
+| 6. Google Play update | |
 
 For anything that failed, add what you saw and any error text, with tracking numbers removed.
