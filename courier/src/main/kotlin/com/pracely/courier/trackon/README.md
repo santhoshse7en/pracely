@@ -2,27 +2,35 @@
 
 ## Status
 
-**Website deep link** (`CourierAccess.UNSUPPORTED`) — detect + open
-`https://www.trackon.in/courier-tracking?awb=`.
+**Tracked in the app** (`CourierAccess.DIRECT`). **Not yet confirmed with a real
+package.**
 
-## Why not DIRECT yet
+`GET https://www.trackon.in/courier-tracking?awb={AWB}` returns a page rendered on
+the server. It needs no key, session, form token or JavaScript. Checked on
+25 December 2026 with made-up numbers.
 
-Public tracking is a CSRF form POST (no JSON):
+The older form post (`POST /courier-tracking-Multi`) now answers with an empty
+redirect. Don't use it.
 
-1. `GET /courier-tracking` → `__RequestVerificationToken` + session cookie
-2. `POST /courier-tracking-Multi` with
-   `awbMultiTrackingId`, `btnMulAwbTrack=Track`, token
+## What the page contains
 
-Unknown / old AWBs render:
+One `data-card` per number, with `data-awb`, `data-status` and `data-due`, and a
+`trk-table` whose rows are date, transaction number, location and event, newest
+first.
 
-```text
-Error ! Request Failed due to reason,
-• Not a Trackon AWB No / • Invalid Reference No / • Old Shipment.
-```
+| Part | How we know |
+|------|-------------|
+| "No tracking information" and "enter a valid AWB" messages | Seen live |
+| Card attributes, table columns and their order | Read from Trackon's `/assets/js/track.js` |
+| Date format and status wording | **Assumed** |
 
-A live **success** HTML body is still needed to pin the timeline mapper
-(Blue Dart–style fixtures). Capture one response, drop it under
-`courier/src/test/resources/trackon/`, then flip this provider to `DIRECT`.
+If the assumptions are wrong the app doesn't guess: an unreadable date is left
+out, unfamiliar wording shows as Trackon wrote it with an unknown status, and an
+unfamiliar page fails as `Parse`, which leaves the website link.
+
+To confirm it, track a real package, then compare the timeline with the website.
+Replace the constructed samples in `courier/src/test/resources/trackon/` with a
+real page that has every personal detail and number changed.
 
 ## Detect
 
@@ -33,4 +41,4 @@ A live **success** HTML body is still needed to pin the timeline mapper
 
 ## Website
 
-`https://www.trackon.in/courier-tracking?awb={AWB}`
+The same page: `https://www.trackon.in/courier-tracking?awb={AWB}`

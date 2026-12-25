@@ -93,8 +93,8 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Allcargo | ✅ DIRECT | Shipped |
 | Shree Maruti | ✅ DIRECT | Shipped |
 | India Post | 🔗 Website only | Registered; needs proxy |
-| Trackon | 🔗 Website only | Registered; DIRECT mapper next |
-| ST Courier | 🔗 Website only | Registered; DIRECT mapper next |
+| Trackon | ✅ DIRECT | Built from the layout of Trackon's own page. Still to be confirmed with a real package |
+| ST Courier | 🔗 Website only | Registered; needs a real successful result to build from |
 
 Stretch inside MVP only if stable: Ecom Express.  
 Best-effort later: Amazon Logistics, Flipkart Logistics, Professional Couriers.
@@ -117,7 +117,7 @@ Best-effort later: Amazon Logistics, Flipkart Logistics, Professional Couriers.
 Ship bar: **trust · reliability · polish** — see [`docs/play/SHIP_CRITERIA.md`](./docs/play/SHIP_CRITERIA.md).  
 Hero metric: **% of shipments refreshed without user intervention** (not courier count).
 
-- [x] ≥3 DIRECT ship-gate adapters with fixtures (9 shipped); DTDC, India Post, Trackon and ST Courier use the website fallback
+- [x] ≥3 DIRECT ship-gate adapters with fixtures (10 shipped); DTDC, India Post and ST Courier use the website fallback
 - [x] Offline read after first successful fetch
 - [x] No central personal history DB; backup rules exclude shipment DB
 - [x] Notifications meaningful + redaction mode works
@@ -155,7 +155,7 @@ Pracely feels native on Android: widgets, scanner, labels, encrypted backup, bro
 | Import / Export | ✅ JSON backup via Settings |
 | Encrypted backup file | ❌ |
 | Quiet hours + per-status notify prefs | Partial (choice of updates shipped; quiet hours not started) |
-| More couriers | In progress (proxy for DTDC / India Post; DIRECT mappers for Trackon / ST Courier) |
+| More couriers | In progress (proxy for DTDC / India Post; DIRECT mapper for ST Courier) |
 | Deep links / App Links | ✅ `pracely://shipment/{id}` |
 | Proxy cert pinning | ❌ |
 | SQLCipher evaluate | ✅ Not adopting; reasons in [PRIVACY.md](PRIVACY.md#encryption-at-rest) |
@@ -258,7 +258,7 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 
 ### M3 — Ship-gate Couriers + Closed Beta
 
-- [x] 13 providers registered (9 DIRECT, 2 `PROXY_REQUIRED`, 2 website only); DIRECT providers have fixtures (Allcargo shares Gati's)  
+- [x] 13 providers registered (10 DIRECT, 2 `PROXY_REQUIRED`, 1 website only); DIRECT providers have fixtures (Allcargo shares Gati's)  
 - [x] RefreshCoordinator + background worker  
 - [x] Clipboard assist, copy, share-out, Share target, duplicates  
 - [x] Order Inbox extraction + merchant catalog  

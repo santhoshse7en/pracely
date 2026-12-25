@@ -265,8 +265,8 @@ Copy for each courier (fill during implementation—not business logic now):
 | 8 | Gati | `DIRECT` | Public `POST /gwebforms/GatijsonDktTrack3.jsp` (`dktno=`) — consumer mobile JSON, no secrets |
 | 9 | Allcargo | `DIRECT` | Same Express JSON as Gati (post-merger brand); website `allcargologistics.com/track-shipment` |
 | 10 | Shree Maruti | `DIRECT` | Public `GET …/tracking/v2/{AWB}` (delcaper / hubops — same as SMILe tracker SPA) |
-| 11 | Trackon | `UNSUPPORTED` (website) | CSRF HTML `POST /courier-tracking-Multi`; DIRECT mapper pending live success fixture |
-| 12 | ST Courier | `UNSUPPORTED` (website) | Detection and website link only |
+| 11 | Trackon | `DIRECT` | Public tracking page (`GET /courier-tracking?awb=`), server-rendered HTML parsed on-device, with no key or session. Success layout taken from the page's own script; a real package has not been checked yet |
+| 12 | ST Courier | `UNSUPPORTED` (website) | Detection and website link only; in-app tracking needs a real successful result to build from |
 | 13 | India Post | `PROXY_REQUIRED` | CAPTCHA-gated Track & Trace / contractual CEPT API; in-app = detect + website deep link until proxy exists |
 
 ---
