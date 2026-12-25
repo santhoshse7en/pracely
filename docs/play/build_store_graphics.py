@@ -12,7 +12,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PLAY = Path(__file__).resolve().parent
@@ -52,17 +52,24 @@ box-shadow:0 40px 90px rgba(10,28,64,.32)}}.phone img{{border-radius:70px}}</sty
 
 
 def feature_html():
+    """The tagline, with the logo's pin on a delivery route that leads to the app."""
     top, bottom, ink, soft = LIGHT
+    teal = "#0F7F78"
     return f"""<meta charset=utf-8><style>{BASE}
 body{{width:1024px;height:500px;background:linear-gradient(120deg,{top},{bottom})}}
-.copy{{position:absolute;left:72px;top:96px}}.brand{{display:flex;align-items:center;gap:16px;
-font-size:40px;font-weight:700;color:{ink}}}.brand img{{height:72px}}
-h1{{margin-top:30px;font-size:58px;line-height:1.1;font-weight:700;letter-spacing:-1px;color:{ink}}}
-p{{margin-top:20px;font-size:25px;font-weight:500;color:{soft}}}
+svg{{position:absolute;left:0;top:0}}.logo{{position:absolute;left:66px;top:28px;height:132px}}
+.name{{position:absolute;left:212px;top:66px;font-size:50px;font-weight:700;color:{ink}}}
+h1{{position:absolute;left:72px;top:216px;font-size:70px;line-height:1.06;font-weight:700;
+letter-spacing:-1.5px;color:{ink}}}h1 b{{color:{teal};font-weight:inherit}}
+p{{position:absolute;left:74px;top:388px;font-size:25px;font-weight:500;color:{soft}}}
 .phone{{padding:7px;border-radius:40px;box-shadow:0 24px 50px rgba(10,28,64,.28)}}
-.phone img{{border-radius:33px}}.a{{width:250px;left:730px;top:62px}}.b{{width:220px;left:600px;top:150px}}</style>
-<div class=copy><div class=brand><img src="{LOGO.as_uri()}">Pracely</div>
-<h1>Every delivery<br>in one place</h1><p>Private package tracking for India</p></div>
+.phone img{{border-radius:33px}}.a{{width:250px;left:738px;top:62px}}.b{{width:220px;left:608px;top:150px}}</style>
+<svg width=1024 height=500 fill=none stroke="{teal}" stroke-width=4 stroke-linecap=round>
+<path d="M-10 118C40 118 70 172 132 151"/>
+<path d="M132 151C240 116 290 200 420 170S540 40 700 70S900 60 1040 20" stroke-dasharray="9 12" opacity=.6 />
+<g fill="{top}"><circle cx=420 cy=170 r=8 /><circle cx=572 cy=88 r=8 /></g></svg>
+<img class=logo src="{LOGO.as_uri()}"><div class=name>Pracely</div>
+<h1>Track simply.<br><b>Stay private.</b></h1><p>Every delivery in one place, across India</p>
 <div class="phone b"><img src="{(RAW / 'detail').as_uri()}.png"></div>
 <div class="phone a"><img src="{(RAW / 'home').as_uri()}.png"></div>"""
 
@@ -83,19 +90,13 @@ def render(name, html, width, height):
 
 def build_icon():
     """Put the mark on a plain full square: Play adds its own rounded corners and shadow."""
-    art = Image.open(BRAND / "pracely_launcher_light.png").convert("RGB")
-    left, top, right, bottom = 221, 154, 836, 883  # the mark, without the painted tile
-    pad = 24  # keeps the mark's own soft shadow
-    box = (left - pad, top - pad, right + pad, bottom + pad)
-    mark = art.crop(box)
-    # Lift only the off-white background to white, so the mark keeps its exact colours.
-    red, green, blue = mark.split()
-    lift = ImageChops.darker(ImageChops.darker(red, green), blue).point(lambda v: max(0, (v - 200) // 8))
-    mark = ImageChops.add(mark, Image.merge("RGB", (lift, lift, lift)))
-    side = round((bottom - top) / 0.78)  # mark fills 78% of the height
-    icon = Image.new("RGB", (side, side), "white")
-    icon.paste(mark, ((side - mark.width) // 2, (side - mark.height) // 2))
-    icon.resize((512, 512), Image.LANCZOS).save(OUT / "icon.png", optimize=True)
+    mark = Image.open(LOGO).convert("RGBA")
+    mark = mark.crop(mark.getchannel("A").getbbox())
+    height = round(512 * 0.76)
+    mark = mark.resize((round(mark.width * height / mark.height), height), Image.LANCZOS)
+    icon = Image.new("RGB", (512, 512), "white")
+    icon.paste(mark, ((512 - mark.width) // 2, (512 - height) // 2), mark)
+    icon.save(OUT / "icon.png", optimize=True)
 
 
 if __name__ == "__main__":

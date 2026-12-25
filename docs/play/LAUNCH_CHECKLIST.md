@@ -2,7 +2,7 @@
 
 **Ship bar:** trust · reliability · polish — not feature count.  
 Full product criteria: [`SHIP_CRITERIA.md`](./SHIP_CRITERIA.md).  
-Positioning: [`POSITIONING.md`](../../POSITIONING.md).
+Principles: [`PRODUCT_PRINCIPLES.md`](../../PRODUCT_PRINCIPLES.md).
 
 **Hero metric:** % of shipments successfully refreshed without user intervention.
 
@@ -12,14 +12,14 @@ Close these gates before promoting Internal testing → Production.
 
 ## A. Trust & Play Console
 
-- [x] Deploy [`pracely-pages`](../../pracely-pages) → `https://santhoshse7en.github.io/pracely-pages/privacy/` (HTTP 200)
+- [x] Deploy `pracely-pages` → `https://santhoshse7en.github.io/pracely-pages/privacy/` (HTTP 200)
 - [x] Confirm licenses at `https://santhoshse7en.github.io/pracely-pages/licenses/`
 - [ ] Paste privacy URL into Play Console — see [`PLAY_CONSOLE_PACK.md`](./PLAY_CONSOLE_PACK.md)
 - [ ] Fill Data Safety using [`DATA_SAFETY.md`](./DATA_SAFETY.md)
 - [ ] Paste store listing from [`STORE_LISTING.md`](./STORE_LISTING.md) (local-first delivery tracker)
-- [x] Upload feature graphic [`feature-graphic.png`](./feature-graphic.png)
+- [ ] Upload the current feature graphic [`store/feature_graphic.png`](./store/feature_graphic.png)
 - [x] Phone screenshots ready — [`SCREENSHOTS.md`](./SCREENSHOTS.md) (upload in Console)
-- [ ] Upload 4–8 phone screenshots in Play Console (files in `docs/play/screenshots/play_*.png`)
+- [ ] Upload the six captioned phone pictures in Play Console (`docs/play/store/01_home.png` to `06_privacy.png`)
 - [ ] Complete content rating questionnaire
 - [ ] Confirm contact email `santhoshse7en@gmail.com`
 - [ ] No account required (verify fresh install path)

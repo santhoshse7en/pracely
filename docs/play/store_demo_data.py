@@ -12,12 +12,19 @@ from __future__ import annotations
 import json
 import sys
 import time
+from datetime import datetime, timedelta
 
 HOUR = 3_600_000
 NOW = int(time.time() * 1000)
 
 
-def shipment(number, courier, title, status, scans, *, eta_h=None, favorite=False):
+def day_at(days, hour):
+    """`hour` o'clock on the day `days` from today."""
+    day = datetime.now().replace(hour=hour, minute=0, second=0, microsecond=0) + timedelta(days=days)
+    return int(day.timestamp() * 1000)
+
+
+def shipment(number, courier, title, status, scans, *, eta=None, favorite=False):
     """`scans` is [(hours ago, status, description, location)], oldest first."""
     events = [
         {
@@ -39,7 +46,7 @@ def shipment(number, courier, title, status, scans, *, eta_h=None, favorite=Fals
         "title": title,
         "status": status,
         "is_favorite": favorite,
-        "eta_at": NOW + int(eta_h * HOUR) if eta_h is not None else None,
+        "eta_at": eta,
         "created_at": events[0]["event_time"],
         "updated_at": last["event_time"],
         "delivered_at": last["event_time"] if status == "DELIVERED" else None,
@@ -66,17 +73,17 @@ SHIPMENTS = [
         (30, "IN_TRANSIT", "Departed facility", "Pune"),
         (16, "AT_HUB", "Arrived at facility", "Hyderabad"),
         (2, "AT_HUB", "Arrived at facility", "Bengaluru"),
-    ], eta_h=22, favorite=True),
+    ], eta=day_at(1, 18), favorite=True),
     shipment("100200300400500", "delhivery", "Running shoes", "OUT_FOR_DELIVERY", [
         (50, "PICKED_UP", "Shipment picked up", "Delhi"),
         (28, "AT_HUB", "Arrived at facility", "Nagpur"),
         (9, "AT_HUB", "Arrived at facility", "Bengaluru"),
         (1.2, "OUT_FOR_DELIVERY", "Out for delivery", "Bengaluru"),
-    ], eta_h=4),
+    ], eta=day_at(0, 21)),
     shipment("10020030040050", "xpressbees", "Coffee beans", "IN_TRANSIT", [
         (20, "PICKED_UP", "Shipment picked up", "Coimbatore"),
         (5, "IN_TRANSIT", "Departed facility", "Coimbatore"),
-    ], eta_h=46),
+    ], eta=day_at(2, 18)),
     delivered("100200300400501", "delhivery", "Desk lamp", 30, 52, "Delhi", "Nagpur", "Bengaluru"),
     delivered("100200300400502", "delhivery", "Backpack", 98, 71, "Jaipur", "Mumbai", "Bengaluru"),
     delivered("10020030041", "bluedart", "Phone case", 150, 27, "Chennai", "Chennai Airport", "Bengaluru"),

@@ -72,11 +72,14 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -137,12 +140,27 @@ fun FacilityJourneyMapDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
+        MatchSystemBarIconsToTheme()
         FacilityJourneyMapScreen(
             path = path,
             accent = accent,
             courierName = courierName,
             onClose = onDismiss,
         )
+    }
+}
+
+/** A dialog has its own window, which doesn't take the bar icon colors from the activity. */
+@Composable
+private fun MatchSystemBarIconsToTheme() {
+    val view = LocalView.current
+    val darkTheme = LocalDarkTheme.current
+    LaunchedEffect(view, darkTheme) {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(window, view).run {
+            isAppearanceLightStatusBars = !darkTheme
+            isAppearanceLightNavigationBars = !darkTheme
+        }
     }
 }
 

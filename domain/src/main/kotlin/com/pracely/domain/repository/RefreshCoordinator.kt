@@ -25,7 +25,7 @@ interface RefreshCoordinator {
         /** Always hit the network (explicit user action). */
         const val FORCE = 0L
 
-        /** Opening a detail screen only refreshes if data is older than this (FEATURE_SPEC stale TTL). */
+        /** Opening a detail screen only refreshes if data is older than this. */
         const val DETAIL_STALE_TTL_MS = 6L * 60 * 60 * 1000
 
         /** Background batch refresh never re-fetches a shipment touched within this window. */

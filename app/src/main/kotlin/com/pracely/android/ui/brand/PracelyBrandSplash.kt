@@ -20,16 +20,6 @@ import com.pracely.core.ui.theme.LocalDarkTheme
  * See `brand/README.md`. Launcher icons are separate (mark-only).
  */
 
-/** Mark-only launcher glyph matched to the active app theme. */
-@Composable
-fun pracelyBrandMarkRes(): Int {
-    return if (LocalDarkTheme.current) {
-        R.drawable.ic_launcher_foreground_dark
-    } else {
-        R.drawable.ic_launcher_foreground_light
-    }
-}
-
 /** Transparent symbol (no plate) — prefer this for About heroes and in-app marks. */
 @Composable
 fun pracelyBrandSymbolRes(): Int {
@@ -38,20 +28,6 @@ fun pracelyBrandSymbolRes(): Int {
     } else {
         R.drawable.pracely_symbol_light
     }
-}
-
-@Composable
-fun PracelyBrandMark(
-    modifier: Modifier = Modifier,
-    size: Dp = 28.dp,
-    contentDescription: String? = null,
-) {
-    Image(
-        painter = painterResource(pracelyBrandMarkRes()),
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Fit,
-        modifier = modifier.size(size),
-    )
 }
 
 /** Transparent brand symbol for floating heroes — no white/dark plate. */

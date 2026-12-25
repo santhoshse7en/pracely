@@ -2,6 +2,7 @@ package com.pracely.android.feature.about
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -45,7 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
@@ -56,12 +55,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.pracely.android.BuildConfig
 import com.pracely.android.ui.brand.PracelyBrandPillars
-import com.pracely.android.ui.brand.PracelyBrandSymbol
+import com.pracely.android.ui.brand.PracelyRouteArt
+import com.pracely.android.ui.brand.PracelyTagline
+import com.pracely.android.ui.share.SUPPORT_EMAIL
+import com.pracely.android.ui.share.emailSupport
 import com.pracely.core.ui.PracelyBrowser
 import com.pracely.core.ui.icon.PracelyIcons
 
 private const val EASTER_EGG_TAPS = 7
-private const val CONTACT_EMAIL = "santhoshse7en@gmail.com"
 private const val WEBSITE_URL = "https://santhoshse7en.github.io/pracely-pages/"
 private const val PRIVACY_URL = "https://santhoshse7en.github.io/pracely-pages/privacy/"
 private const val LICENSES_URL = "https://santhoshse7en.github.io/pracely-pages/licenses/"
@@ -81,6 +82,11 @@ fun AboutRoute(
     var showEasterEgg by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
     val version = remember { formatVersion(BuildConfig.VERSION_NAME) }
+    val contactSupport = {
+        if (!emailSupport(context, subject = "Pracely feedback")) {
+            Toast.makeText(context, "No email app found. Write to $SUPPORT_EMAIL", Toast.LENGTH_LONG).show()
+        }
+    }
 
     if (showLicenses) {
         AlertDialog(
@@ -167,22 +173,15 @@ fun AboutRoute(
                             },
                         ),
                 ) {
-                    PracelyBrandSymbol(
-                        size = 128.dp,
-                        modifier = Modifier.shadow(
-                            elevation = 3.dp,
-                            shape = RoundedCornerShape(28.dp),
-                            clip = false,
-                            ambientColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                            spotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                        ),
-                    )
+                    PracelyRouteArt()
                     Spacer(Modifier.height(24.dp))
                     Text(
                         text = "Pracely",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                     )
+                    Spacer(Modifier.height(4.dp))
+                    PracelyTagline()
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = "A local-first delivery tracker\nfor India",
@@ -345,14 +344,7 @@ fun AboutRoute(
                     AboutLinkRow(
                         icon = Icons.Outlined.Email,
                         title = "Contact",
-                        onClick = {
-                            context.startActivity(
-                                Intent(Intent.ACTION_SENDTO).apply {
-                                    data = Uri.parse("mailto:$CONTACT_EMAIL")
-                                    putExtra(Intent.EXTRA_SUBJECT, "Pracely feedback")
-                                },
-                            )
-                        },
+                        onClick = contactSupport,
                     )
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
@@ -406,14 +398,7 @@ fun AboutRoute(
                     AboutLinkRow(
                         icon = Icons.Outlined.Email,
                         title = "Contact support",
-                        onClick = {
-                            context.startActivity(
-                                Intent(Intent.ACTION_SENDTO).apply {
-                                    data = Uri.parse("mailto:$CONTACT_EMAIL")
-                                    putExtra(Intent.EXTRA_SUBJECT, "Pracely feedback")
-                                },
-                            )
-                        },
+                        onClick = contactSupport,
                     )
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),

@@ -54,7 +54,10 @@ Practical Play Console approach used by similar local-first apps:
    - No sale of data.  
    - No advertising partners.
 
-5. **Optional crash reporting**  
+5. **Problem reports**  
+   - “Report a problem” opens a draft in the user's own email app, after showing the text. It leaves out the tracking number, package name and notes. The user decides whether to send it.
+
+6. **Optional crash reporting**  
    - Currently **not wired**. Leave crash stacks undeclared until an SDK ships and is opt-in.  
    - When added: declare App info and performance → Crash logs, optional, user-controlled.
 
@@ -96,4 +99,4 @@ No `CAMERA`, SMS, location or Wi-Fi state permissions. MapLibre declares locatio
 - [ ] Privacy policy URL returns 200  
 - [ ] This form matches the shipping APK  
 - [ ] About screen privacy link opens the same URL  
-- [ ] Store listing courier claims match in-app reality (3 DIRECT + 2 website)
+- [ ] Store listing courier claims match the README's courier table, and each in-app courier really updates (Ekart doesn't at the moment)

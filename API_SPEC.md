@@ -38,14 +38,10 @@ interface CourierProvider {
     fun detect(trackingNumber: TrackingNumber): DetectionResult
 
     suspend fun track(trackingNumber: TrackingNumber): Outcome<TrackingSnapshot>
+
+    /** The courier's own page for this number, or null when there is none. */
+    fun trackingWebsiteUrl(trackingNumber: TrackingNumber): String? = null
 }
-```
-
-Optional future (not MVP interface surface unless needed):
-
-```kotlin
-fun trackingWebsiteUrl(trackingNumber: TrackingNumber): String?
-fun normalize(trackingNumber: TrackingNumber): TrackingNumber
 ```
 
 ### 2.2 `CourierRegistry`
@@ -60,7 +56,7 @@ interface CourierRegistry {
 
 ### 2.3 Capabilities
 
-| Capability | Meaning | Required for MVP track? |
+| Capability | Meaning | Required? |
 |------------|---------|-------------------------|
 | `TRACK` | Can return `TrackingSnapshot` | **Yes** for ship-gate couriers |
 | `DETECT` | Heuristic ID recognition | Strongly preferred |
@@ -73,7 +69,7 @@ A provider without `TRACK` must be `UNSUPPORTED` or catalog-only.
 | Access | Behavior |
 |--------|----------|
 | `DIRECT` | Device HTTPS to courier (preferred) |
-| `PROXY_REQUIRED` | Via Pracely relay; disclose in Privacy Center when used |
+| `PROXY_REQUIRED` | Via the Pracely proxy; say so in the in-app privacy text when used |
 | `UNSUPPORTED` | UI offers open-website / manual only |
 
 ---
@@ -86,13 +82,13 @@ A provider without `TRACK` must be `UNSUPPORTED` or catalog-only.
 |-------|-------|
 | `trackingNumber` | Non-blank; provider may normalize (trim, uppercase) |
 | Implicit | Network via injected OkHttp/client; timeouts from `NetworkDefaults` |
-| Must **not** receive | Notes, labels, user id, advertising id, precise location |
+| Must **not** receive | Notes, user id, advertising id, precise location |
 
 ### `detect(trackingNumber)`
 
 | Input | Rules |
 |-------|-------|
-| Local only | **No network** in MVP detect |
+| Local only | **No network** |
 | Output | `DetectionResult(courierId, confidence)` |
 
 | Confidence | UI behavior |
@@ -152,11 +148,11 @@ Providers should be **mostly side-effect free** per call. Retries live in `Refre
 
 | Case | Policy |
 |------|--------|
-| `Network` | Exp backoff + jitter; max 3 attempts per enqueue |
+| `Network` | Up to 2 retries, after 1 and 2 seconds |
 | `Parse` / `NotFound` / `Validation` | No auto-retry |
-| `Blocked` | No tight retry; mark error; longer cooldown |
-| User pull-to-refresh | Single expedited attempt (quota-aware) |
-| Periodic worker | One pass per shipment per run; respect min interval |
+| `Blocked` | No retry; the whole courier is left alone for 15 minutes |
+| Pulling to refresh | Skips a shipment checked in the last minute |
+| Periodic worker | One pass per shipment per run; skips one checked in the last 10 minutes |
 
 **Provider-level:** idempotent GETs only; no mutating courier APIs.
 
@@ -166,19 +162,17 @@ Providers should be **mostly side-effect free** per call. Retries live in `Refre
 
 | Layer | Rule |
 |-------|------|
-| Global | Max 2–3 concurrent tracks |
-| Per shipment | Min interval (e.g. 15–30 min background; softer on manual) |
-| Per courier | Cooldown on 429/5xx storms |
+| Per shipment | One request at a time, with the minimum gaps above |
+| Per courier | One request at a time; 15 minute pause after `Blocked` |
+| Across couriers | Side by side, so a slow one doesn't hold up the rest |
 | Detect | Free (local) |
-| Proxy | Edge rate limits (infra); client still backs off |
-
-Providers may expose `suggestedMinIntervalMs: Long?` later—optional.
+| Proxy | Limits requests per address; the app still backs off |
 
 ---
 
 ## 8. Authentication
 
-| Pattern | MVP stance |
+| Pattern | Rule |
 |---------|------------|
 | None / public tracking page | Preferred |
 | API key in APK | **Forbidden** |
@@ -213,7 +207,7 @@ See `STATUS_SYSTEM.md`.
 | Order | Coordinator assigns `sortKey`; provider events should be oldest→newest if possible |
 | Dedupe | `fingerprint` unique per shipment |
 | Empty timeline | Allowed if status-only; UI shows header status + empty state |
-| Locations | Strings only; no map requirement |
+| Locations | Strings only; the app matches known places for the map |
 | Sanitization | Strip scripts; collapse whitespace; max length guard |
 
 ---
@@ -225,10 +219,11 @@ See `STATUS_SYSTEM.md`.
 3. Status mapping table + unit tests.  
 4. Golden fixtures (success, not found, weird payload).  
 5. Register in `DefaultCourierRegistry` / DI list.  
-6. Set `access` correctly; if proxy, update `PRIVACY.md` + Privacy Center.  
+6. Set `access` correctly; if proxy, update `PRIVACY.md` and the in-app privacy text.  
 7. Provide website URL template for fallback.  
 8. Manual device QA on mid-range network.  
-9. Update `COMPETITORS.md` / coverage notes if marketing claims change.  
+9. Add a case to the live format check (`courier/src/test/.../live`), using a made-up number.  
+10. Update the courier lists in `README.md`, `ROADMAP.md` and `docs/play/STORE_LISTING.md`.  
 
 **No** changes to UI modules required beyond registry pickup.
 
@@ -256,12 +251,12 @@ Copy for each courier (fill during implementation—not business logic now):
 | Website fallback | |
 | Fixtures path | `courier/src/test/resources/<id>/` |
 
-### Ship-gate order (from product)
+### Current couriers
 
 | # | Courier | Access | Track surface |
 |---|---------|--------|---------------|
 | 1 | Delhivery | `DIRECT` | Public web API (`GET /v3/track?wbn=`) |
-| 2 | Ekart | `DIRECT` | Public web API (`POST /ws/getTrackingDetails`, session + CSRF bootstrap from track page — no secrets) |
+| 2 | Ekart | `DIRECT` | Public web API (`POST /ws/getTrackingDetails`, session + CSRF bootstrap from track page — no secrets). **Failing since at least December 2026:** this address now returns Ekart's web page, so the app falls back to the website. The new address still has to be found |
 | 3 | Blue Dart | `DIRECT` | Public result page (`GET /trackdartresultthirdparty?trackNo=`), server-rendered HTML parsed on-device — no key, no session |
 | 4 | DTDC | `PROXY_REQUIRED` | Thin proxy → merchant `JSONCnTrk/getTrackDetails` (`x-access-token` server-side). App: AWB-only. See `proxy/README.md`. Website deep-link remains as fallback. |
 | 5 | Xpressbees | `DIRECT` | Public `POST /api/tracking` + ALTCHA PoW solved on-device (same as website widget); history via `GET /api/tracking/{shippingId}` |
@@ -271,7 +266,8 @@ Copy for each courier (fill during implementation—not business logic now):
 | 9 | Allcargo | `DIRECT` | Same Express JSON as Gati (post-merger brand); website `allcargologistics.com/track-shipment` |
 | 10 | Shree Maruti | `DIRECT` | Public `GET …/tracking/v2/{AWB}` (delcaper / hubops — same as SMILe tracker SPA) |
 | 11 | Trackon | `UNSUPPORTED` (website) | CSRF HTML `POST /courier-tracking-Multi`; DIRECT mapper pending live success fixture |
-| 12 | India Post | `PROXY_REQUIRED` | CAPTCHA-gated Track & Trace / contractual CEPT API; in-app = detect + website deep link until proxy exists |
+| 12 | ST Courier | `UNSUPPORTED` (website) | Detection and website link only |
+| 13 | India Post | `PROXY_REQUIRED` | CAPTCHA-gated Track & Trace / contractual CEPT API; in-app = detect + website deep link until proxy exists |
 
 ---
 
@@ -285,12 +281,6 @@ Copy for each courier (fill during implementation—not business logic now):
 | Detect NONE vs HIGH samples | Yes if DETECT |
 | No network in `detect` | Enforced by review |
 | PII absent from thrown messages | Yes |
+| Live format check with a made-up number | Yes, unless the courier's puzzle or login prevents it |
 
----
-
-## Document Control
-
-| Field | Value |
-|-------|--------|
-| **Status** | Contract — lock before first courier |
-| **Related** | `STATUS_SYSTEM.md`, `DATA_MODEL.md`, `ARCHITECTURE.md`, `PRIVACY.md` |
+The live check runs daily in GitHub Actions (`courier-formats.yml`). It catches a changed address or answer shape. It can't catch a change that shows only for real packages, and for Xpressbees it checks only the puzzle that comes before a lookup.

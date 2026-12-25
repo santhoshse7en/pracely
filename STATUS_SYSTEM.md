@@ -3,8 +3,10 @@
 # Pracely — Canonical Status System
 
 **One status model for the entire product.**  
-UI, notifications, filters, widgets, and analytics speak **only** this enum.  
-Courier-specific strings are stored as `rawStatus` for transparency—never as primary UI state.
+UI, notifications and filters speak **only** this enum.  
+The courier's own words are kept as `rawStatus` for transparency, never as the main status.
+
+The code is [`CanonicalStatus.kt`](domain/src/main/kotlin/com/pracely/domain/model/CanonicalStatus.kt).
 
 ---
 
@@ -21,19 +23,14 @@ DELIVERED
 FAILED
 DELAYED
 EXCEPTION
+REROUTED
+ATTEMPT_MISSED
+RESCHEDULED
 RETURN_IN_PROGRESS
 RETURNED
 LOST
 CANCELLED
 ```
-
-### Why this set (vs scaffold / vs minimal list)
-
-| Source | Decision |
-|--------|----------|
-| Product request (`CREATED`, `FAILED`, `LOST`, `CANCELLED`) | **Accepted** |
-| Architecture India needs (`DELAYED`, `EXCEPTION`, `RETURN_IN_PROGRESS`) | **Kept** — RTO/COD reality |
-| Scaffold `INFO_RECEIVED` | **Renamed → `CREATED`** |
 
 **Do not** add courier-branded statuses to this enum.
 
@@ -53,8 +50,11 @@ CANCELLED
 | `FAILED` | Delivery attempt failed / undelivered | “Delivery failed” |
 | `DELAYED` | Explicit delay signal | “Delayed” |
 | `EXCEPTION` | Hold, address issue, customs-like problem | “Attention needed” |
-| `RETURN_IN_PROGRESS` | Returning to shipper (RTO path) | “Return in progress” |
-| `RETURNED` | Back to shipper | “Returned” |
+| `REROUTED` | Moved to a new tracking number or destination on the way | “Shipment rerouted” |
+| `ATTEMPT_MISSED` | Went out for delivery but wasn't handed over; will be tried again | “Delivery attempt missed” |
+| `RESCHEDULED` | Pulled back to a hub; delivery postponed | “Delivery rescheduled” |
+| `RETURN_IN_PROGRESS` | Returning to shipper (RTO path) | “Returning to sender” |
+| `RETURNED` | Back to shipper | “Returned to sender” |
 | `LOST` | Declared lost / irreparably missing | “Reported lost” |
 | `CANCELLED` | Cancelled before completion | “Cancelled” |
 
@@ -74,6 +74,8 @@ CREATED → PICKED_UP → IN_TRANSIT → AT_HUB → OUT_FOR_DELIVERY → DELIVER
 * → DELAYED
 * → EXCEPTION
 OUT_FOR_DELIVERY → FAILED → OUT_FOR_DELIVERY (retry) → DELIVERED
+OUT_FOR_DELIVERY → ATTEMPT_MISSED or RESCHEDULED → OUT_FOR_DELIVERY
+* → REROUTED → IN_TRANSIT
 * → RETURN_IN_PROGRESS → RETURNED
 * → LOST
 CREATED / PICKED_UP → CANCELLED
@@ -83,12 +85,12 @@ CREATED / PICKED_UP → CANCELLED
 
 | Status | Terminal? | Background refresh |
 |--------|-----------|--------------------|
-| `DELIVERED` | Yes | Stop / rare |
-| `RETURNED` | Yes | Stop / rare |
+| `DELIVERED` | Yes | Stop |
+| `RETURNED` | Yes | Stop |
 | `LOST` | Yes | Stop |
 | `CANCELLED` | Yes | Stop |
 | `FAILED` | **No** (retries common) | Continue |
-| Others | No | Active policy |
+| Others | No | Continue |
 
 `manualDelivered` (local) treats shipment as completed for filters even if courier status differs.
 
@@ -110,7 +112,9 @@ CREATED / PICKED_UP → CANCELLED
 |--------------------|-----------------|-------|
 | … | … | … |
 
-Store beside adapter; reviewed in PR checklist.
+Keep the table beside the courier's mapper.
+
+`REROUTED`, `ATTEMPT_MISSED` and `RESCHEDULED` usually come from `ShipmentIntelligence`, which reads the pattern of recent scans, rather than from a single courier code.
 
 ---
 
@@ -132,14 +136,13 @@ Store beside adapter; reviewed in PR checklist.
 | Detail header | Same |
 | Timeline nodes | `TrackingEvent.status` |
 | Filters | Active = non-terminal (and not `manualDelivered`); Completed = terminal or manual |
-| Notifications | Fire on **canonical** transitions (see `FEATURE_SPEC.md`) |
-| Widgets (V1) | Canonical only |
+| Notifications | Fire on **canonical** transitions (section 7) |
 
 **Forbidden:** branching UI on `rawStatus` or `courierId` for core chrome (courier name/logo OK).
 
 ### Status → design tokens
 
-See `DESIGN_TOKENS.md` `status.*` colors and icon mapping. Color is never the only signal.
+See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#2-colour). Color is never the only signal.
 
 ---
 
@@ -153,42 +156,16 @@ Notify on change **into**:
 - `FAILED`
 - `DELAYED`
 - `EXCEPTION`
+- `REROUTED`
+- `ATTEMPT_MISSED`
+- `RESCHEDULED`
 - `RETURN_IN_PROGRESS`
 - `RETURNED`
 - `LOST`
 - `CANCELLED`
 
-Generally **do not** notify every `IN_TRANSIT` / `AT_HUB` hop (noise). Optional V1 fine-grained prefs.
+`IN_TRANSIT` and `AT_HUB` notify only when the status changes and the scan names a place, so the message can say where the package is. Repeated scans with the same status never notify.
 
 ---
 
-## 8. Analytics (Privacy-Preserving)
-
-If local diagnostics or opt-in telemetry ever records status:
-
-- Record **canonical enum name only**
-- Never tracking number, city, or raw status blobs
-- Prefer on-device counters
-
-MVP: no third-party analytics SDK (`ARCHITECTURE.md`).
-
----
-
-## 9. Migration from Scaffold Enum
-
-| Old (scaffold) | New (locked) |
-|----------------|--------------|
-| `INFO_RECEIVED` | `CREATED` |
-| `EXCEPTION` | `EXCEPTION` (unchanged) |
-| — | add `FAILED`, `LOST`, `CANCELLED` |
-
-Apply when implementing first courier + Room migration if any rows exist.
-
----
-
-## Document Control
-
-| Field | Value |
-|-------|--------|
-| **Status** | **Locked** |
-| **Related** | `DATA_MODEL.md`, `API_SPEC.md`, `DESIGN_TOKENS.md`, `FEATURE_SPEC.md` |
+Related: [data model](DATA_MODEL.md) · [courier API](API_SPEC.md) · [design system](DESIGN_SYSTEM.md)
