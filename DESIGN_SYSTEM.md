@@ -40,7 +40,14 @@ Screens keep 16 dp at the sides and respect the status bar, navigation bar and k
 
 ## 4. Type
 
-Material 3's default type scale. Use a named style, never a size in `sp`. Text must still fit at the largest system font size: let it wrap or scroll rather than cutting it off.
+Material 3's type scale, in two fonts:
+
+- **Quicksand** for every display, headline and title style: screen titles, card headings and big numbers. Its round letters match the logo. The theme sets it, so there is nothing to add.
+- **The phone's own font** for everything else. When a status, scan, place in a list, choice, button or tracking number uses a title style, add `.inPhoneFont()`.
+
+Quicksand ships inside the app and is never downloaded. Its license is in [`brand/fonts`](brand/fonts/Quicksand-OFL.txt).
+
+Use a named style, never a size in `sp`. Text must still fit at the largest system font size: let it wrap or scroll rather than cutting it off.
 
 ## 5. Shared components
 

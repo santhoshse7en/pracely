@@ -89,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import com.pracely.android.ui.format.formatShortRelativeAgo
 import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.component.rememberIdleMotion
+import com.pracely.core.ui.theme.inPhoneFont
 import com.pracely.domain.journey.JourneyPath
 import com.pracely.domain.journey.JourneyStop
 import com.pracely.domain.journey.JourneyStopKind
@@ -543,7 +544,7 @@ private fun LiveLocationHero(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = stop.label,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.inPhoneFont(),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -603,7 +604,7 @@ private fun ReplayControls(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = if (paused) "Paused" else "Replay journey",
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmall.inPhoneFont(),
                         fontWeight = FontWeight.SemiBold,
                     )
                     Spacer(Modifier.weight(1f))
@@ -622,7 +623,7 @@ private fun ReplayControls(
                     IconText(
                         icon = journeyStopIcon(current.kind),
                         text = current.label,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.inPhoneFont(),
                         fontWeight = FontWeight.SemiBold,
                         color = accent,
                     )
@@ -637,7 +638,7 @@ private fun ReplayControls(
                         IconText(
                             icon = journeyStopIcon(next.kind),
                             text = next.label,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleSmall.inPhoneFont(),
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -745,7 +746,7 @@ private fun CurrentFacilityCard(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stop.label,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.inPhoneFont(),
                 fontWeight = FontWeight.SemiBold,
             )
             formatShortRelativeAgo(reachedAt)?.let { ago ->
@@ -845,7 +846,7 @@ private fun ContinuousJourneyRoute(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = stop.label,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMedium.inPhoneFont(),
                             fontWeight = when {
                                 active && replaying -> FontWeight.SemiBold
                                 else -> FontWeight.Medium

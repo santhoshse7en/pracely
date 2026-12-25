@@ -29,14 +29,15 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - The last scanned place is labeled "Last seen" instead of "Next stop"
 - New line icons, a full teal palette, more even spacing and smoother screen transitions
 - Wallpaper colors are off by default. You can turn them on in Settings
-- New logo: one flat shape that is a P, a map pin and a parcel, the same in the app icon, launch screen, notifications and app
+- New logo: one flat shape that is a P, a map pin and a parcel, the same in the app icon, launch screen, notifications and app, with the name in matching rounded lettering
+- Titles, headings and big numbers use Quicksand, a rounded font that matches the logo. It is built into the app
 - About and the empty Home screen show the Pracely logo on a delivery route, and About shows the tagline "Track simply. Stay private."
 
 ### Fixed
 
 - Ekart packages update in the app again, after Ekart moved its tracking service
 - TalkBack no longer goes silent on the package screen or repeats Home cards
-- Labels and icons fit at large text sizes, and weak text has more contrast
+- Labels, icons and package names on Home fit at large text sizes, and weak text has more contrast
 - Backups are checked after saving, and rotating the phone during an export no longer leaves an empty file
 - Opening the app no longer flashes the wrong theme when yours differs from the phone's
 - Decorative looping animations stay still while TalkBack is on

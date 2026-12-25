@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pracely.core.ui.component.CourierLogo
+import com.pracely.core.ui.theme.inPhoneFont
 import com.pracely.domain.model.CourierId
 
 /** Bottom sheet to pick a courier; [likely] matches for the number come first. */
@@ -138,7 +139,7 @@ private fun CourierSheetRow(
         Spacer(Modifier.size(12.dp))
         Text(
             text = option.name,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.inPhoneFont(),
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             modifier = Modifier.weight(1f),
         )

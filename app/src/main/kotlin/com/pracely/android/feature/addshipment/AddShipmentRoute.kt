@@ -89,6 +89,7 @@ import com.pracely.core.ui.component.CourierLogo
 import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.component.PackageKindAvatar
 import com.pracely.core.ui.component.rememberIdleMotion
+import com.pracely.core.ui.theme.inPhoneFont
 import com.pracely.domain.intelligence.PackageIntelligence
 import com.pracely.domain.merchant.Merchant
 import com.pracely.domain.merchant.displayLabel
@@ -388,7 +389,7 @@ private fun TrackPackageButton(
     ) {
         Text(
             text = "Track package",
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.inPhoneFont(),
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.size(4.dp))

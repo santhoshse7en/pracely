@@ -16,11 +16,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -82,17 +78,12 @@ fun PracelyRouteArt(
     }
 }
 
-/** "Track simply. Stay private.", with the promise in the brand color. */
+/** The tagline, kept quiet so that the logo above it leads. */
 @Composable
 fun PracelyTagline(modifier: Modifier = Modifier) {
-    val accent = MaterialTheme.colorScheme.primary
     Text(
-        text = buildAnnotatedString {
-            append("Track simply. ")
-            withStyle(SpanStyle(color = accent)) { append("Stay private.") }
-        },
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.SemiBold,
+        text = "Track simply. Stay private.",
+        style = MaterialTheme.typography.titleMedium,
         textAlign = TextAlign.Center,
         modifier = modifier,
     )

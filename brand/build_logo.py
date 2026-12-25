@@ -12,7 +12,7 @@ from math import cos, hypot, radians, sin, sqrt
 from pathlib import Path
 
 BRAND = Path(__file__).resolve().parent
-ANDROID_MARK = BRAND.parent / "core/src/main/res/drawable/ic_pracely_mark.xml"
+DRAWABLE = BRAND.parent / "core/src/main/res/drawable"
 
 TEAL = "#0F6E6A"  # the light theme's primary color
 WHITE = "#FFFFFF"
@@ -88,6 +88,13 @@ WORDMARK = (
     "M474 -44V72"
     "M506 0L539 70M572 0L522 108"
 )
+STROKE = 17
+# The name's box, out to the edges of its strokes: left, top, width, height.
+WORD_BOX = (-STROKE / 2, -44 - STROKE / 2, 572 + STROKE, 152 + STROKE)
+
+# Where the mark and the name sit beside each other in the logo.
+MARK_X, MARK_Y, MARK_SCALE = -14, 12, 0.42
+NAME_X, NAME_Y = 232, 84
 
 
 def mark_svg(color):
@@ -101,8 +108,17 @@ def logo_svg(color):
     """The mark beside the name."""
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 240">'
-        f'<path transform="translate(-14 12) scale(.42)" fill="{color}" fill-rule="evenodd" d="{MARK}"/>'
-        f'<path transform="translate(232 84)" fill="none" stroke="{color}" stroke-width="17" '
+        f'<path transform="translate({MARK_X} {MARK_Y}) scale({MARK_SCALE})" fill="{color}" fill-rule="evenodd" d="{MARK}"/>'
+        f'<path transform="translate({NAME_X} {NAME_Y})" fill="none" stroke="{color}" stroke-width="{STROKE}" '
+        f'stroke-linecap="round" stroke-linejoin="round" d="{WORDMARK}"/></svg>\n'
+    )
+
+
+def wordmark_svg(color):
+    """The name alone, for places that already show the mark."""
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{" ".join(map(n, WORD_BOX))}">'
+        f'<path fill="none" stroke="{color}" stroke-width="{STROKE}" '
         f'stroke-linecap="round" stroke-linejoin="round" d="{WORDMARK}"/></svg>\n'
     )
 
@@ -123,13 +139,72 @@ def android_vector():
 """
 
 
+def android_name(left, top):
+    """The name's strokes, with its first letter's corner at left, top."""
+    return f"""    <group
+        android:translateX="{n(left)}"
+        android:translateY="{n(top)}">
+        <path
+            android:pathData="{WORDMARK}"
+            android:strokeWidth="{STROKE}"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+"""
+
+
+def android_wide(note, width, height, body):
+    return f"""<?xml version="1.0" encoding="utf-8"?>
+<!-- {note} Written by brand/build_logo.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="{n(width / 4)}dp"
+    android:height="{n(height / 4)}dp"
+    android:viewportWidth="{n(width)}"
+    android:viewportHeight="{n(height)}">
+{body}</vector>
+"""
+
+
+def android_wordmark():
+    left, top, width, height = WORD_BOX
+    return android_wide("The Pracely name in the logo's lettering.", width, height, android_name(-left, -top))
+
+
+def android_logo():
+    """The same lockup as logo_svg, cropped to the shapes so it lines up with text."""
+    left, top = MARK_X + LEFT * MARK_SCALE, MARK_Y + TOP * MARK_SCALE
+    width = NAME_X + WORD_BOX[0] + WORD_BOX[2] - left
+    mark = f"""    <group
+        android:scaleX="{MARK_SCALE}"
+        android:scaleY="{MARK_SCALE}"
+        android:translateX="{n(MARK_X - left)}"
+        android:translateY="{n(MARK_Y - top)}">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="{MARK}" />
+    </group>
+"""
+    return android_wide(
+        "The Pracely mark beside the name.",
+        width,
+        (BOTTOM - TOP) * MARK_SCALE,
+        mark + android_name(NAME_X - left, NAME_Y - top),
+    )
+
+
 def main():
     files = {
         BRAND / "pracely_mark.svg": mark_svg(TEAL),
         BRAND / "pracely_mark_white.svg": mark_svg(WHITE),
         BRAND / "pracely_logo.svg": logo_svg(TEAL),
         BRAND / "pracely_logo_white.svg": logo_svg(WHITE),
-        ANDROID_MARK: android_vector(),
+        BRAND / "pracely_wordmark.svg": wordmark_svg(TEAL),
+        BRAND / "pracely_wordmark_white.svg": wordmark_svg(WHITE),
+        DRAWABLE / "ic_pracely_mark.xml": android_vector(),
+        DRAWABLE / "ic_pracely_logo.xml": android_logo(),
+        DRAWABLE / "ic_pracely_wordmark.xml": android_wordmark(),
     }
     for path, text in files.items():
         path.write_text(text, encoding="utf-8", newline="\n")
