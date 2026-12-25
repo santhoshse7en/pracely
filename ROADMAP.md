@@ -83,7 +83,7 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Courier | In-app refresh | Status |
 |---------|----------------|--------|
 | Delhivery | ✅ DIRECT | Shipped |
-| Ekart | ⚠️ DIRECT, failing | Ekart removed the address the app used (found December 2026). Falls back to the website until fixed |
+| Ekart | ✅ DIRECT | Moved to Ekart's new address in December 2026. Still to be confirmed with a real package |
 | Blue Dart | ✅ DIRECT | Shipped |
 | DTDC | 🔗 Website until the proxy is deployed | Registered; `PROXY_REQUIRED` |
 | Xpressbees | ✅ DIRECT | Shipped |

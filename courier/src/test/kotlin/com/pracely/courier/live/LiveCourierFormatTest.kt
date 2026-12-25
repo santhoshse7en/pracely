@@ -97,7 +97,7 @@ class LiveCourierFormatTest {
 
         val PROBES = listOf(
             Probe("000000000000", Regex("\"statusCode\"|\"success\"")) { DelhiveryCourierProvider(it) },
-            Probe("FMPC0000000000", Regex("\"errorMessage\"")) { EkartCourierProvider(it) },
+            Probe("FMPC0000000000", Regex("""^\s*\{\s*\}\s*$""")) { EkartCourierProvider(it) },
             Probe("00000000000", Regex("Records Not Found")) { BlueDartCourierProvider(it) },
             Probe("SF0000000000SIN", Regex("\"message\"")) { ShadowfaxCourierProvider(it) },
             Probe("VL0000000000000", Regex("\"remarks\"")) { ValmoCourierProvider(it) },
