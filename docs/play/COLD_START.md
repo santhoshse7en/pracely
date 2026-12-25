@@ -26,6 +26,19 @@ The Baseline Profile covers launch, adding a package and reading it. It is check
 ./gradlew :app:generateReleaseBaselineProfile
 ```
 
+## Emulator results
+
+Not a pass: the target is for a phone. These only show the direction.
+
+25 December 2026, benchmark build, Android 15 arm64 emulator on a Mac, no packages saved, `TotalTime` over 10 cold starts after one discarded:
+
+| Baseline Profile | p50 | Range |
+|---|---|---|
+| Not compiled | 416 ms | 355–724 ms |
+| Compiled | 350 ms | 276–373 ms |
+
+`TotalTime` stops at the first frame, so it doesn't cover "interactive".
+
 ## Pass / fail
 
 - [ ] p50 cold → interactive ≤ 1.0 s on a mid-range phone (e.g. 6–8 GB RAM, last 3 years)

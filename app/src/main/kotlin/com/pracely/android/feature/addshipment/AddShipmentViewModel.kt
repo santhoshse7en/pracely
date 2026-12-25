@@ -3,6 +3,8 @@ package com.pracely.android.feature.addshipment
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pracely.android.ui.clipboard.ClipboardSuggester
+import com.pracely.android.ui.clipboard.ClipboardSuggestion
 import com.pracely.android.ui.component.CourierOption
 import com.pracely.domain.courier.CourierRegistry
 import com.pracely.domain.courier.DetectionConfidence
@@ -65,6 +67,7 @@ class AddShipmentViewModel @Inject constructor(
     private val writeRepository: ShipmentWriteRepository,
     private val courierRegistry: CourierRegistry,
     private val extractor: ShipmentExtractor,
+    private val clipboardSuggester: ClipboardSuggester,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -148,31 +151,8 @@ class AddShipmentViewModel @Inject constructor(
             .map { CourierOption(it, courierName(it)) }
     }
 
-    /** True when [text] would produce a trackable candidate — used by paste suggestions. */
-    fun looksTrackable(text: String): Boolean =
-        extractor.extract(text).trackingNumber != null
-
-    /**
-     * Smart clipboard cue — prefer merchant/courier names so Paste feels intentional.
-     * e.g. "Found Xpressbees tracking number" / "Found Meesho delivery".
-     */
-    fun clipboardSmartLabel(text: String): String {
-        val candidate = extractor.extract(text)
-        candidate.merchant?.let { return "Found ${it.displayName} delivery" }
-        candidate.courierId
-            ?.takeIf { candidate.courierConfidence == DetectionConfidence.HIGH }
-            ?.let { return "Found ${courierName(it)} tracking number" }
-        val trimmed = text.trim()
-        val best = courierRegistry.detect(TrackingNumber(trimmed)).firstOrNull()
-        if (best != null && best.confidence == DetectionConfidence.HIGH) {
-            return "Found ${courierName(best.courierId)} tracking number"
-        }
-        return if (trimmed.matches(TRACKING_LIKE)) {
-            "Found tracking number in clipboard"
-        } else {
-            "Tracking details found in clipboard"
-        }
-    }
+    /** What to offer for text the user copied, or null when it isn't trackable. */
+    fun clipboardSuggestion(copied: String): ClipboardSuggestion? = clipboardSuggester.suggest(copied)
 
     fun onPackageNameChanged(value: String) {
         _uiState.update { it.copy(packageName = value) }
@@ -232,6 +212,5 @@ class AddShipmentViewModel @Inject constructor(
 
     private companion object {
         const val RICH_TEXT_MIN_LENGTH = 24
-        val TRACKING_LIKE = Regex("^[A-Za-z0-9]{8,25}$")
     }
 }

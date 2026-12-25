@@ -136,15 +136,20 @@ class ShipmentExtractor(
         val ranked = courierRegistry.all()
             .mapNotNull { provider ->
                 val keys = courierNameKeys(provider.id, provider.displayName)
-                val index = keys.mapNotNull { key ->
-                    val i = lower.indexOf(key)
-                    if (i >= 0) i else null
-                }.minOrNull() ?: return@mapNotNull null
+                val index = keys.mapNotNull { key -> wholeName(key).find(lower)?.range?.first }
+                    .minOrNull() ?: return@mapNotNull null
                 index to provider.id
             }
             .minByOrNull { it.first }
         return ranked?.second
     }
+
+    /**
+     * "gati" must not match inside "navigation", nor "st courier" inside "first courier".
+     * Website names such as "ekartlogistics.com" still count.
+     */
+    private fun wholeName(key: String): Regex =
+        Regex("""(?<!\p{L})${Regex.escape(key)}(?:logistics)?(?!\p{L})""")
 
     private fun courierNameKeys(
         id: com.pracely.domain.model.CourierId,

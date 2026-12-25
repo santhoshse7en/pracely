@@ -57,7 +57,7 @@ Each screen has a view model that exposes immutable state as a `StateFlow`; ther
 
 ### Navigation
 
-One activity. Routes: `home`, `add?sharedText=`, `shipment/{id}`, `insights`, `settings`, `about`. Notifications open `pracely://shipment/{shipmentId}`; other apps can't use that link. Text shared from another app opens `add`.
+One activity. Routes: `home`, `add?sharedText=`, `shipment/{id}`, `insights`, `settings`, `about`. Notifications open `pracely://shipment/{shipmentId}`; other apps can't use that link. Text shared from another app opens `add`, and so does the "Track package" Quick Settings tile.
 
 ## 5. Refreshing
 
@@ -110,11 +110,11 @@ The background job is one unique periodic WorkManager job: every 15, 30 (default
 | `delivery_updates` | Normal progress |
 | `exceptions` (high importance) | Problems |
 
-They are grouped, can be turned off per package or altogether, and hide details on the lock screen by default.
+They are grouped, can be turned off per package, by kind (`NotificationTopic`) or altogether, and hide details on the lock screen by default.
 
 ## 9. Security
 
-- Data sits in app-private storage, protected by Android's own file encryption. It is excluded from cloud backup and device transfer.
+- Data sits in app-private storage, protected by Android's own file encryption. It is excluded from cloud backup and device transfer. [Why not SQLCipher](PRIVACY.md#encryption-at-rest).
 - Release logs go through a redacting Timber tree. Tracking numbers are never logged.
 - No crash reporter. Google Play's own vitals are the only crash data.
 

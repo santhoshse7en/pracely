@@ -28,6 +28,7 @@ import com.pracely.android.feature.home.HomeRoute
 import com.pracely.android.feature.insights.InsightsRoute
 import com.pracely.android.feature.settings.SettingsRoute
 import com.pracely.android.feature.shipmentdetail.ShipmentDetailRoute
+import com.pracely.android.tile.TrackPackageTileService
 
 object PracelyRoutes {
     const val HOME = "home"
@@ -55,7 +56,7 @@ fun PracelyNavHost() {
     val activity = LocalActivity.current as? ComponentActivity
     DisposableEffect(navController, activity) {
         val listener = Consumer<Intent> { intent ->
-            if (!navController.handleShareIntent(intent)) {
+            if (!navController.handleShareIntent(intent) && !navController.handleTileIntent(intent)) {
                 navController.handleDeepLink(intent)
             }
         }
@@ -63,12 +64,12 @@ fun PracelyNavHost() {
         onDispose { activity?.removeOnNewIntentListener(listener) }
     }
 
-    // Cold start via the Share sheet: consume the launch intent exactly once.
-    val handledLaunchShare = rememberSaveable { mutableStateOf(false) }
+    // Cold start via the Share sheet or the tile: consume the launch intent exactly once.
+    val handledLaunchIntent = rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (!handledLaunchShare.value) {
-            handledLaunchShare.value = true
-            activity?.intent?.let { navController.handleShareIntent(it) }
+        if (!handledLaunchIntent.value) {
+            handledLaunchIntent.value = true
+            activity?.intent?.let { navController.handleShareIntent(it) || navController.handleTileIntent(it) }
         }
     }
 
@@ -88,6 +89,7 @@ fun PracelyNavHost() {
                 onSettingsClick = { navController.ifCurrent(entry) { navigate(PracelyRoutes.SETTINGS) } },
                 onInsightsClick = { navController.ifCurrent(entry) { navigate(PracelyRoutes.INSIGHTS) } },
                 onShipmentClick = { id -> navController.ifCurrent(entry) { navigate(PracelyRoutes.detail(id)) } },
+                onTrackCopied = { text -> navController.ifCurrent(entry) { navigate(PracelyRoutes.add(text)) } },
                 onBrandClick = { navController.navigateToHome() },
             )
         }
@@ -157,5 +159,15 @@ private fun NavController.handleShareIntent(intent: Intent): Boolean {
     val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
     if (text.isBlank()) return false
     navigate(PracelyRoutes.add(text))
+    return true
+}
+
+/** Opens Add for the Quick Settings tile. Returns true when consumed. */
+private fun NavController.handleTileIntent(intent: Intent): Boolean {
+    if (intent.action != TrackPackageTileService.ACTION_TRACK_PACKAGE) return false
+    // Reopening from Recents replays the tile's intent; the user asked for the app, not for Add.
+    val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+    // Already adding: keep what they typed.
+    if (!fromRecents && currentDestination?.route != PracelyRoutes.ADD) navigate(PracelyRoutes.add())
     return true
 }

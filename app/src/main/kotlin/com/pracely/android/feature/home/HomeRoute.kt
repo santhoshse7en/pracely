@@ -104,6 +104,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -127,6 +128,9 @@ import androidx.paging.compose.itemKey
 import com.pracely.android.feature.review.launchInAppReview
 import com.pracely.android.ui.brand.PracelyBrandSymbol
 import com.pracely.android.ui.brand.PracelyRouteArt
+import com.pracely.android.ui.clipboard.ClipboardSuggestion
+import com.pracely.android.ui.clipboard.copiedItem
+import com.pracely.android.ui.component.ClipboardBanner
 import com.pracely.android.ui.component.RenamePackageDialog
 import com.pracely.android.ui.format.failedRefreshLine
 import com.pracely.android.ui.format.formatRelativeAgo
@@ -174,6 +178,7 @@ fun HomeRoute(
     onSettingsClick: () -> Unit,
     onInsightsClick: () -> Unit,
     onShipmentClick: (String) -> Unit,
+    onTrackCopied: (String) -> Unit,
     onBrandClick: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -243,6 +248,14 @@ fun HomeRoute(
         if (viewModel.consumeDueReviewPrompt() && launchInAppReview(activity)) {
             viewModel.onReviewPromptLaunched()
         }
+    }
+
+    // Android only lets the app in front see the clipboard, so look again each time it is.
+    val clipboardOffer by viewModel.clipboardOffer.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val isInFront = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(viewModel, isInFront, uiState.isSearchVisible) {
+        if (isInFront && !uiState.isSearchVisible) viewModel.checkClipboard(context.copiedItem())
     }
 
     val searchFocusRequester = remember { FocusRequester() }
@@ -446,6 +459,12 @@ fun HomeRoute(
                     onUnarchive = viewModel::unarchiveShipment,
                     onRename = viewModel::updateTitle,
                     onAddClick = onAddClick,
+                    clipboardOffer = clipboardOffer,
+                    onTrackCopied = { text ->
+                        viewModel.dismissClipboardOffer()
+                        onTrackCopied(text)
+                    },
+                    onDismissCopied = viewModel::dismissClipboardOffer,
                     lastRefreshedAt = lastRefreshedAt,
                     freshnessPulse = freshnessPulse,
                     courierName = { viewModel.courierDisplayName(it) },
@@ -579,6 +598,9 @@ private fun HomeContent(
     onUnarchive: (Shipment) -> Unit,
     onRename: (Shipment, String?) -> Unit,
     onAddClick: () -> Unit,
+    clipboardOffer: ClipboardSuggestion?,
+    onTrackCopied: (String) -> Unit,
+    onDismissCopied: () -> Unit,
     lastRefreshedAt: Long?,
     freshnessPulse: HomeRefreshPulse?,
     courierName: (CourierId) -> String,
@@ -611,6 +633,19 @@ private fun HomeContent(
                 counts = counts,
                 lead = leadShipment,
             )
+        }
+        if (clipboardOffer != null) {
+            item(key = "clipboard") {
+                ClipboardBanner(
+                    label = clipboardOffer.label,
+                    actionLabel = "Track",
+                    onAction = { onTrackCopied(clipboardOffer.text) },
+                    onDismiss = onDismissCopied,
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp, vertical = PracelySpacing.xs)
+                        .animateItem(),
+                )
+            }
         }
         item(key = "filters") {
             FilterRow(

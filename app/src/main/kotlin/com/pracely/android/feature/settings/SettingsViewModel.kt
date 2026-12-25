@@ -13,6 +13,7 @@ import com.pracely.core.datastore.ThemeMode
 import com.pracely.core.datastore.UserPreferences
 import com.pracely.core.datastore.UserPreferencesRepository
 import com.pracely.core.notification.NotificationAccess
+import com.pracely.core.notification.NotificationTopic
 import com.pracely.core.notification.SystemNotifications
 import com.pracely.core.work.ShipmentRefreshWorker
 import com.pracely.domain.repository.ShipmentCounts
@@ -109,6 +110,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setNotificationsEnabled(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setNotificationsEnabled(enabled) }
+    }
+
+    fun setNotificationTopicEnabled(topic: NotificationTopic, enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setNotificationTopicEnabled(topic, enabled) }
     }
 
     /** Android's setting can change while Pracely is in the background, so ask on every return. */

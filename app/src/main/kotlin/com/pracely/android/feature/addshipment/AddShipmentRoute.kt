@@ -42,11 +42,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,6 +80,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pracely.android.ui.clipboard.ClipboardSuggestion
+import com.pracely.android.ui.component.ClipboardBanner
 import com.pracely.android.ui.component.CourierOption
 import com.pracely.android.ui.component.CourierPickerSheet
 import com.pracely.android.ui.notification.needsNotificationPermission
@@ -109,18 +109,13 @@ fun AddShipmentRoute(
     val haptics = LocalHapticFeedback.current
     val keyboard = LocalSoftwareKeyboardController.current
 
-    var clipboardSuggestion by remember { mutableStateOf<String?>(null) }
-    var clipboardLabel by remember { mutableStateOf("Found tracking number in clipboard") }
+    var clipboardSuggestion by remember { mutableStateOf<ClipboardSuggestion?>(null) }
     var showCourierSheet by remember { mutableStateOf(false) }
     var showAdvanced by remember { mutableStateOf(false) }
     var showHowItWorks by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        val clip = clipboard.getText()?.text?.trim().orEmpty()
-        if (clip.matches(TRACKING_LIKE) || (clip.length > 20 && viewModel.looksTrackable(clip))) {
-            clipboardSuggestion = clip
-            clipboardLabel = viewModel.clipboardSmartLabel(clip)
-        }
+        clipboardSuggestion = clipboard.getText()?.text?.let(viewModel::clipboardSuggestion)
     }
 
     LaunchedEffect(clipboardSuggestion) {
@@ -239,10 +234,11 @@ fun AddShipmentRoute(
                     exit = fadeOut() + shrinkVertically(),
                 ) {
                     if (suggestion != null) {
-                        SlimClipboardBanner(
-                            label = clipboardLabel,
-                            onPaste = {
-                                viewModel.onUniversalInput(suggestion)
+                        ClipboardBanner(
+                            label = suggestion.label,
+                            actionLabel = "Paste",
+                            onAction = {
+                                viewModel.onUniversalInput(suggestion.text)
                                 clipboardSuggestion = null
                             },
                             onDismiss = { clipboardSuggestion = null },
@@ -652,55 +648,6 @@ private fun HowItWorksBody() {
 }
 
 @Composable
-private fun SlimClipboardBanner(
-    label: String,
-    onPaste: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.primaryContainer,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.ContentPaste,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.size(8.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                onClick = onPaste,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-            ) {
-                Text("Paste", fontWeight = FontWeight.Bold)
-            }
-            TextButton(onClick = onDismiss) {
-                Text(
-                    text = "Dismiss",
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun MerchantCard(
     merchant: Merchant,
     orderId: String?,
@@ -792,5 +739,3 @@ private fun CourierDetectionCard(
         }
     }
 }
-
-private val TRACKING_LIKE = Regex("^[A-Za-z0-9]{8,25}$")

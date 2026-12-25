@@ -144,7 +144,8 @@ class FakeShipmentReadRepository : ShipmentReadRepository {
     override suspend fun findByTrackingNumber(
         trackingNumber: TrackingNumber,
         courierId: CourierId?,
-    ): Shipment? = null
+    ): Shipment? = shipmentsByFilter[ShipmentFilter.ALL].orEmpty()
+        .firstOrNull { it.trackingNumber == trackingNumber && (courierId == null || it.courierId == courierId) }
 
     override fun observeCounts(): Flow<ShipmentCounts> = countsFlow
 
@@ -214,6 +215,10 @@ class FakeUserPreferencesRepository : com.pracely.core.datastore.UserPreferences
     override suspend fun setAutoDeletePolicy(policy: com.pracely.core.datastore.AutoDeletePolicy) =
         Unit
     override suspend fun setNotificationsEnabled(enabled: Boolean) = Unit
+    override suspend fun setNotificationTopicEnabled(
+        topic: com.pracely.core.notification.NotificationTopic,
+        enabled: Boolean,
+    ) = Unit
     override suspend fun setLockScreenNotificationMode(
         mode: com.pracely.core.datastore.LockScreenNotificationMode,
     ) = Unit

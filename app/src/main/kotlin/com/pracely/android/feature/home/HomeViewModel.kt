@@ -6,6 +6,9 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
 import com.pracely.android.feature.review.ReviewPrompter
+import com.pracely.android.ui.clipboard.ClipboardOffers
+import com.pracely.android.ui.clipboard.ClipboardSuggestion
+import com.pracely.android.ui.clipboard.CopiedItem
 import com.pracely.domain.courier.CourierRegistry
 import com.pracely.domain.merchant.MerchantRegistry
 import com.pracely.domain.merchant.ShoppingCategory
@@ -82,6 +85,7 @@ class HomeViewModel @Inject constructor(
     private val refreshCoordinator: RefreshCoordinator,
     private val courierRegistry: CourierRegistry,
     private val reviewPrompter: ReviewPrompter,
+    private val clipboardOffers: ClipboardOffers,
 ) : ViewModel() {
 
     fun courierDisplayName(id: CourierId): String =
@@ -179,6 +183,14 @@ class HomeViewModel @Inject constructor(
                 countsByCategory
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** A copied package that isn't tracked yet; null when there is nothing to offer. */
+    val clipboardOffer: StateFlow<ClipboardSuggestion?> = clipboardOffers.current
+
+    /** Called while Home is in front. */
+    suspend fun checkClipboard(copied: CopiedItem?) = clipboardOffers.check(copied)
+
+    fun dismissClipboardOffer() = clipboardOffers.dismiss()
 
     suspend fun consumeDueReviewPrompt(): Boolean = reviewPrompter.consumeDuePrompt()
 

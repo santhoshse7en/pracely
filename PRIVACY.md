@@ -87,7 +87,7 @@ Notes, favorites, full event history. Name, email and phone are never asked for.
 | Risk | Mitigation |
 |------|------------|
 | Lock-screen notification shows tracking # | **Redaction mode** (on by default) |
-| Clipboard misuse | Suggest **only on Add screen focus**; never background listener |
+| Clipboard misuse | Read **only while Add or Home is on screen**; never a background listener. Home skips anything marked sensitive or copied over an hour ago |
 | Proxy correlation | No user IDs; minimal headers; no stored history; request limits |
 | Raw HTML holds PII fragments | **Do not store raw HTML** by default |
 | Tracking numbers in logs | Never logged; release logs are redacted |
@@ -121,6 +121,15 @@ To move to a new phone, export on the old one and import on the new one.
 ### Encryption at Rest
 
 App-private storage plus Android's file-based encryption. Encrypted backup files are on the [roadmap](ROADMAP.md).
+
+**SQLCipher: not adopting.** It would encrypt the database a second time, inside the app.
+
+- A lost, locked phone is already covered by Android's own encryption, and other apps can't open Pracely's storage.
+- The database is left out of cloud backup and device transfer, so no copy of it leaves the phone that way.
+- The key would have to be on the phone and usable whenever Pracely runs, background refresh included. Someone with full control of an unlocked phone could use it too.
+- It adds a native library to ship and keep patched, and work every time the database opens.
+
+Look at it again if Pracely gets an app lock, where the user holds the key, or any kind of sync.
 
 ---
 
@@ -204,15 +213,16 @@ Root detection, runtime tamper detection, SafetyNet/Play Integrity (unless futur
 
 ## 7. Notifications
 
-Generated on-device from diffs. May include courier + status + tracking # when not redacted. Global + per-shipment toggles. No marketing pushes.
+Generated on-device from diffs. May include courier + status + tracking # when not redacted. Global and per-shipment toggles, and a choice of which kinds of update to get. No marketing pushes.
 
 ---
 
 ## 8. Clipboard & Shared Text (smart shipment detection)
 
-- Clipboard read only as **user-visible assist on Add**; comply with Android clipboard access expectations  
+- Clipboard read only as a **user-visible assist on Add and Home**, while that screen is in front; comply with Android clipboard access expectations  
+- Home first checks what Android says about the copied item without opening it. It skips anything that isn't text, is marked sensitive or was copied over an hour ago, and reads each copied text once. It offers only a number it is sure about or a delivery message, and does nothing until the user taps "Track"  
 - Text shared via the system Share sheet (e.g. a delivery message from Messages) is parsed **entirely on-device** by the extraction engine; the raw text is processed in memory only — never transmitted, logged, or persisted. Only the fields the user confirms (tracking number, courier, merchant, order ID, title) are saved  
-- **No SMS permissions. No inbox scanning.** Pracely does not request `READ_SMS`/`RECEIVE_SMS`. Discovery is Share sheet → clipboard assist on Add → (future) opt-in notification listener  
+- **No SMS permissions. No inbox scanning.** Pracely does not request `READ_SMS`/`RECEIVE_SMS`. Discovery is Share sheet → clipboard assist on Add and Home → (future) opt-in notification listener  
 - Store / marketing must **not** say “SMS intelligence”; prefer **smart shipment detection** / **share or paste** so users and Play reviewers do not infer background SMS access  
 
 **Public line:**

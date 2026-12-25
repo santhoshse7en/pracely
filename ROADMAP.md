@@ -58,7 +58,7 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Feature | Status |
 |---------|--------|
 | Add tracking | ✅ Manual + validation + duplicate detection |
-| Clipboard assist | ✅ Only while Add is focused |
+| Clipboard assist | ✅ On Add, and on Home for numbers it is sure about |
 | Share target | ✅ `ACTION_SEND` text/plain → Add prefill |
 | Universal paste | ✅ SMS / URL / AWB via `ShipmentExtractor` |
 | Courier detect | ✅ Heuristics + confirm; merchant tie-break |
@@ -149,22 +149,22 @@ Pracely feels native on Android: widgets, scanner, labels, encrypted backup, bro
 |---------|--------|
 | Glance widget | ❌ Not started |
 | Share target | ✅ Shipped |
-| QS tile (optional) | ❌ |
+| QS tile (optional) | ✅ "Track package" opens Add |
 | Labels | ❌ (favorites + archive only) |
 | Archive IA | ✅ Shipped |
 | Import / Export | ✅ JSON backup via Settings |
 | Encrypted backup file | ❌ |
-| Quiet hours + per-status notify prefs | ❌ |
+| Quiet hours + per-status notify prefs | Partial (choice of updates shipped; quiet hours not started) |
 | More couriers | In progress (proxy for DTDC / India Post; DIRECT mapper for ST Courier) |
 | Deep links / App Links | ✅ `pracely://shipment/{id}` |
 | Proxy cert pinning | ❌ |
-| SQLCipher evaluate | ❌ |
+| SQLCipher evaluate | ✅ Not adopting; reasons in [PRIVACY.md](PRIVACY.md#encryption-at-rest) |
 | Baseline Profiles module | ✅ `:baselineprofile` |
 | `benchmark` build type | ✅ |
 | Hi/En string readiness | ❌ |
-| Performance pass | Partial |
+| Performance pass | Partial (measured on an emulator; mid-range phone still to do) |
 | Refresh policy UI | ✅ Settings (15m / 30m / 1h / Manual) |
-| Home clipboard suggestion | ❌ (Add screen only today) |
+| Home clipboard suggestion | ✅ Shipped |
 
 ### Non-Goals (V1)
 
@@ -279,4 +279,5 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 
 ### M5 — V1
 
-- [ ] Widget, labels, Home clipboard suggestion
+- [x] Home clipboard suggestion
+- [ ] Widget, labels

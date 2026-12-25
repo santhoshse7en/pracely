@@ -12,6 +12,9 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - Both privacy screens say what stays on the phone, what couriers receive and what the map service receives
 - Notes on a package, which search also finds
 - A notification switch for each package
+- Choose which delivery updates you get, such as only "Out for delivery" and "Delivered"
+- Home offers to track a tracking number or delivery message you just copied
+- A "Track package" tile for Quick Settings
 - "Share timeline" shares every scan with its date and time
 - Home cards offer their swipe actions, such as archive and delete, in the TalkBack actions menu
 - "Report a problem" on the package screen opens an email you can read first, without your tracking number
