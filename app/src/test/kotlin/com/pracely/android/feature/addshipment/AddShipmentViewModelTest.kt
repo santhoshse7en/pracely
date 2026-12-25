@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.pracely.android.testing.FakeShipmentWriteRepository
 import com.pracely.android.testing.MainDispatcherRule
+import com.pracely.android.ui.clipboard.ClipboardSuggester
 import com.pracely.courier.delhivery.DelhiveryCourierProvider
 import com.pracely.courier.registry.DefaultCourierRegistry
 import com.pracely.courier.stcourier.StCourierCourierProvider
@@ -46,6 +47,7 @@ class AddShipmentViewModelTest {
         writeRepository,
         registry,
         extractor,
+        ClipboardSuggester(extractor, registry),
         SavedStateHandle(sharedText?.let { mapOf("sharedText" to it) } ?: emptyMap()),
     )
 

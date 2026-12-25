@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.pracely.core.notification.NotificationTopic
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -106,6 +108,8 @@ data class UserPreferences(
     val refreshPolicy: RefreshPolicy = RefreshPolicy.EVERY_30_MIN,
     val autoDeletePolicy: AutoDeletePolicy = AutoDeletePolicy.NEVER,
     val notificationsEnabled: Boolean = true,
+    /** Kinds of update the user switched off. Stored this way so a new kind starts on. */
+    val mutedNotificationTopics: Set<NotificationTopic> = emptySet(),
     val lockScreenNotificationMode: LockScreenNotificationMode =
         LockScreenNotificationMode.REDACT,
 )
@@ -120,6 +124,7 @@ interface UserPreferencesRepository {
     suspend fun setRefreshPolicy(policy: RefreshPolicy)
     suspend fun setAutoDeletePolicy(policy: AutoDeletePolicy)
     suspend fun setNotificationsEnabled(enabled: Boolean)
+    suspend fun setNotificationTopicEnabled(topic: NotificationTopic, enabled: Boolean)
     suspend fun setLockScreenNotificationMode(mode: LockScreenNotificationMode)
 
     /** When Play's rating card was last requested; null if never. */
@@ -142,6 +147,9 @@ class UserPreferencesRepositoryImpl @Inject constructor(
                 runCatching { AutoDeletePolicy.valueOf(it) }.getOrNull()
             } ?: AutoDeletePolicy.NEVER,
             notificationsEnabled = prefs[Keys.NOTIFICATIONS] ?: true,
+            mutedNotificationTopics = prefs[Keys.MUTED_TOPICS].orEmpty().let { muted ->
+                NotificationTopic.entries.filterTo(mutableSetOf()) { it.name in muted }
+            },
             lockScreenNotificationMode = prefs[Keys.LOCK_SCREEN]?.let {
                 runCatching { LockScreenNotificationMode.valueOf(it) }.getOrNull()
             } ?: LockScreenNotificationMode.REDACT,
@@ -168,6 +176,13 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         dataStore.edit { it[Keys.NOTIFICATIONS] = enabled }
     }
 
+    override suspend fun setNotificationTopicEnabled(topic: NotificationTopic, enabled: Boolean) {
+        dataStore.edit { prefs ->
+            val muted = prefs[Keys.MUTED_TOPICS].orEmpty()
+            prefs[Keys.MUTED_TOPICS] = if (enabled) muted - topic.name else muted + topic.name
+        }
+    }
+
     override suspend fun setLockScreenNotificationMode(mode: LockScreenNotificationMode) {
         dataStore.edit { it[Keys.LOCK_SCREEN] = mode.name }
     }
@@ -185,6 +200,7 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         val REFRESH = stringPreferencesKey("refresh_policy")
         val AUTO_DELETE = stringPreferencesKey("auto_delete_policy")
         val NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
+        val MUTED_TOPICS = stringSetPreferencesKey("muted_notification_topics")
         val LOCK_SCREEN = stringPreferencesKey("lock_screen_notification_mode")
         val LAST_REVIEW_PROMPT = longPreferencesKey("last_review_prompt_at")
     }

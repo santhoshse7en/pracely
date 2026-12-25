@@ -29,7 +29,7 @@ interface NotificationDispatcher {
 
     /**
      * Posts a milestone notification for a status change. Honors the global
-     * notifications toggle and lock-screen redaction preference; no-ops when
+     * notifications toggle, the kinds of update switched off, and the lock-screen redaction preference; no-ops when
      * the user has revoked POST_NOTIFICATIONS.
      */
     suspend fun notifyStatusChange(
@@ -72,6 +72,7 @@ class NotificationDispatcherImpl @Inject constructor(
     ) {
         val prefs = userPreferences.preferences.first()
         if (!prefs.notificationsEnabled) return
+        if (NotificationTopic.of(shipment.status) in prefs.mutedNotificationTopics) return
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
 

@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -90,6 +91,7 @@ import com.pracely.core.datastore.AutoDeletePolicy
 import com.pracely.core.datastore.LockScreenNotificationMode
 import com.pracely.core.datastore.RefreshPolicy
 import com.pracely.core.datastore.ThemeMode
+import com.pracely.core.notification.NotificationTopic
 import com.pracely.core.notification.SystemNotifications
 import com.pracely.core.ui.theme.PracelySpacing
 import com.pracely.core.ui.theme.isLargeText
@@ -112,6 +114,7 @@ fun SettingsRoute(
     val snackbar = remember { SnackbarHostState() }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showPrivacyStorage by remember { mutableStateOf(false) }
+    var showUpdateChoices by remember { mutableStateOf(false) }
     val versionLabel = remember {
         "Version ${BuildConfig.VERSION_NAME.substringBefore("-").ifBlank { "1.0" }}"
     }
@@ -184,6 +187,15 @@ fun SettingsRoute(
                     onToggle = viewModel::setNotificationsEnabled,
                     onOpenAndroidSettings = { openAndroidNotificationSettings(context) },
                 )
+                if (prefs.notificationsEnabled) {
+                    ActionRow(
+                        icon = Icons.Outlined.Tune,
+                        title = "Choose updates",
+                        subtitle = chosenUpdatesLabel(prefs.mutedNotificationTopics),
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        onClick = { showUpdateChoices = true },
+                    )
+                }
                 PreferenceToggleRow(
                     title = "Hide lock screen details",
                     subtitle = "Show \"Shipment update\" instead of package names",
@@ -276,6 +288,14 @@ fun SettingsRoute(
         )
     }
 
+    if (showUpdateChoices) {
+        ChooseUpdatesDialog(
+            muted = prefs.mutedNotificationTopics,
+            onToggle = viewModel::setNotificationTopicEnabled,
+            onDismiss = { showUpdateChoices = false },
+        )
+    }
+
     importPreview?.let { preview ->
         ImportBackupDialog(
             preview = preview,
@@ -308,6 +328,62 @@ fun SettingsRoute(
                 TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") }
             },
         )
+    }
+}
+
+@Composable
+private fun ChooseUpdatesDialog(
+    muted: Set<NotificationTopic>,
+    onToggle: (NotificationTopic, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Choose updates") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                NotificationTopic.entries.forEach { topic ->
+                    PreferenceToggleRow(
+                        title = topic.title,
+                        subtitle = topic.subtitle,
+                        checked = topic !in muted,
+                        onToggle = { onToggle(topic, it) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Done") }
+        },
+    )
+}
+
+private val NotificationTopic.title: String
+    get() = when (this) {
+        NotificationTopic.PICKED_UP -> "Picked up"
+        NotificationTopic.ON_THE_WAY -> "On the way"
+        NotificationTopic.OUT_FOR_DELIVERY -> "Out for delivery"
+        NotificationTopic.DELIVERED -> "Delivered"
+        NotificationTopic.PROBLEMS -> "Problems"
+        NotificationTopic.RETURNS -> "Returns"
+    }
+
+private val NotificationTopic.subtitle: String
+    get() = when (this) {
+        NotificationTopic.PICKED_UP -> "The courier has your package"
+        NotificationTopic.ON_THE_WAY -> "It reached a new place"
+        NotificationTopic.OUT_FOR_DELIVERY -> "It should arrive soon"
+        NotificationTopic.DELIVERED -> "It has arrived"
+        NotificationTopic.PROBLEMS -> "Delays, missed attempts and changes"
+        NotificationTopic.RETURNS -> "It is going back to the sender"
+    }
+
+private fun chosenUpdatesLabel(muted: Set<NotificationTopic>): String {
+    val total = NotificationTopic.entries.size
+    return when (muted.size) {
+        0 -> "All updates"
+        total -> "None chosen"
+        else -> "${total - muted.size} of $total kinds"
     }
 }
 

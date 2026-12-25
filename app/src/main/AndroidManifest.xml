@@ -56,6 +56,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Only Android itself can bind this; it just opens the Add screen. -->
+        <service
+            android:name=".tile.TrackPackageTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_pracely_mark"
+            android:label="@string/tile_track_package"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Hilt owns WorkManager configuration -->
         <provider
             android:name="androidx.startup.InitializationProvider"

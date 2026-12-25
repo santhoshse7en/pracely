@@ -113,7 +113,7 @@ Courier-specific extra:
 - [ ] Still no central personal history DB  
 - [ ] Tracking # leaves device only for lookup  
 - [ ] Notes never egress  
-- [ ] Clipboard only on Add focus  
+- [ ] Clipboard only while Add or Home is in front  
 - [ ] Notification redaction default sane  
 - [ ] No analytics or crash SDK without new contract  
 - [ ] Data Safety form still accurate  

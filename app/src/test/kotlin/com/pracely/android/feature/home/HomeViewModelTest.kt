@@ -8,8 +8,11 @@ import com.pracely.android.testing.FakeShipmentWriteRepository
 import com.pracely.android.testing.FakeUserPreferencesRepository
 import com.pracely.android.testing.MainDispatcherRule
 import com.pracely.android.testing.RecordingRefreshCoordinator
+import com.pracely.android.ui.clipboard.ClipboardOffers
+import com.pracely.android.ui.clipboard.ClipboardSuggester
 import com.pracely.courier.delhivery.DelhiveryCourierProvider
 import com.pracely.courier.registry.DefaultCourierRegistry
+import com.pracely.domain.extraction.ShipmentExtractor
 import com.pracely.domain.merchant.ShoppingCategory
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.CourierId
@@ -36,13 +39,15 @@ class HomeViewModelTest {
     private val writeRepository = FakeShipmentWriteRepository()
 
     private val coordinator = RecordingRefreshCoordinator()
+    private val registry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider()))
 
     private fun viewModel() = HomeViewModel(
         readRepository = readRepository,
         writeRepository = writeRepository,
         refreshCoordinator = coordinator,
-        courierRegistry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider())),
+        courierRegistry = registry,
         reviewPrompter = ReviewPrompter(readRepository, FakeUserPreferencesRepository()),
+        clipboardOffers = ClipboardOffers(ClipboardSuggester(ShipmentExtractor(registry), registry), readRepository),
     ).let(mainDispatcherRule::finishAfterTest)
 
     @Test
