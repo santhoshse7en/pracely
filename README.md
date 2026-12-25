@@ -75,7 +75,7 @@ Pracely is vibe-coded, with guardrails. AI tools make it possible for one person
 
 - **Written contracts first.** Statuses, data model, courier API and privacy rules live in this repo, and code has to follow them.
 - **Real tests.** Courier parsers run against saved response fixtures, and database upgrades are tested from every past version.
-- **CI on every pull request.** Unit tests, Detekt, Android Lint, and debug and release builds.
+- **CI on every pull request.** Unit and device tests, formatting, Detekt, Android Lint, proxy checks, secret scanning, and debug and release builds.
 - **A short list of principles.** Reliability beats courier count. See [`PRODUCT_PRINCIPLES.md`](PRODUCT_PRINCIPLES.md).
 
 ### Stack
@@ -111,7 +111,7 @@ Set `sdk.dir` in that file to your Android SDK path, then build:
 Run the tests and static analysis:
 
 ```bash
-./gradlew test detekt
+./gradlew spotlessCheck test detekt
 ```
 
 For in-app DTDC tracking, run the [proxy](proxy/README.md) and set `pracely.proxy.baseUrl` in `local.properties`. For signed release builds, follow [`RELEASE_SIGNING.md`](docs/play/RELEASE_SIGNING.md).
@@ -132,6 +132,12 @@ For in-app DTDC tracking, run the [proxy](proxy/README.md) and set `pracely.prox
 
 Details are in [`ROADMAP.md`](ROADMAP.md).
 
+## Contributing
+
+Bug reports, courier fixes and pull requests are welcome. Start with [`CONTRIBUTING.md`](CONTRIBUTING.md), and please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately, as described in [`SECURITY.md`](SECURITY.md).
+
+**Never post a real tracking number**, because it can reveal someone's delivery.
+
 ## Documentation
 
 | Topic | Documents |
@@ -140,7 +146,7 @@ Details are in [`ROADMAP.md`](ROADMAP.md).
 | **Contracts** | [Statuses](STATUS_SYSTEM.md) · [Data model](DATA_MODEL.md) · [Courier API](API_SPEC.md) · [Features](FEATURE_SPEC.md) · [Shipment detection](ORDER_INBOX.md) · [Quality](QUALITY.md) |
 | **Design** | [Design system](DESIGN_SYSTEM.md) · [Design tokens](DESIGN_TOKENS.md) · [Brand assets](brand/README.md) |
 | **Architecture** | [Architecture](ARCHITECTURE.md) · [Architecture review](ARCHITECTURE_REVIEW.md) · [Repo review](REPO_REVIEW.md) · [Production review](PRODUCTION_REVIEW.md) |
-| **Release** | [Play Store pack](docs/play/README.md) · [Launch checklist](docs/play/LAUNCH_CHECKLIST.md) · [Legal pages](docs/legal/DEPLOY.md) |
+| **Release** | [Changelog](CHANGELOG.md) · [Release signing](docs/play/RELEASE_SIGNING.md) · [Play Store pack](docs/play/README.md) · [Launch checklist](docs/play/LAUNCH_CHECKLIST.md) · [Legal pages](docs/legal/DEPLOY.md) |
 
 ## License
 

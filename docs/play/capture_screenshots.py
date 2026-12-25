@@ -3,16 +3,18 @@
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
 
-ADB = "/Users/santhosh.kumar/Library/Android/sdk/platform-tools/adb"
+ADB = shutil.which("adb") or os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
 DEV = "emulator-5554"
 PKG = "com.pracely.android.debug"
 ACTIVITY = f"{PKG}/com.pracely.android.MainActivity"
-ROOT = Path("/Users/santhosh.kumar/Desktop/sdk/pracely")
+ROOT = Path(__file__).resolve().parents[2]
 PLAY = ROOT / "docs/play/screenshots"
 CANON = ROOT / "docs/screenshots"
 UI = Path("/tmp/pracely-capture-ui.xml")

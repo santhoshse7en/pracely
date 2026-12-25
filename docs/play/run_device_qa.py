@@ -6,16 +6,17 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-ADB = "/Users/santhosh.kumar/Library/Android/sdk/platform-tools/adb"
+ADB = shutil.which("adb") or os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
 PKG = "com.pracely.android.debug"
 ACTIVITY = f"{PKG}/com.pracely.android.MainActivity"
 UI = Path("/tmp/pracely-qa-ui.xml")
-OUT = Path("/Users/santhosh.kumar/Desktop/sdk/pracely/docs/play/DEVICE_QA_RESULTS.json")
+OUT = Path(__file__).resolve().parent / "DEVICE_QA_RESULTS.json"
 
 # A real tracking number reveals someone's delivery, so none are kept in this repo.
 # Pass live ones in the environment; couriers without one are skipped.
