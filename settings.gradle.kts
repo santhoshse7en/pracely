@@ -15,7 +15,7 @@ pluginManagement {
 plugins {
     // Auto-provisions the JDK 17 toolchain required by the modules, regardless of
     // which JDK runs Gradle itself (Studio's JBR 21, system JDK, etc.).
-    id("org.gradle.toolchains.foojay-resolver-convention") version "0.9.0"
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
 dependencyResolutionManagement {
