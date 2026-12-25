@@ -155,7 +155,7 @@ object CourierBindingModule {
                     ioDispatcher = dispatchers.io,
                     proxyBaseUrl = BuildConfig.PROXY_BASE_URL,
                 ),
-                XpressbeesCourierProvider(httpClient = okHttpClient, ioDispatcher = dispatchers.io),
+                XpressbeesCourierProvider(),
                 ShadowfaxCourierProvider(httpClient = okHttpClient, ioDispatcher = dispatchers.io),
                 ValmoCourierProvider(httpClient = okHttpClient, ioDispatcher = dispatchers.io),
                 GatiCourierProvider(httpClient = okHttpClient, ioDispatcher = dispatchers.io),

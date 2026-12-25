@@ -44,7 +44,7 @@ object CourierParsing {
         // Gati mobile JSON: "15-SEP-2021 16:49" (uppercase month abbreviations).
         caseInsensitiveDateTime("dd-MMM-yyyy HH:mm"),
         caseInsensitiveDateTime("dd-MMM-yyyy HH:mm:ss"),
-        // Xpressbees SPA milestones: "Jul 23, 2026 11:12"
+        // Month first: "Jul 23, 2026 11:12"
         DateTimeFormatter.ofPattern("MMM d, yyyy HH:mm", Locale.ENGLISH),
         DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm", Locale.ENGLISH),
         DateTimeFormatter.ISO_LOCAL_DATE_TIME,

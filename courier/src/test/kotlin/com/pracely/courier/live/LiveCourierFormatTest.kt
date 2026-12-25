@@ -9,17 +9,14 @@ import com.pracely.courier.shadowfax.ShadowfaxCourierProvider
 import com.pracely.courier.shreemaruti.ShreeMarutiCourierProvider
 import com.pracely.courier.trackon.TrackonCourierProvider
 import com.pracely.courier.valmo.ValmoCourierProvider
-import com.pracely.courier.xpressbees.XpressbeesCourierProvider
 import com.pracely.domain.courier.CourierProvider
 import com.pracely.domain.model.TrackingNumber
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -43,7 +40,7 @@ class LiveCourierFormatTest {
     fun couriersStillAnswerInAKnownFormat() {
         assumeTrue(System.getenv("PRACELY_LIVE_COURIER_CHECK") == "true")
 
-        val verdicts = PROBES.map(::check) + ("Xpressbees" to checkXpressbees())
+        val verdicts = PROBES.map(::check)
 
         val report = verdicts.joinToString("\n") { (name, verdict) ->
             "| $name | ${LABELS.getValue(verdict.health)} | ${verdict.reason} |"
@@ -66,21 +63,6 @@ class LiveCourierFormatTest {
         val provider = probe.provider(client(recorder))
         val outcome = runBlocking { provider.track(TrackingNumber(probe.number)) }
         return provider.displayName to CourierFormatCheck.judge(outcome, recorder.last, probe.expected)
-    }
-
-    /**
-     * Xpressbees asks for a solved puzzle before every lookup. That puzzle is there to
-     * stop automated lookups, so this only checks that it is still offered in the known form.
-     */
-    private fun checkXpressbees(): Verdict {
-        val recorder = ReplyRecorder()
-        val request = Request.Builder().url(XpressbeesCourierProvider.DEFAULT_CHALLENGE_URL).build()
-        try {
-            client(recorder).newCall(request).execute().close()
-        } catch (_: IOException) {
-            // The recorder keeps the reason.
-        }
-        return CourierFormatCheck.judgePuzzle(recorder.last)
     }
 
     private fun client(recorder: ReplyRecorder) = OkHttpClient.Builder()

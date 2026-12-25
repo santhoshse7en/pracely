@@ -45,7 +45,7 @@ Fixtures cover mappers. On a **physical phone** with network:
 | Ekart | [ ] | [ ] | [ ] | [ ] | Must be production quality |
 | Blue Dart | [ ] | [ ] | [ ] | [ ] | Must be production quality |
 | DTDC | [ ] | N/A — website | — | — | Do not claim in-app |
-| Xpressbees | [ ] | [ ] | [ ] | [ ] | Must be production quality |
+| Xpressbees | [ ] | N/A — website | — | — | Do not claim in-app |
 | Shadowfax | [ ] | [ ] | [ ] | [ ] | Must be production quality |
 | India Post | [ ] | N/A — website | — | — | Do not claim in-app |
 
@@ -83,7 +83,7 @@ Also:
 
 ## F. Honesty / non-goals
 
-- [ ] Store listing does **not** claim in-app tracking for DTDC / India Post
+- [ ] Store listing does **not** claim in-app tracking for DTDC / India Post / Xpressbees
 - [ ] About roadmap marks website-only couriers correctly
 - [ ] Privacy policy matches shipped behavior
 - [ ] Did **not** sneak in: mandatory accounts, default cloud sync, ads, AI gimmicks, vanity courier count
@@ -96,7 +96,7 @@ Also:
 |-----------|-----|
 | Trust | Policy live + Data Safety accurate + export/delete |
 | Reliability | 3 DIRECT couriers production-quality on device |
-| Website fallback | DTDC + India Post detect + deep-link |
+| Website fallback | DTDC + India Post + Xpressbees detect + deep-link |
 | Offline | Prior history readable |
 | Privacy architecture | No central user delivery history; backup excluded |
 | Android polish | M3 + a11y smoke + cold start measured |

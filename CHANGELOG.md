@@ -23,6 +23,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 
 ### Changed
 
+- Xpressbees packages open on the Xpressbees website instead of updating in the app, because their site blocks automated lookups. Saved packages keep their timeline
 - Pracely asks which courier it is when a tracking number could belong to several, instead of assuming one
 - Arrival dates come only from the courier. Estimated percentages, times and return dates are gone
 - A refresh reports how many packages updated, failed or were skipped, and shows how old a status is after a failure

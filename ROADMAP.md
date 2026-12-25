@@ -86,7 +86,7 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Ekart | ✅ DIRECT | Moved to Ekart's new address in December 2026. Still to be confirmed with a real package |
 | Blue Dart | ✅ DIRECT | Shipped |
 | DTDC | 🔗 Website until the proxy is deployed | Registered; `PROXY_REQUIRED` |
-| Xpressbees | ✅ DIRECT | Shipped |
+| Xpressbees | 🔗 Website only | Registered; their site puts an anti-bot puzzle before every lookup |
 | Shadowfax | ✅ DIRECT | Shipped |
 | Valmo | ✅ DIRECT | Shipped |
 | Gati | ✅ DIRECT | Shipped |
@@ -117,7 +117,7 @@ Best-effort later: Amazon Logistics, Flipkart Logistics, Professional Couriers.
 Ship bar: **trust · reliability · polish** — see [`docs/play/SHIP_CRITERIA.md`](./docs/play/SHIP_CRITERIA.md).  
 Hero metric: **% of shipments refreshed without user intervention** (not courier count).
 
-- [x] ≥3 DIRECT ship-gate adapters with fixtures (10 shipped); DTDC, India Post and ST Courier use the website fallback
+- [x] ≥3 DIRECT ship-gate adapters with fixtures (9 shipped); DTDC, India Post, ST Courier and Xpressbees use the website fallback
 - [x] Offline read after first successful fetch
 - [x] No central personal history DB; backup rules exclude shipment DB
 - [x] Notifications meaningful + redaction mode works

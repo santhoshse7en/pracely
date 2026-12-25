@@ -69,17 +69,6 @@ object CourierFormatCheck {
         }
     }
 
-    /** Judges the puzzle Xpressbees hands out before a lookup, without solving it. */
-    fun judgePuzzle(reply: Reply): Verdict {
-        noAnswer(reply)?.let { return it }
-        val puzzle = runCatching { Json.parseToJsonElement(reply.body) }.getOrNull() as? JsonObject
-        return if (puzzle != null && puzzle.keys.containsAll(PUZZLE_FIELDS)) {
-            Verdict(Health.OK, "still offers its puzzle in the known form (lookups aren't checked)")
-        } else {
-            unexpected(reply, "not the known puzzle")
-        }
-    }
-
     private fun noAnswer(reply: Reply): Verdict? = when {
         reply.failure is UnknownHostException ->
             Verdict(Health.CHANGED, "the address no longer exists")
@@ -116,7 +105,6 @@ object CourierFormatCheck {
         is Outcome.Failure -> outcome.error.javaClass.simpleName
     }
 
-    private val PUZZLE_FIELDS = setOf("algorithm", "challenge", "salt", "signature")
     private val REFUSED = setOf(401, 403, 429)
     private const val SERVER_ERROR = 500
 }

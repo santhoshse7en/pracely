@@ -58,12 +58,12 @@ The full contract is in [`PRIVACY.md`](PRIVACY.md).
 
 ## Supported couriers
 
-Pracely recognises 13 couriers and tracks 10 of them inside the app.
+Pracely recognises 13 couriers and tracks 9 of them inside the app.
 
 | Support | Couriers |
 |---|---|
-| **Tracks in the app** | Delhivery, Ekart, Blue Dart, Xpressbees, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti, Trackon |
-| **Opens the courier's website** | DTDC, India Post, ST Courier |
+| **Tracks in the app** | Delhivery, Ekart, Blue Dart, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti, Trackon |
+| **Opens the courier's website** | DTDC, India Post, ST Courier, Xpressbees |
 
 DTDC can also track in the app through the optional [proxy](proxy/README.md), which keeps merchant credentials on the server and out of the APK.
 
