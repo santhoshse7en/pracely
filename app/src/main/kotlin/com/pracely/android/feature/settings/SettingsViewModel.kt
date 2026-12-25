@@ -12,6 +12,8 @@ import com.pracely.core.datastore.RefreshPolicy
 import com.pracely.core.datastore.ThemeMode
 import com.pracely.core.datastore.UserPreferences
 import com.pracely.core.datastore.UserPreferencesRepository
+import com.pracely.core.notification.NotificationAccess
+import com.pracely.core.notification.SystemNotifications
 import com.pracely.core.work.ShipmentRefreshWorker
 import com.pracely.domain.repository.ShipmentCounts
 import com.pracely.domain.repository.ShipmentReadRepository
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -49,6 +52,7 @@ class SettingsViewModel @Inject constructor(
     private val writeRepository: ShipmentWriteRepository,
     private val readRepository: ShipmentReadRepository,
     private val backupFiles: BackupFiles,
+    private val notificationAccess: NotificationAccess,
 ) : ViewModel() {
 
     val preferences: StateFlow<UserPreferences> = preferencesRepository.preferences
@@ -68,6 +72,13 @@ class SettingsViewModel @Inject constructor(
 
     private val _messages = Channel<SettingsUiMessage>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
+
+    private val _systemNotifications = MutableStateFlow(SystemNotifications.ALLOWED)
+    val systemNotifications: StateFlow<SystemNotifications> = _systemNotifications.asStateFlow()
+
+    /** Fires when an import brought in packages worth being notified about. */
+    private val _askForNotifications = Channel<Unit>(Channel.CONFLATED)
+    val askForNotifications = _askForNotifications.receiveAsFlow()
 
     init {
         refreshStorageSize()
@@ -98,6 +109,11 @@ class SettingsViewModel @Inject constructor(
 
     fun setNotificationsEnabled(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setNotificationsEnabled(enabled) }
+    }
+
+    /** Android's setting can change while Pracely is in the background, so ask on every return. */
+    fun refreshSystemNotifications() {
+        _systemNotifications.value = notificationAccess.current()
     }
 
     fun setLockScreenRedaction(redact: Boolean) {
@@ -170,6 +186,9 @@ class SettingsViewModel @Inject constructor(
                 is Outcome.Success -> {
                     _importPreview.value = null
                     refreshStorageSize()
+                    if (result.value.imported > 0 && preview.hasPackagesOnTheWay() && wantsNotifications()) {
+                        _askForNotifications.send(Unit)
+                    }
                     val imported = result.value.imported
                     val skipped = result.value.skippedDuplicates
                     val message = when {
@@ -190,6 +209,9 @@ class SettingsViewModel @Inject constructor(
             }
         }
     }
+
+    private suspend fun wantsNotifications(): Boolean =
+        preferencesRepository.preferences.first().notificationsEnabled
 
     fun deleteAllData() {
         viewModelScope.launch {
@@ -222,4 +244,8 @@ class SettingsViewModel @Inject constructor(
         bytes < 1024 * 1024 -> String.format(Locale.getDefault(), "%.0f KB", bytes / 1024.0)
         else -> String.format(Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
     }
+}
+
+private fun BackupPreview.hasPackagesOnTheWay(): Boolean = details.any { (shipment, _) ->
+    !shipment.status.isTerminal && !shipment.manualDelivered && shipment.archivedAtEpochMillis == null
 }

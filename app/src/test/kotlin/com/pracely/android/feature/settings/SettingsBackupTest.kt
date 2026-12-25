@@ -21,10 +21,14 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -40,6 +44,14 @@ class SettingsBackupTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
+
+    private val viewModels = mutableListOf<SettingsViewModel>()
+
+    /** Work left on Dispatchers.IO would otherwise come back to Main after the rule has reset it. */
+    @After
+    fun finishBackgroundWork() = runBlocking {
+        viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
+    }
 
     private val uri = mockk<Uri>()
     private val readRepository = FakeShipmentReadRepository()
@@ -71,7 +83,8 @@ class SettingsBackupTest {
             writeRepository = FakeShipmentWriteRepository(),
             readRepository = repository,
             backupFiles = BackupFiles(context),
-        )
+            notificationAccess = mockk(),
+        ).also { viewModels += it }
     }
 
     @Test

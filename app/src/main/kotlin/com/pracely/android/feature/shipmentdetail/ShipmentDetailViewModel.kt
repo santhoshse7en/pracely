@@ -127,6 +127,14 @@ class ShipmentDetailViewModel @Inject constructor(
         }
     }
 
+    /** The mark hid the courier's status, so ask for it again right away. */
+    fun unmarkDelivered() {
+        viewModelScope.launch {
+            writeRepository.unmarkDelivered(shipmentId)
+            if (!isWebsiteOnlyCourier()) refresh()
+        }
+    }
+
     fun rename(title: String?) {
         viewModelScope.launch {
             when (val result = writeRepository.updateTitle(shipmentId, title)) {

@@ -152,7 +152,7 @@ fun PrivacyOnDeviceDemo(modifier: Modifier = Modifier) {
         AboutCheckLine("Timelines")
         Spacer(Modifier.height(12.dp))
         Text(
-            text = "Never uploaded. Never synced.",
+            text = "Couriers only get the tracking number.",
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
             color = accent,

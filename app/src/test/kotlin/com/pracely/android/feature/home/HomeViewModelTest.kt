@@ -20,6 +20,7 @@ import com.pracely.domain.model.TrackingEvent
 import com.pracely.domain.model.TrackingNumber
 import com.pracely.domain.repository.ShipmentFilter
 import com.pracely.domain.result.DomainError
+import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -83,12 +84,49 @@ class HomeViewModelTest {
         readRepository.detailFlow.value = detail
         val vm = viewModel()
 
-        vm.deletedShipments.test {
+        vm.undoOffers.test {
             vm.deleteShipment(detail.shipment)
             assertEquals(listOf(ShipmentId("s1")), writeRepository.deleted)
 
-            vm.undoDelete(awaitItem())
+            vm.undo(awaitItem())
             assertEquals(listOf(detail), writeRepository.imported)
+        }
+    }
+
+    @Test
+    fun markDelivered_canBeUndoneBackToHowItWas() = runTest {
+        val before = shipment("s1", "Shoes")
+        val vm = viewModel()
+
+        vm.undoOffers.test {
+            vm.markDelivered(before)
+            vm.undo(awaitItem())
+        }
+
+        assertEquals(listOf(ShipmentId("s1") to before), writeRepository.unmarkedDelivered)
+    }
+
+    @Test
+    fun archive_canBeUndoneBackToHowItWas() = runTest {
+        val before = shipment("s1", "Shoes")
+        val vm = viewModel()
+
+        vm.undoOffers.test {
+            vm.archiveShipment(before)
+            vm.undo(awaitItem())
+        }
+
+        assertEquals(listOf(ShipmentId("s1") to before), writeRepository.unarchived)
+    }
+
+    @Test
+    fun markDelivered_thatFailed_offersNoUndo() = runTest {
+        writeRepository.markDeliveredResult = Outcome.Failure(DomainError.NotFound("gone"))
+        val vm = viewModel()
+
+        vm.undoOffers.test {
+            vm.markDelivered(shipment("s1", "Shoes"))
+            expectNoEvents()
         }
     }
 

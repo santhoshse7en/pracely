@@ -29,6 +29,9 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
     val courierChanges = mutableListOf<Pair<ShipmentId, CourierId>>()
     var changeCourierResult: Outcome<Unit> = Outcome.Success(Unit)
     val deleted = mutableListOf<ShipmentId>()
+    var markDeliveredResult: Outcome<Unit> = Outcome.Success(Unit)
+    val unmarkedDelivered = mutableListOf<Pair<ShipmentId, Shipment?>>()
+    val unarchived = mutableListOf<Pair<ShipmentId, Shipment?>>()
     val imported = mutableListOf<ShipmentDetail>()
     val adoptCalls = mutableListOf<ShipmentId>()
     var adoptResult: Outcome<TrackingNumber> = Outcome.Success(TrackingNumber("10000000001"))
@@ -72,12 +75,19 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
     override suspend fun setNotificationEnabled(id: ShipmentId, enabled: Boolean): Outcome<Unit> =
         Outcome.Success(Unit)
 
-    override suspend fun markDeliveredLocally(id: ShipmentId): Outcome<Unit> =
-        Outcome.Success(Unit)
+    override suspend fun markDeliveredLocally(id: ShipmentId): Outcome<Unit> = markDeliveredResult
+
+    override suspend fun unmarkDelivered(id: ShipmentId, before: Shipment?): Outcome<Unit> {
+        unmarkedDelivered += id to before
+        return Outcome.Success(Unit)
+    }
 
     override suspend fun archiveShipment(id: ShipmentId): Outcome<Unit> = Outcome.Success(Unit)
 
-    override suspend fun unarchiveShipment(id: ShipmentId): Outcome<Unit> = Outcome.Success(Unit)
+    override suspend fun unarchiveShipment(id: ShipmentId, before: Shipment?): Outcome<Unit> {
+        unarchived += id to before
+        return Outcome.Success(Unit)
+    }
 
     override suspend fun deleteShipment(id: ShipmentId): Outcome<Unit> {
         deleted += id

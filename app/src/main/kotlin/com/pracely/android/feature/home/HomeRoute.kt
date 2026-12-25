@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Star
@@ -216,17 +217,22 @@ fun HomeRoute(
         }
     }
     LaunchedEffect(viewModel) {
-        viewModel.deletedShipments.collectLatest { deleted ->
+        viewModel.undoOffers.collectLatest { change ->
             val name = packageDisplayTitle(
-                deleted.shipment,
-                viewModel.courierDisplayName(deleted.shipment.courierId),
+                change.shipment,
+                viewModel.courierDisplayName(change.shipment.courierId),
             )
+            val done = when (change) {
+                is HomeUndo.Deleted -> "deleted"
+                is HomeUndo.MarkedDelivered -> "marked delivered"
+                is HomeUndo.Archived -> "archived"
+            }
             val result = snackbar.showSnackbar(
-                message = "$name deleted",
+                message = "$name $done",
                 actionLabel = "Undo",
                 duration = SnackbarDuration.Long,
             )
-            if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(deleted)
+            if (result == SnackbarResult.ActionPerformed) viewModel.undo(change)
         }
     }
 
@@ -1812,6 +1818,7 @@ private fun HomePrivacySheet(onDismiss: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp),
         ) {
@@ -1836,12 +1843,22 @@ private fun HomePrivacySheet(onDismiss: () -> Unit) {
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            PrivacyCopy.DATA_FLOWS.forEach { fact ->
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = fact.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = fact.detail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(modifier = Modifier.height(16.dp))
-            PrivacyCheckLine("Stored only on this device")
-            PrivacyCheckLine("No account")
-            PrivacyCheckLine("No cloud history")
-            PrivacyCheckLine("No ads")
-            PrivacyCheckLine("No analytics")
+            PrivacyCheckLine("No account or cloud history")
+            PrivacyCheckLine("No ads or analytics")
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(
                 onClick = {

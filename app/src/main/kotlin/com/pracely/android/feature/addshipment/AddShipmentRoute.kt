@@ -1,8 +1,6 @@
 package com.pracely.android.feature.addshipment
 
 import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -84,11 +82,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pracely.android.ui.component.CourierOption
 import com.pracely.android.ui.component.CourierPickerSheet
+import com.pracely.android.ui.notification.needsNotificationPermission
 import com.pracely.core.ui.component.CourierLogo
 import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.component.PackageKindAvatar
@@ -155,12 +153,7 @@ fun AddShipmentRoute(
         ActivityResultContracts.RequestPermission(),
     ) { viewModel.save() }
     val trackPackage = {
-        val needsPermission = Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) != PackageManager.PERMISSION_GRANTED
-        if (needsPermission) {
+        if (needsNotificationPermission(context)) {
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             viewModel.save()
@@ -576,7 +569,7 @@ private fun CompactPrivacyLine() {
     ) {
         IconText(
             icon = Icons.Outlined.Lock,
-            text = "Tracking history stays only on this phone.",
+            text = "Only the tracking number is sent, to the courier.",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

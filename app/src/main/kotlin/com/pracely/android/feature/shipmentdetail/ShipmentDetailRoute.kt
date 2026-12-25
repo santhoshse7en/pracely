@@ -45,6 +45,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -152,6 +153,7 @@ import com.pracely.domain.journey.JourneyStopKind
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.TrackingEvent
+import com.pracely.domain.model.canUnmarkDelivered
 import com.pracely.domain.model.displayLabel
 import com.pracely.domain.model.packageKind
 
@@ -593,7 +595,9 @@ fun ShipmentDetailRoute(
                                 courierName = viewModel.courierDisplayName(),
                                 websiteOnly = websiteOnly,
                                 websiteUrl = viewModel.websiteUrl(),
+                                canUnmarkDelivered = detail?.canUnmarkDelivered() == true,
                                 onMarkDelivered = viewModel::markDelivered,
+                                onUnmarkDelivered = viewModel::unmarkDelivered,
                             )
                         }
                     }
@@ -1098,7 +1102,9 @@ private fun ActionsSection(
     courierName: String,
     websiteOnly: Boolean,
     websiteUrl: String? = null,
+    canUnmarkDelivered: Boolean,
     onMarkDelivered: () -> Unit,
+    onUnmarkDelivered: () -> Unit,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -1195,6 +1201,17 @@ private fun ActionsSection(
                 Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Mark as delivered")
+            }
+        }
+        if (canUnmarkDelivered) {
+            TextButton(onClick = onUnmarkDelivered, modifier = Modifier.padding(top = 4.dp)) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.Undo,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("Not delivered yet")
             }
         }
     }

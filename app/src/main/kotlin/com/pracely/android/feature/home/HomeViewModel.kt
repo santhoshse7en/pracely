@@ -22,6 +22,7 @@ import com.pracely.domain.repository.ShipmentListQuery
 import com.pracely.domain.repository.ShipmentReadRepository
 import com.pracely.domain.repository.ShipmentWriteRepository
 import com.pracely.domain.result.DomainError
+import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,6 +56,21 @@ data class HomeRefreshPulse(
     val atEpochMillis: Long = System.currentTimeMillis(),
 )
 
+/** Something the user just did to a package on Home that Undo can take back. */
+sealed interface HomeUndo {
+    val shipment: Shipment
+
+    data class Deleted(val detail: ShipmentDetail) : HomeUndo {
+        override val shipment: Shipment get() = detail.shipment
+    }
+
+    /** [shipment] as it was before being marked. */
+    data class MarkedDelivered(override val shipment: Shipment) : HomeUndo
+
+    /** [shipment] as it was before being archived. */
+    data class Archived(override val shipment: Shipment) : HomeUndo
+}
+
 @Suppress("TooManyFunctions") // Thin UI-intent handlers, one per user action.
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -78,9 +94,9 @@ class HomeViewModel @Inject constructor(
     private val _refreshError = MutableSharedFlow<String>()
     val refreshError: SharedFlow<String> = _refreshError.asSharedFlow()
 
-    /** Just-deleted shipments with their timeline, so the UI can offer Undo. */
-    private val _deletedShipments = MutableSharedFlow<ShipmentDetail>()
-    val deletedShipments: SharedFlow<ShipmentDetail> = _deletedShipments.asSharedFlow()
+    /** Each change the UI should offer to undo. */
+    private val _undoOffers = MutableSharedFlow<HomeUndo>()
+    val undoOffers: SharedFlow<HomeUndo> = _undoOffers.asSharedFlow()
 
     private val filter = MutableStateFlow(ShipmentFilter.ACTIVE)
     private val searchQuery = MutableStateFlow("")
@@ -222,25 +238,33 @@ class HomeViewModel @Inject constructor(
             // Captured first: deleting the row also removes its timeline.
             val detail = readRepository.observeShipmentDetail(shipment.id).first()
             writeRepository.deleteShipment(shipment.id)
-            detail?.let { _deletedShipments.emit(it) }
+            detail?.let { _undoOffers.emit(HomeUndo.Deleted(it)) }
         }
     }
 
-    fun undoDelete(detail: ShipmentDetail) {
+    fun undo(change: HomeUndo) {
         viewModelScope.launch {
-            writeRepository.importShipmentDetails(listOf(detail))
+            when (change) {
+                is HomeUndo.Deleted -> writeRepository.importShipmentDetails(listOf(change.detail))
+                is HomeUndo.MarkedDelivered -> writeRepository.unmarkDelivered(change.shipment.id, change.shipment)
+                is HomeUndo.Archived -> writeRepository.unarchiveShipment(change.shipment.id, change.shipment)
+            }
         }
     }
 
     fun markDelivered(shipment: Shipment) {
         viewModelScope.launch {
-            writeRepository.markDeliveredLocally(shipment.id)
+            if (writeRepository.markDeliveredLocally(shipment.id) is Outcome.Success) {
+                _undoOffers.emit(HomeUndo.MarkedDelivered(shipment))
+            }
         }
     }
 
     fun archiveShipment(shipment: Shipment) {
         viewModelScope.launch {
-            writeRepository.archiveShipment(shipment.id)
+            if (writeRepository.archiveShipment(shipment.id) is Outcome.Success) {
+                _undoOffers.emit(HomeUndo.Archived(shipment))
+            }
         }
     }
 

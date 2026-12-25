@@ -299,14 +299,42 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
     override suspend fun markDeliveredLocally(id: ShipmentId): Outcome<Unit> =
         requireRow(shipmentDao.markDeliveredLocally(id.value, System.currentTimeMillis()))
 
+    override suspend fun unmarkDelivered(id: ShipmentId, before: Shipment?): Outcome<Unit> =
+        requireRow(
+            if (before != null) {
+                shipmentDao.unmarkDelivered(
+                    id = id.value,
+                    status = before.status.name,
+                    deliveredAt = before.deliveredAtEpochMillis,
+                    updatedAt = before.updatedAtEpochMillis,
+                )
+            } else {
+                shipmentDao.unmarkDelivered(
+                    id = id.value,
+                    status = latestScanStatus(id),
+                    deliveredAt = null,
+                    updatedAt = System.currentTimeMillis(),
+                )
+            },
+        )
+
+    /** The next refresh corrects this if the courier has moved on. */
+    private suspend fun latestScanStatus(id: ShipmentId): String {
+        val scans = trackingEventDao.forShipment(id.value).map { it.toDomain() }
+        val latest = scans.lastOrNull { it.eventTimeEpochMillis != null } ?: scans.lastOrNull()
+        val status = latest?.status ?: CanonicalStatus.UNKNOWN
+        val insight = ShipmentIntelligence.detect(status, scans.map { EventSignal(it.status, it.description) })
+        return (insight?.canonicalOverride ?: status).name
+    }
+
     override suspend fun archiveShipment(id: ShipmentId): Outcome<Unit> {
         val now = System.currentTimeMillis()
         return requireRow(shipmentDao.setArchivedAt(id.value, archivedAt = now, updatedAt = now))
     }
 
-    override suspend fun unarchiveShipment(id: ShipmentId): Outcome<Unit> {
-        val now = System.currentTimeMillis()
-        return requireRow(shipmentDao.setArchivedAt(id.value, archivedAt = null, updatedAt = now))
+    override suspend fun unarchiveShipment(id: ShipmentId, before: Shipment?): Outcome<Unit> {
+        val updatedAt = before?.updatedAtEpochMillis ?: System.currentTimeMillis()
+        return requireRow(shipmentDao.setArchivedAt(id.value, archivedAt = null, updatedAt = updatedAt))
     }
 
     override suspend fun deleteShipment(id: ShipmentId): Outcome<Unit> {

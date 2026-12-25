@@ -108,6 +108,15 @@ class ShipmentDetailViewModelTest {
     }
 
     @Test
+    fun unmarkDelivered_asksTheCourierWhereThePackageReallyIs() = runTest {
+        val vm = viewModel()
+        vm.unmarkDelivered()
+
+        assertEquals(listOf(ShipmentId("s1") to null), writeRepository.unmarkedDelivered)
+        assertEquals(ShipmentId("s1") to RefreshCoordinator.FORCE, coordinator.singleRefreshes.last())
+    }
+
+    @Test
     fun continueTrackingSuccessor_adoptsAndClearsHandoffWhenActive() = runTest {
         val old = shipment().copy(
             status = CanonicalStatus.REROUTED,

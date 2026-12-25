@@ -82,6 +82,19 @@ interface ShipmentDao {
     )
     suspend fun markDeliveredLocally(id: String, now: Long): Int
 
+    /** Only touches a package the user marked; a courier's own "delivered" stays. */
+    @Query(
+        """
+        UPDATE shipments SET
+            manual_delivered = 0,
+            canonical_status = :status,
+            delivered_at = :deliveredAt,
+            updated_at = :updatedAt
+        WHERE id = :id AND manual_delivered = 1
+        """,
+    )
+    suspend fun unmarkDelivered(id: String, status: String, deliveredAt: Long?, updatedAt: Long): Int
+
     @Query(
         """
         UPDATE shipments SET

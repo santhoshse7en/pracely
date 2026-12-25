@@ -1,5 +1,6 @@
 package com.pracely.android.feature.settings
 
+import android.Manifest
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,18 +28,18 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.NoAccounts
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.AlertDialog
@@ -69,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -78,17 +80,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pracely.android.BuildConfig
 import com.pracely.android.ui.format.formatClockTime
 import com.pracely.android.ui.format.formatLastUpdated
+import com.pracely.android.ui.notification.needsNotificationPermission
+import com.pracely.android.ui.notification.openAndroidNotificationSettings
 import com.pracely.core.datastore.AutoDeletePolicy
 import com.pracely.core.datastore.LockScreenNotificationMode
 import com.pracely.core.datastore.RefreshPolicy
 import com.pracely.core.datastore.ThemeMode
+import com.pracely.core.notification.SystemNotifications
 import com.pracely.core.ui.theme.PracelySpacing
 import com.pracely.core.ui.theme.isLargeText
 import com.pracely.domain.copy.PrivacyCopy
+import com.pracely.domain.copy.PrivacyFact
 import com.pracely.domain.repository.ShipmentCounts
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,6 +133,23 @@ fun SettingsRoute(
         }
     }
 
+    val context = LocalContext.current
+    val systemNotifications by viewModel.systemNotifications.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshSystemNotifications()
+        onPauseOrDispose { }
+    }
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { viewModel.refreshSystemNotifications() }
+    LaunchedEffect(viewModel) {
+        viewModel.askForNotifications.collect {
+            if (needsNotificationPermission(context)) {
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
     val totalShipments = counts.totalShipments()
 
     Scaffold(
@@ -155,11 +179,11 @@ fun SettingsRoute(
 
             SectionLabel("Notifications")
             SettingsCard {
-                PreferenceToggleRow(
-                    title = "Delivery updates",
-                    subtitle = "Milestones only — no marketing, ever",
-                    checked = prefs.notificationsEnabled,
+                DeliveryUpdatesRow(
+                    enabled = prefs.notificationsEnabled,
+                    system = systemNotifications,
                     onToggle = viewModel::setNotificationsEnabled,
+                    onOpenAndroidSettings = { openAndroidNotificationSettings(context) },
                 )
                 PreferenceToggleRow(
                     title = "Hide lock screen details",
@@ -288,6 +312,38 @@ fun SettingsRoute(
     }
 }
 
+/** The switch only shows "on" when Android will actually let the notification through. */
+@Composable
+private fun DeliveryUpdatesRow(
+    enabled: Boolean,
+    system: SystemNotifications,
+    onToggle: (Boolean) -> Unit,
+    onOpenAndroidSettings: () -> Unit,
+) {
+    val blocked = enabled && system == SystemNotifications.BLOCKED
+    if (!blocked) {
+        PreferenceToggleRow(
+            title = "Delivery updates",
+            subtitle = "Milestones only — no marketing, ever",
+            checked = enabled,
+            onToggle = onToggle,
+        )
+    }
+    if (enabled && system != SystemNotifications.ALLOWED) {
+        ActionRow(
+            icon = Icons.Outlined.NotificationsOff,
+            title = if (blocked) "Delivery updates" else "Some updates are blocked",
+            subtitle = if (blocked) {
+                "Blocked in Android settings. Tap to allow them."
+            } else {
+                "Part of Pracely's notifications is off in Android settings. Tap to review."
+            },
+            iconTint = MaterialTheme.colorScheme.error,
+            onClick = onOpenAndroidSettings,
+        )
+    }
+}
+
 @Composable
 private fun YourDataCard(
     totalShipments: Int,
@@ -312,9 +368,8 @@ private fun YourDataCard(
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.height(4.dp))
-            LocalStorageFact("Never uploaded")
-            LocalStorageFact("Not synced")
-            LocalStorageFact("Only on this device")
+            LocalStorageFact("No account or cloud copy")
+            LocalStorageFact("Couriers only get the tracking number")
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "$storageUsed used",
@@ -756,44 +811,15 @@ private fun PrivacyStorageDialog(
                     },
                 )
                 TrustBlock(
-                    title = PrivacyCopy.STORED_LOCALLY,
-                    body = "Tracking history never leaves this phone.",
-                )
-                TrustBlock(
                     title = "Storage used",
                     body = storageUsed,
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                PrivacyDetailRow(
-                    icon = Icons.Outlined.PhoneAndroid,
-                    title = "Local storage",
-                    detail = "All history lives on this device.",
-                )
-                PrivacyDetailRow(
-                    icon = Icons.Outlined.NoAccounts,
-                    title = "No account",
-                    detail = "No sign-up — nothing to create or share.",
-                )
-                PrivacyDetailRow(
-                    icon = Icons.Outlined.CloudOff,
-                    title = "No cloud history",
-                    detail = "Tracking history stays on this device.",
-                )
-                PrivacyDetailRow(
-                    icon = Icons.Outlined.Lock,
-                    title = "Backup excluded",
-                    detail = "Excluded from Android cloud backup.",
-                )
-                PrivacyDetailRow(
-                    icon = Icons.Outlined.Security,
-                    title = "No third-party trackers",
-                    detail = "No analytics, ads SDKs, or fingerprinting.",
-                )
-                PrivacyDetailRow(
-                    icon = Icons.Outlined.Storage,
-                    title = "Your control",
-                    detail = "Export or delete everything anytime.",
-                )
+                PrivacyDetailRow(Icons.Outlined.PhoneAndroid, PrivacyCopy.STAYS_ON_PHONE)
+                PrivacyDetailRow(Icons.Outlined.LocalShipping, PrivacyCopy.SENT_TO_COURIERS)
+                PrivacyDetailRow(Icons.Outlined.Map, PrivacyCopy.SENT_TO_MAP)
+                PrivacyDetailRow(Icons.Outlined.NoAccounts, PrivacyCopy.NEVER_COLLECTED)
+                PrivacyDetailRow(Icons.Outlined.Storage, PrivacyCopy.YOUR_CONTROL)
             }
         },
         confirmButton = {
@@ -819,11 +845,7 @@ private fun TrustBlock(title: String, body: String) {
 }
 
 @Composable
-private fun PrivacyDetailRow(
-    icon: ImageVector,
-    title: String,
-    detail: String,
-) {
+private fun PrivacyDetailRow(icon: ImageVector, fact: PrivacyFact) {
     Row(verticalAlignment = Alignment.Top) {
         Icon(
             imageVector = icon,
@@ -834,12 +856,12 @@ private fun PrivacyDetailRow(
         Spacer(Modifier.width(12.dp))
         Column {
             Text(
-                text = title,
+                text = fact.title,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = detail,
+                text = fact.detail,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

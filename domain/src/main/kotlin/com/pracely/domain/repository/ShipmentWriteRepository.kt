@@ -2,6 +2,7 @@ package com.pracely.domain.repository
 
 import com.pracely.domain.merchant.MerchantId
 import com.pracely.domain.model.CourierId
+import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.ShipmentDetail
 import com.pracely.domain.model.ShipmentId
 import com.pracely.domain.model.TrackingNumber
@@ -44,9 +45,16 @@ interface ShipmentWriteRepository {
 
     suspend fun markDeliveredLocally(id: ShipmentId): Outcome<Unit>
 
+    /**
+     * Takes back [markDeliveredLocally]. Undo passes the shipment as it was [before]; without it
+     * the status comes from the courier's latest scan, or is unknown until the next refresh.
+     */
+    suspend fun unmarkDelivered(id: ShipmentId, before: Shipment? = null): Outcome<Unit>
+
     suspend fun archiveShipment(id: ShipmentId): Outcome<Unit>
 
-    suspend fun unarchiveShipment(id: ShipmentId): Outcome<Unit>
+    /** Undo passes the shipment as it was [before] archiving, so it returns to its old place in the list. */
+    suspend fun unarchiveShipment(id: ShipmentId, before: Shipment? = null): Outcome<Unit>
 
     suspend fun deleteShipment(id: ShipmentId): Outcome<Unit>
 
