@@ -53,7 +53,7 @@ class IndiaPostCourierProvider : BaseCourierProvider() {
     }
 
     companion object {
-        /** e.g. EE123456789IN, EM403807171IN, RA123456789IN, CP123456789IN */
+        /** e.g. EE123456789IN, EM123456789IN, RA123456789IN, CP123456789IN */
         private val ARTICLE_STRICT = Regex("^[A-Z]{2}\\d{9}[A-Z]{2}$")
     }
 }

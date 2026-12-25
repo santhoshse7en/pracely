@@ -26,10 +26,15 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
     val added = mutableListOf<Pair<TrackingNumber, CourierId>>()
     val favoriteChanges = mutableListOf<Pair<ShipmentId, Boolean>>()
     val titleChanges = mutableListOf<Pair<ShipmentId, String?>>()
+    val courierChanges = mutableListOf<Pair<ShipmentId, CourierId>>()
+    var changeCourierResult: Outcome<Unit> = Outcome.Success(Unit)
     val deleted = mutableListOf<ShipmentId>()
+    var markDeliveredResult: Outcome<Unit> = Outcome.Success(Unit)
+    val unmarkedDelivered = mutableListOf<Pair<ShipmentId, Shipment?>>()
+    val unarchived = mutableListOf<Pair<ShipmentId, Shipment?>>()
     val imported = mutableListOf<ShipmentDetail>()
     val adoptCalls = mutableListOf<ShipmentId>()
-    var adoptResult: Outcome<TrackingNumber> = Outcome.Success(TrackingNumber("18051676204"))
+    var adoptResult: Outcome<TrackingNumber> = Outcome.Success(TrackingNumber("10000000001"))
     var onAdopt: ((ShipmentId) -> Unit)? = null
 
     override suspend fun addShipment(
@@ -57,6 +62,11 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
         return adoptResult
     }
 
+    override suspend fun changeCourier(id: ShipmentId, courierId: CourierId): Outcome<Unit> {
+        courierChanges += id to courierId
+        return changeCourierResult
+    }
+
     override suspend fun setFavorite(id: ShipmentId, favorite: Boolean): Outcome<Unit> {
         favoriteChanges += id to favorite
         return Outcome.Success(Unit)
@@ -65,12 +75,19 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
     override suspend fun setNotificationEnabled(id: ShipmentId, enabled: Boolean): Outcome<Unit> =
         Outcome.Success(Unit)
 
-    override suspend fun markDeliveredLocally(id: ShipmentId): Outcome<Unit> =
-        Outcome.Success(Unit)
+    override suspend fun markDeliveredLocally(id: ShipmentId): Outcome<Unit> = markDeliveredResult
+
+    override suspend fun unmarkDelivered(id: ShipmentId, before: Shipment?): Outcome<Unit> {
+        unmarkedDelivered += id to before
+        return Outcome.Success(Unit)
+    }
 
     override suspend fun archiveShipment(id: ShipmentId): Outcome<Unit> = Outcome.Success(Unit)
 
-    override suspend fun unarchiveShipment(id: ShipmentId): Outcome<Unit> = Outcome.Success(Unit)
+    override suspend fun unarchiveShipment(id: ShipmentId, before: Shipment?): Outcome<Unit> {
+        unarchived += id to before
+        return Outcome.Success(Unit)
+    }
 
     override suspend fun deleteShipment(id: ShipmentId): Outcome<Unit> {
         deleted += id
@@ -146,13 +163,14 @@ class FakeShipmentReadRepository : ShipmentReadRepository {
         )
 
     override suspend fun listInsightShipments(): List<com.pracely.domain.insights.InsightShipmentInput> =
-        emptyList()
+        insightShipments
 
-    override fun observeLastUpdatedAt(): Flow<Long?> = flowOf(null)
+    override fun observeLastRefreshedAt(): Flow<Long?> = flowOf(null)
 
     override suspend fun listAllShipmentDetails(): List<ShipmentDetail> =
         detailFlow.value?.let { listOf(it) } ?: emptyList()
 
+    var insightShipments = emptyList<com.pracely.domain.insights.InsightShipmentInput>()
     val countsFlow = MutableStateFlow(ShipmentCounts())
     val categoryCountsFlow = MutableStateFlow(emptyMap<ShoppingCategory, Int>())
 }
@@ -189,4 +207,10 @@ class FakeUserPreferencesRepository : com.pracely.core.datastore.UserPreferences
     override suspend fun setLockScreenNotificationMode(
         mode: com.pracely.core.datastore.LockScreenNotificationMode,
     ) = Unit
+
+    private var lastReviewPromptAt: Long? = null
+    override suspend fun lastReviewPromptAt(): Long? = lastReviewPromptAt
+    override suspend fun setLastReviewPromptAt(epochMillis: Long) {
+        lastReviewPromptAt = epochMillis
+    }
 }

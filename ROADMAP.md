@@ -4,8 +4,9 @@
 
 **Build the trust standard for delivery tracking in India—phase by phase.**
 
-**Current build:** `1.0.6` — Play launch pack ready; finish privacy deploy, signed AAB, and device QA.  
-See `README.md` for the full capability inventory.
+**Current release:** `1.0.6`, live on [Google Play](https://play.google.com/store/apps/details?id=com.pracely.android).  
+**Now:** close the remaining device QA and performance checks, then start V1.  
+See `README.md` for a feature overview.
 
 Post–architecture review. Quality and privacy beat feature count. Relative sequencing until a launch calendar is set.
 
@@ -31,10 +32,10 @@ MVP ──► V1 ──► V2 ──► Long-term
  │       │      │         └─ India's default delivery companion
  │       │      └─ Optional E2E sync, cautious AI, notification listener
  │       └─ Widgets, scanner, labels, encrypted backup, more couriers
- └─ Reliable local tracking users trust (in progress — most core flows shipped)
+ └─ Reliable local tracking users trust (live on Google Play; QA follow-ups open)
 ```
 
-**Shipped ahead of schedule:** Share target · JSON export + import · Theme picker · Refresh frequency · Archive IA · Delivery Insights · Journey replay · Order Inbox extraction · `:baselineprofile` module · `benchmark` build type.
+**Shipped ahead of schedule:** Share target · JSON export + import · Theme picker · Refresh frequency · Archive IA · Delivery Insights · Journey replay · In-app facility map · Order Inbox extraction · `:baselineprofile` module · `benchmark` build type.
 
 ---
 
@@ -64,7 +65,7 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Universal paste | ✅ SMS / URL / AWB via `ShipmentExtractor` |
 | Courier detect | ✅ Heuristics + confirm; merchant tie-break |
 | Timeline | ✅ Canonical statuses + human scan copy |
-| Journey replay | ✅ Detail `JourneyPanel` + Open in Maps (external) |
+| Journey replay | ✅ Detail `JourneyPanel` + in-app facility map (MapLibre) + Open in Maps (external) |
 | Organization | ✅ Favorites + Active/Completed/Favorites/**Archived** |
 | Search | ⚠️ In-memory multi-field — **not FTS yet** |
 | Detail actions | ✅ Copy, share, open site, mark delivered, rename, archive, notify toggle |
@@ -89,7 +90,13 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | DTDC | 🔗 Website until the proxy is deployed | Registered; `PROXY_REQUIRED` |
 | Xpressbees | ✅ DIRECT | Shipped |
 | Shadowfax | ✅ DIRECT | Shipped |
+| Valmo | ✅ DIRECT | Shipped |
+| Gati | ✅ DIRECT | Shipped |
+| Allcargo | ✅ DIRECT | Shipped |
+| Shree Maruti | ✅ DIRECT | Shipped |
 | India Post | 🔗 Website only | Registered; needs proxy |
+| Trackon | 🔗 Website only | Registered; DIRECT mapper next |
+| ST Courier | 🔗 Website only | Registered; DIRECT mapper next |
 
 Stretch inside MVP only if stable: Ecom Express.  
 Best-effort later: Amazon Logistics, Flipkart Logistics, Professional Couriers.
@@ -100,31 +107,31 @@ Best-effort later: Amazon Logistics, Flipkart Logistics, Professional Couriers.
 - Widgets, QS tile  
 - SQLCipher  
 - Accounts, sync, AI, SMS/email ingestion  
-- In-app maps (external Maps from journey only)  
 - Ads, analytics SDKs  
 - Product flavors (`free`/`pro`)  
 - Wear / Desktop / CMP  
 - Root detection  
 
-*Share target, export, archive, and insights were originally V1/V2 — now shipped; listed above under Features.*
+*Share target, export, archive and insights were originally V1/V2, and in-app maps were an MVP non-goal. All have shipped; see Features above.*
 
 ### Exit Criteria
 
 Ship bar: **trust · reliability · polish** — see [`docs/play/SHIP_CRITERIA.md`](./docs/play/SHIP_CRITERIA.md).  
 Hero metric: **% of shipments refreshed without user intervention** (not courier count).
 
-- [x] ≥3 DIRECT ship-gate adapters with fixtures (Delhivery, Ekart, Blue Dart, Xpressbees, Shadowfax); DTDC/India Post website fallback
+- [x] ≥3 DIRECT ship-gate adapters with fixtures (9 shipped); DTDC, India Post, Trackon and ST Courier use the website fallback
 - [x] Offline read after first successful fetch
 - [x] No central personal history DB; backup rules exclude shipment DB
 - [x] Notifications meaningful + redaction mode works
-- [ ] TalkBack + large text + contrast smoke pass (see `docs/play/LAUNCH_CHECKLIST.md`)
+- [ ] TalkBack + large text + contrast smoke pass on a device (code fixes are in; see `docs/play/LAUNCH_CHECKLIST.md`)
 - [x] Privacy copy + Play Data Safety pack aligned with `PRIVACY.md` (`docs/play/`, `docs/legal/`)
 - [x] CI green: assemble, unit tests, Detekt, lintRelease
 - [x] Release R8 minify/shrink; signing + AAB runbook ready
 - [ ] Cold-start + performance numbers recorded (`docs/play/COLD_START.md`)
 - [x] Custom Tabs for HTTPS (courier / legal links)
 - [ ] Real-device courier sampling + privacy QA (`docs/play/LAUNCH_CHECKLIST.md`)
-- [ ] Privacy policy live at HTTPS URL
+- [x] [Privacy policy](https://santhoshse7en.github.io/pracely-pages/privacy/) live at HTTPS URL
+- [x] Published on [Google Play](https://play.google.com/store/apps/details?id=com.pracely.android)
 
 **v1.0 does not require:** 50+ couriers, AI, social, default cloud sync, merchant accounts, ads/affiliates.
 
@@ -150,7 +157,7 @@ Pracely feels native on Android: widgets, scanner, labels, encrypted backup, bro
 | Import / Export | ✅ JSON backup via Settings |
 | Encrypted backup file | ❌ |
 | Quiet hours + per-status notify prefs | ❌ |
-| More couriers | In progress (proxy for DTDC / India Post) |
+| More couriers | In progress (proxy for DTDC / India Post; DIRECT mappers for Trackon / ST Courier) |
 | Deep links / App Links | ✅ `pracely://shipment/{id}` |
 | Proxy cert pinning | ❌ |
 | SQLCipher evaluate | ❌ |
@@ -254,19 +261,20 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 
 ### M3 — Ship-gate Couriers + Closed Beta
 
-- [x] 5 providers registered (3 DIRECT + 2 PROXY_REQUIRED) + fixtures  
+- [x] 13 providers registered (9 DIRECT, 2 `PROXY_REQUIRED`, 2 website only); DIRECT providers have fixtures (Allcargo shares Gati's)  
 - [x] RefreshCoordinator + background worker  
 - [x] Clipboard assist, copy, share-out, Share target, duplicates  
 - [x] Order Inbox extraction + merchant catalog  
 - [x] Journey replay, Delivery Insights, archive IA, JSON export  
 - [ ] Privacy Center dedicated screen; crash opt-in UI  
-- [ ] Proxy for DTDC / India Post
+- [ ] Proxy for DTDC / India Post (DTDC code is in `proxy/`; not used by the store build)
 
-### M4 — MVP Launch Candidate
+### M4 — MVP Launch
 
-- [ ] Exit criteria + `docs/play/LAUNCH_CHECKLIST.md` device QA  
+- [x] `1.0.6` live on Google Play  
+- [ ] Remaining exit criteria + `docs/play/LAUNCH_CHECKLIST.md` device QA  
 - [x] Data Safety form guide + store listing pack (`docs/play/`)  
-- [x] Consumer privacy HTML ready (`docs/legal/privacy.html` → deploy to pracely.app/privacy)  
+- [x] [Consumer privacy policy](https://santhoshse7en.github.io/pracely-pages/privacy/) deployed  
 - [x] Release signing + AAB runbook (`docs/play/RELEASE_SIGNING.md`)  
 - [x] `versionName` `1.0.0` or later  
 - [ ] Baseline profile pass on mid-range  
@@ -283,5 +291,5 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 | Field | Value |
 |-------|--------|
 | **Product** | Pracely |
-| **Status** | `1.0.6` — Play launch pack ready; deploy privacy URL + signed AAB + device QA |
+| **Status** | `1.0.6` live on Google Play; device QA and performance follow-ups open |
 | **Related** | `ARCHITECTURE_REVIEW.md`, `PRODUCT.md`, `ARCHITECTURE.md`, `PRIVACY.md`, `DESIGN_SYSTEM.md`, `README.md`, `docs/play/` |

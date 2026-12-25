@@ -183,7 +183,7 @@ object PackageIntelligence {
         }
     }
 
-    private fun kindForCategory(category: ShoppingCategory): PackageKind = when (category) {
+    fun kindForCategory(category: ShoppingCategory): PackageKind = when (category) {
         ShoppingCategory.BEAUTY -> PackageKind.BEAUTY
         ShoppingCategory.FASHION -> PackageKind.FASHION
         ShoppingCategory.ELECTRONICS -> PackageKind.ELECTRONICS

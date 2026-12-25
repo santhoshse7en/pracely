@@ -1,7 +1,7 @@
 {
   "message": "Success",
   "order_details": {
-    "awb_number": "SF3487236798SIN",
+    "awb_number": "SF0000000001SIN",
     "customer_contact": "90XXXXXXX1",
     "exp_delivery_date": null,
     "status_id": "delivery_failed",

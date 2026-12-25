@@ -18,20 +18,20 @@ class AllcargoCourierProviderTest {
 
     @Test
     fun nineDigit_isHighConfidence() {
-        val result = provider.detect(TrackingNumber("409143138"))
+        val result = provider.detect(TrackingNumber("400000001"))
         assertEquals(DetectionConfidence.HIGH, result.confidence)
     }
 
     @Test
     fun elevenDigit_isNotAllcargo() {
-        val result = provider.detect(TrackingNumber("36127498223"))
+        val result = provider.detect(TrackingNumber("10000000002"))
         assertEquals(DetectionConfidence.NONE, result.confidence)
     }
 
     @Test
     fun websiteUrl_pointsAtAllcargo() {
-        val url = provider.trackingWebsiteUrl(TrackingNumber("409143138"))
-        assertTrue(url.contains("409143138"))
+        val url = provider.trackingWebsiteUrl(TrackingNumber("400000001"))
+        assertTrue(url.contains("400000001"))
         assertTrue(url.startsWith("https://www.allcargologistics.com/track-shipment"))
     }
 
@@ -47,7 +47,7 @@ class AllcargoCourierProviderTest {
             javaClass.classLoader?.getResourceAsStream("gati/success_delivered.json"),
         ).bufferedReader().use { it.readText() }
         val outcome = GatiResponseMapper().map(
-            TrackingNumber("409143138"),
+            TrackingNumber("400000001"),
             body,
             fetchedAt = 1_000L,
             courierId = CourierId.Allcargo,

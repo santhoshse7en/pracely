@@ -1,0 +1,94 @@
+name: Release
+
+# Push a tag such as v1.0.7 to build, sign and draft a GitHub release.
+# The draft stays private until someone publishes it. Play Store upload is manual.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Signed build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Match the tag to the app version and changelog
+        run: |
+          mkdir -p dist
+          .github/scripts/release-notes.sh "$GITHUB_REF_NAME" > dist/RELEASE_NOTES.md
+
+      # No cache: a release must not contain anything another run left behind.
+      - uses: ./.github/actions/android-setup
+        with:
+          cache-disabled: "true"
+
+      - name: Unit tests
+        run: ./gradlew :domain:test :courier:testDebugUnitTest :core:testDebugUnitTest :app:testDebugUnitTest --stacktrace
+
+      - name: Build and sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PRACELY_KEYSTORE_BASE64 }}
+          PRACELY_STORE_PASSWORD: ${{ secrets.PRACELY_STORE_PASSWORD }}
+          PRACELY_KEY_ALIAS: ${{ secrets.PRACELY_KEY_ALIAS }}
+          PRACELY_KEY_PASSWORD: ${{ secrets.PRACELY_KEY_PASSWORD }}
+          PRACELY_STORE_FILE: ${{ runner.temp }}/upload.jks
+        run: |
+          for name in KEYSTORE_BASE64 PRACELY_STORE_PASSWORD PRACELY_KEY_ALIAS PRACELY_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::A signing secret is missing. See docs/play/RELEASE_SIGNING.md, section 4."
+              exit 1
+            fi
+          done
+          trap 'rm -f "$PRACELY_STORE_FILE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$PRACELY_STORE_FILE"
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
+
+      - name: Check the signatures and write checksums
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cp app/build/outputs/apk/release/app-release.apk "dist/pracely-${version}.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "dist/pracely-${version}.aab"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs "dist/pracely-${version}.apk"
+          jarsigner -verify "dist/pracely-${version}.aab" | tee /dev/stderr | grep -q '^jar verified'
+          cd dist
+          sha256sum "pracely-${version}.apk" "pracely-${version}.aab" > SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job that can write to the repository. It never runs project code.
+  draft:
+    name: Draft GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Pracely ${GITHUB_REF_NAME#v}" --notes-file dist/RELEASE_NOTES.md \
+            dist/*.apk dist/*.aab dist/SHA256SUMS.txt

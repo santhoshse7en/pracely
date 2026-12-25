@@ -18,7 +18,7 @@ class IndiaPostCourierProviderTest {
 
     @Test
     fun registeredPost_isHighConfidence() {
-        val result = provider.detect(TrackingNumber("RA403807171IN"))
+        val result = provider.detect(TrackingNumber("RA123456789IN"))
         assertEquals(DetectionConfidence.HIGH, result.confidence)
     }
 
@@ -36,13 +36,13 @@ class IndiaPostCourierProviderTest {
 
     @Test
     fun delhiveryShape_isNotIndiaPost() {
-        val result = provider.detect(TrackingNumber("190418298282"))
+        val result = provider.detect(TrackingNumber("100000000001"))
         assertEquals(DetectionConfidence.NONE, result.confidence)
     }
 
     @Test
     fun shadowfaxShape_isNotIndiaPost() {
-        val result = provider.detect(TrackingNumber("SF3487236798SIN"))
+        val result = provider.detect(TrackingNumber("SF0000000001SIN"))
         assertEquals(DetectionConfidence.NONE, result.confidence)
     }
 

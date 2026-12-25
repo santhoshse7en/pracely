@@ -17,7 +17,7 @@ class ShreeMarutiResponseMapperTest {
     @Test
     fun deliveredFixture_mapsChronologicalTimeline() {
         val outcome = mapper.map(
-            TrackingNumber("SM1000021123"),
+            TrackingNumber("SM1000000001"),
             fixture("success_delivered.json"),
             fetchedAt = 1_000L,
         )
@@ -45,7 +45,7 @@ class ShreeMarutiResponseMapperTest {
     @Test
     fun htmlBody_returnsParseFailure() {
         val outcome = mapper.map(
-            TrackingNumber("SM1000021123"),
+            TrackingNumber("SM1000000001"),
             "<html>spa</html>",
             fetchedAt = 1_000L,
         )
@@ -78,20 +78,20 @@ class ShreeMarutiCourierProviderTest {
 
     @Test
     fun smPrefix_isHighConfidence() {
-        val result = provider.detect(TrackingNumber("SM1000021123"))
+        val result = provider.detect(TrackingNumber("SM1000000001"))
         assertEquals(DetectionConfidence.HIGH, result.confidence)
     }
 
     @Test
     fun numeric_isMedium() {
-        val result = provider.detect(TrackingNumber("1000021123"))
+        val result = provider.detect(TrackingNumber("1000000001"))
         assertEquals(DetectionConfidence.MEDIUM, result.confidence)
     }
 
     @Test
     fun websiteUrl_pointsAtSmileTracker() {
-        val url = provider.trackingWebsiteUrl(TrackingNumber("SM1000021123"))
-        assertTrue(url.contains("SM1000021123"))
+        val url = provider.trackingWebsiteUrl(TrackingNumber("SM1000000001"))
+        assertTrue(url.contains("SM1000000001"))
         assertTrue(url.startsWith("https://tracking.shreemaruti.com/"))
     }
 

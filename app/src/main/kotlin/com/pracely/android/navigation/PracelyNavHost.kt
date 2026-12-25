@@ -7,14 +7,14 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.util.Consumer
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -72,22 +72,22 @@ fun PracelyNavHost() {
         }
     }
 
-    // No fade transitions: Home exit fadeOut + incomplete popEnter left the
-    // Home destination stuck at alpha 0 (blank screen after Detail → Back).
+    // Every callback goes through ifCurrent: a leaving screen still takes taps while it
+    // animates out, and a second Back would pop Home too, leaving a blank screen.
     NavHost(
         navController = navController,
         startDestination = PracelyRoutes.HOME,
-        enterTransition = { EnterTransition.None },
-        exitTransition = { ExitTransition.None },
-        popEnterTransition = { EnterTransition.None },
-        popExitTransition = { ExitTransition.None },
+        enterTransition = { slideFadeIn(SlideDirection.Start) },
+        exitTransition = { slideFadeOut(SlideDirection.Start) },
+        popEnterTransition = { slideFadeIn(SlideDirection.End) },
+        popExitTransition = { slideFadeOut(SlideDirection.End) },
     ) {
-        composable(route = PracelyRoutes.HOME) {
+        composable(route = PracelyRoutes.HOME) { entry ->
             HomeRoute(
-                onAddClick = { navController.navigate(PracelyRoutes.add()) },
-                onSettingsClick = { navController.navigate(PracelyRoutes.SETTINGS) },
-                onInsightsClick = { navController.navigate(PracelyRoutes.INSIGHTS) },
-                onShipmentClick = { id -> navController.navigate(PracelyRoutes.detail(id)) },
+                onAddClick = { navController.ifCurrent(entry) { navigate(PracelyRoutes.add()) } },
+                onSettingsClick = { navController.ifCurrent(entry) { navigate(PracelyRoutes.SETTINGS) } },
+                onInsightsClick = { navController.ifCurrent(entry) { navigate(PracelyRoutes.INSIGHTS) } },
+                onShipmentClick = { id -> navController.ifCurrent(entry) { navigate(PracelyRoutes.detail(id)) } },
                 onBrandClick = { navController.navigateToHome() },
             )
         }
@@ -99,37 +99,45 @@ fun PracelyNavHost() {
                     defaultValue = ""
                 },
             ),
-        ) {
+        ) { entry ->
             AddShipmentRoute(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.ifCurrent(entry) { popBackStack() } },
                 onSaved = { id ->
-                    navController.popBackStack()
-                    navController.navigate(PracelyRoutes.detail(id))
+                    navController.ifCurrent(entry) {
+                        navigate(PracelyRoutes.detail(id)) {
+                            popUpTo(PracelyRoutes.ADD) { inclusive = true }
+                        }
+                    }
                 },
             )
         }
-        composable(PracelyRoutes.SETTINGS) {
+        composable(PracelyRoutes.SETTINGS) { entry ->
             SettingsRoute(
-                onBack = { navController.popBackStack() },
-                onAboutClick = { navController.navigate(PracelyRoutes.ABOUT) },
+                onBack = { navController.ifCurrent(entry) { popBackStack() } },
+                onAboutClick = { navController.ifCurrent(entry) { navigate(PracelyRoutes.ABOUT) } },
             )
         }
-        composable(PracelyRoutes.ABOUT) {
-            AboutRoute(onBack = { navController.popBackStack() })
+        composable(PracelyRoutes.ABOUT) { entry ->
+            AboutRoute(onBack = { navController.ifCurrent(entry) { popBackStack() } })
         }
-        composable(PracelyRoutes.INSIGHTS) {
-            InsightsRoute(onBack = { navController.popBackStack() })
+        composable(PracelyRoutes.INSIGHTS) { entry ->
+            InsightsRoute(onBack = { navController.ifCurrent(entry) { popBackStack() } })
         }
         composable(
             route = PracelyRoutes.DETAIL,
             arguments = listOf(navArgument("shipmentId") { type = NavType.StringType }),
             deepLinks = listOf(navDeepLink { uriPattern = PracelyRoutes.DETAIL_DEEP_LINK }),
-        ) {
+        ) { entry ->
             ShipmentDetailRoute(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.ifCurrent(entry) { popBackStack() } },
             )
         }
     }
+}
+
+/** Runs [action] only while [entry] is the current screen, so repeated taps can't navigate twice. */
+private inline fun NavController.ifCurrent(entry: NavBackStackEntry, action: NavController.() -> Unit) {
+    if (currentBackStackEntry?.id == entry.id) action()
 }
 
 /** Single Home on the back stack — never push a second blank Home entry. */

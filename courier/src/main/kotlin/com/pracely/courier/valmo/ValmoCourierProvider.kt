@@ -111,10 +111,10 @@ class ValmoCourierProvider(
         const val DEFAULT_BASE_URL = "https://www.valmo.in"
         const val VALMO_ORIGIN = "https://www.valmo.in"
 
-        /** Forward shipments: VL + 10–16 digits (e.g. VL0079830856386). */
+        /** Forward shipments: VL + 10–16 digits (e.g. VL0000000000001). */
         private val AWB_VL_STRICT = Regex("^VL\\d{10,16}$")
 
-        /** Return shipments: VLR + 10–16 digits (e.g. VLR082366337922). */
+        /** Return shipments: VLR + 10–16 digits (e.g. VLR000000000001). */
         private val AWB_VLR_STRICT = Regex("^VLR\\d{10,16}$")
         private val AWB_VL_LOOSE = Regex("^VL\\d{8,18}$")
         private val AWB_VLR_LOOSE = Regex("^VLR\\d{8,18}$")

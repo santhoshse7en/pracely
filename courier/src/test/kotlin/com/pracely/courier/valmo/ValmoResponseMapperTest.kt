@@ -17,7 +17,7 @@ class ValmoResponseMapperTest {
     @Test
     fun deliveredFixture_mapsTimelineAndSkipsPlaceholders() {
         val outcome = mapper.map(
-            TrackingNumber("VL0079830856386"),
+            TrackingNumber("VL0000000000001"),
             fixture("success_delivered.json"),
             fetchedAt = 1_000L,
         )
@@ -45,7 +45,7 @@ class ValmoResponseMapperTest {
     @Test
     fun htmlBody_returnsParseFailure() {
         val outcome = mapper.map(
-            TrackingNumber("VL0079830856386"),
+            TrackingNumber("VL0000000000001"),
             "<html>spa</html>",
             fetchedAt = 1_000L,
         )
@@ -86,13 +86,13 @@ class ValmoCourierProviderTest {
 
     @Test
     fun vlForward_isHighConfidence() {
-        val result = provider.detect(TrackingNumber("VL0079830856386"))
+        val result = provider.detect(TrackingNumber("VL0000000000001"))
         assertEquals(DetectionConfidence.HIGH, result.confidence)
     }
 
     @Test
     fun vlrReturn_isHighConfidence() {
-        val result = provider.detect(TrackingNumber("VLR082366337922"))
+        val result = provider.detect(TrackingNumber("VLR000000000001"))
         assertEquals(DetectionConfidence.HIGH, result.confidence)
     }
 
@@ -104,14 +104,14 @@ class ValmoCourierProviderTest {
 
     @Test
     fun delhiveryShape_isNotValmo() {
-        val result = provider.detect(TrackingNumber("190418298282"))
+        val result = provider.detect(TrackingNumber("100000000001"))
         assertEquals(DetectionConfidence.NONE, result.confidence)
     }
 
     @Test
     fun websiteUrl_pointsAtTrackPath() {
-        val url = provider.trackingWebsiteUrl(TrackingNumber("VL0079830856386"))
-        assertTrue(url.contains("VL0079830856386"))
+        val url = provider.trackingWebsiteUrl(TrackingNumber("VL0000000000001"))
+        assertTrue(url.contains("VL0000000000001"))
         assertTrue(url.startsWith("https://www.valmo.in/track/"))
     }
 

@@ -73,7 +73,7 @@ class ShipmentExtractor(
         return null
     }
 
-    /** "AWB: 195042583128342", "Tracking ID FMPC…", "consignment no D1005560078". */
+    /** "AWB: 100000000000001", "Tracking ID FMPC…", "consignment no D1000000001". */
     private fun extractLabeledTracking(text: String): TrackingHit? {
         val token = LABELED_TRACKING.find(text)?.groupValues?.get(2) ?: return null
         return resolveToken(token)
@@ -127,7 +127,8 @@ class ShipmentExtractor(
         ) {
             return hit
         }
-        return hit.copy(courierId = namedId, confidence = named.confidence)
+        // The message names it and the number fits: as certain as detection gets.
+        return hit.copy(courierId = namedId, confidence = DetectionConfidence.HIGH)
     }
 
     private fun detectCourierNameInText(text: String): com.pracely.domain.model.CourierId? {

@@ -1,6 +1,9 @@
 package com.pracely.domain.intelligence
 
+import com.pracely.domain.copy.ArrivalCopy
 import com.pracely.domain.model.CanonicalStatus
+import java.time.Instant
+import java.time.ZoneId
 
 /**
  * Return-specific reading — reason, headline, and ETA framing for reverse journeys.
@@ -19,6 +22,8 @@ object ReturnInsightBuilder {
         status: CanonicalStatus,
         events: List<EventSignal>,
         etaEpochMillis: Long?,
+        nowEpochMillis: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
     ): ReturnInsight? {
         if (status != CanonicalStatus.RETURN_IN_PROGRESS && status != CanonicalStatus.RETURNED) {
             return null
@@ -38,7 +43,7 @@ object ReturnInsightBuilder {
                 detail = "Delivery couldn't be completed.",
                 reason = reason,
                 reasonProvided = reasonProvided,
-                estimatedReturn = formatEstimatedReturn(etaEpochMillis),
+                estimatedReturn = estimatedReturn(etaEpochMillis, nowEpochMillis, zone),
             )
             else -> null
         }
@@ -76,14 +81,11 @@ object ReturnInsightBuilder {
     fun reasonLabel(reason: String?): String =
         reason ?: "Reason unavailable"
 
-    private fun formatEstimatedReturn(etaEpochMillis: Long?): String? {
-        if (etaEpochMillis == null) return "2–4 days"
-        val days = ((etaEpochMillis - System.currentTimeMillis()) / 86_400_000.0).coerceAtLeast(0.0)
-        return when {
-            days < 1.0 -> "Today"
-            days < 2.0 -> "1–2 days"
-            days < 4.0 -> "2–4 days"
-            else -> "${days.toInt()} days"
-        }
+    /** The courier's date only. One that has passed was usually the original delivery promise. */
+    private fun estimatedReturn(etaEpochMillis: Long?, nowEpochMillis: Long, zone: ZoneId): String? {
+        if (etaEpochMillis == null) return null
+        val today = Instant.ofEpochMilli(nowEpochMillis).atZone(zone).toLocalDate()
+        val isPast = Instant.ofEpochMilli(etaEpochMillis).atZone(zone).toLocalDate() < today
+        return if (isPast) null else ArrivalCopy.dayLabel(etaEpochMillis, nowEpochMillis, zone)
     }
 }

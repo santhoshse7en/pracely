@@ -8,7 +8,7 @@
   "results": [
     {
       "courier": "Blue Dart",
-      "tracking": "18051676204",
+      "tracking": "redacted",
       "add_detect": "PASS",
       "refresh_timeline": "PASS",
       "exception_delay_ok": "PASS (in transit / live facility)",
@@ -18,7 +18,7 @@
     },
     {
       "courier": "Delhivery",
-      "tracking": "195042583128342",
+      "tracking": "redacted",
       "add_detect": "PASS",
       "refresh_timeline": "PASS",
       "exception_delay_ok": "PASS (Returning to sender UI + LIVE Thane)",
@@ -28,7 +28,7 @@
     },
     {
       "courier": "Ekart",
-      "tracking": "FMPC2427425830",
+      "tracking": "redacted",
       "add_detect": "PASS",
       "refresh_timeline": "FAIL",
       "exception_delay_ok": "N/A",

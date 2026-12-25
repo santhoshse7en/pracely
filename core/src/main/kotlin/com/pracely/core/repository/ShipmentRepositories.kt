@@ -147,7 +147,7 @@ class ShipmentReadRepositoryImpl @Inject constructor(
     override suspend fun listInsightShipments(): List<InsightShipmentInput> =
         shipmentDao.listAll().map { it.toInsightInput() }
 
-    override fun observeLastUpdatedAt(): Flow<Long?> = shipmentDao.observeMaxUpdatedAt()
+    override fun observeLastRefreshedAt(): Flow<Long?> = shipmentDao.observeMaxLastRefreshedAt()
 
     override suspend fun listAllShipmentDetails(): List<ShipmentDetail> =
         shipmentDao.listAll().map { entity ->
@@ -271,6 +271,25 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
         return Outcome.Success(TrackingNumber(successor))
     }
 
+    override suspend fun changeCourier(id: ShipmentId, courierId: CourierId): Outcome<Unit> =
+        database.withTransaction {
+            val existing = shipmentDao.getById(id.value)
+            when {
+                existing == null -> Outcome.Failure(DomainError.NotFound("Shipment not found"))
+                existing.courierId == courierId.value -> Outcome.Success(Unit)
+                shipmentDao.findByTracking(existing.trackingNumber, courierId.value) != null ->
+                    Outcome.Failure(
+                        DomainError.Validation("You're already tracking this number with that courier"),
+                    )
+                else -> {
+                    trackingEventDao.deleteForShipment(existing.id)
+                    requireRow(
+                        shipmentDao.changeCourier(existing.id, courierId.value, System.currentTimeMillis()),
+                    )
+                }
+            }
+        }
+
     override suspend fun setFavorite(id: ShipmentId, favorite: Boolean): Outcome<Unit> =
         requireRow(shipmentDao.setFavorite(id.value, favorite))
 
@@ -280,14 +299,42 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
     override suspend fun markDeliveredLocally(id: ShipmentId): Outcome<Unit> =
         requireRow(shipmentDao.markDeliveredLocally(id.value, System.currentTimeMillis()))
 
+    override suspend fun unmarkDelivered(id: ShipmentId, before: Shipment?): Outcome<Unit> =
+        requireRow(
+            if (before != null) {
+                shipmentDao.unmarkDelivered(
+                    id = id.value,
+                    status = before.status.name,
+                    deliveredAt = before.deliveredAtEpochMillis,
+                    updatedAt = before.updatedAtEpochMillis,
+                )
+            } else {
+                shipmentDao.unmarkDelivered(
+                    id = id.value,
+                    status = latestScanStatus(id),
+                    deliveredAt = null,
+                    updatedAt = System.currentTimeMillis(),
+                )
+            },
+        )
+
+    /** The next refresh corrects this if the courier has moved on. */
+    private suspend fun latestScanStatus(id: ShipmentId): String {
+        val scans = trackingEventDao.forShipment(id.value).map { it.toDomain() }
+        val latest = scans.lastOrNull { it.eventTimeEpochMillis != null } ?: scans.lastOrNull()
+        val status = latest?.status ?: CanonicalStatus.UNKNOWN
+        val insight = ShipmentIntelligence.detect(status, scans.map { EventSignal(it.status, it.description) })
+        return (insight?.canonicalOverride ?: status).name
+    }
+
     override suspend fun archiveShipment(id: ShipmentId): Outcome<Unit> {
         val now = System.currentTimeMillis()
         return requireRow(shipmentDao.setArchivedAt(id.value, archivedAt = now, updatedAt = now))
     }
 
-    override suspend fun unarchiveShipment(id: ShipmentId): Outcome<Unit> {
-        val now = System.currentTimeMillis()
-        return requireRow(shipmentDao.setArchivedAt(id.value, archivedAt = null, updatedAt = now))
+    override suspend fun unarchiveShipment(id: ShipmentId, before: Shipment?): Outcome<Unit> {
+        val updatedAt = before?.updatedAtEpochMillis ?: System.currentTimeMillis()
+        return requireRow(shipmentDao.setArchivedAt(id.value, archivedAt = null, updatedAt = updatedAt))
     }
 
     override suspend fun deleteShipment(id: ShipmentId): Outcome<Unit> {
@@ -435,20 +482,27 @@ class RefreshCoordinatorImpl @Inject constructor(
         val provider = courierRegistry.find(CourierId(existing.courierId))
             ?: return persistError(existing, DomainError.Unsupported("Courier not available"))
 
-        return when (val outcome = trackWithRetry(provider, TrackingNumber(existing.trackingNumber))) {
+        return fetchAndApply(existing, provider)
+    }
+
+    @Suppress("ReturnCount") // Guard clauses: the row can vanish or change courier mid-fetch.
+    private suspend fun fetchAndApply(existing: ShipmentEntity, provider: CourierProvider): RefreshOutcome {
+        val outcome = trackWithRetry(provider, TrackingNumber(existing.trackingNumber))
+        // Re-read: the user may have edited or deleted the shipment during the fetch.
+        val current = shipmentDao.getById(existing.id)
+            ?: return RefreshOutcome.Failed(DomainError.NotFound("Shipment not found"))
+        // They picked another courier meanwhile, so this answer is about the wrong one.
+        if (current.courierId != existing.courierId) return RefreshOutcome.Skipped
+
+        return when (outcome) {
             is Outcome.Failure -> {
                 if (outcome.error is DomainError.Blocked) {
                     courierCooldownUntil[existing.courierId] =
                         System.currentTimeMillis() + BLOCKED_COOLDOWN_MS
                 }
-                persistError(existing, outcome.error)
+                persistError(current, outcome.error)
             }
-            is Outcome.Success -> {
-                // Re-read: the user may have edited or deleted the shipment during the fetch.
-                val current = shipmentDao.getById(id.value)
-                    ?: return RefreshOutcome.Failed(DomainError.NotFound("Shipment not found"))
-                applySnapshot(current, outcome.value)
-            }
+            is Outcome.Success -> applySnapshot(current, outcome.value)
         }
     }
 
@@ -521,6 +575,7 @@ class RefreshCoordinatorImpl @Inject constructor(
         val statusChanged = previousStatus != effectiveStatus
         val shouldNotify = existing.notificationEnabled &&
             !existing.manualDelivered &&
+            !existing.isFirstLook() &&
             notificationPolicy.shouldNotify(
                 previous = previousStatus,
                 next = effectiveStatus,
@@ -634,6 +689,15 @@ class RefreshCoordinatorImpl @Inject constructor(
     }
 }
 
+/**
+ * The first successful fetch is a starting point, not news: the user just added the
+ * package. If the courier had no record of it before, going live is news.
+ */
+private fun ShipmentEntity.isFirstLook(): Boolean =
+    lastRefreshedAt == null && lastErrorCode != ERROR_NOT_FOUND
+
+private const val ERROR_NOT_FOUND = "not_found"
+
 /** When the courier says it was handed over; null when no delivered scan carries a time. */
 private fun TrackingSnapshot.deliveredScanAt(): Long? =
     events.filter { it.status == CanonicalStatus.DELIVERED }
@@ -642,7 +706,7 @@ private fun TrackingSnapshot.deliveredScanAt(): Long? =
 
 private fun DomainError.toUserSafe(): Pair<String, String> = when (this) {
     is DomainError.Network -> "network" to (message ?: "Network error")
-    is DomainError.NotFound -> "not_found" to (message ?: "Not found")
+    is DomainError.NotFound -> ERROR_NOT_FOUND to (message ?: "Not found")
     is DomainError.Parse -> "parse" to (message ?: "Couldn't read tracking data")
     is DomainError.Blocked -> "blocked" to (message ?: "Temporarily blocked")
     is DomainError.Unsupported -> "unsupported" to (message ?: "Unsupported")

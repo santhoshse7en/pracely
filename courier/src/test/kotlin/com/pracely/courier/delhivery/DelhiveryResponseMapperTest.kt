@@ -43,7 +43,7 @@ class DelhiveryResponseMapperTest {
 
     @Test
     fun returnedFixture_mapsReverseFlowAsReturned() {
-        val outcome = mapper.map(TrackingNumber("195042583128342"), fixture("success_returned.json"), 1_000L)
+        val outcome = mapper.map(TrackingNumber("100000000000001"), fixture("success_returned.json"), 1_000L)
         val snapshot = (outcome as Outcome.Success).value
         assertEquals(CanonicalStatus.RETURNED, snapshot.status)
         assertEquals(1, snapshot.events.size)
@@ -143,7 +143,7 @@ class DelhiveryCourierProviderTest {
 
     @Test
     fun detect_xpressbeesMeeshoSeries_isNotClaimed() {
-        assertEquals(DetectionConfidence.NONE, provider.detect(TrackingNumber("134096116240415")).confidence)
+        assertEquals(DetectionConfidence.NONE, provider.detect(TrackingNumber("134000000000001")).confidence)
     }
 
     @Test

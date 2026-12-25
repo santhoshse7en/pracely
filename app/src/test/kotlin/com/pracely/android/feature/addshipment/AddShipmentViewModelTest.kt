@@ -6,14 +6,19 @@ import com.pracely.android.testing.FakeShipmentWriteRepository
 import com.pracely.android.testing.MainDispatcherRule
 import com.pracely.courier.delhivery.DelhiveryCourierProvider
 import com.pracely.courier.registry.DefaultCourierRegistry
+import com.pracely.courier.stcourier.StCourierCourierProvider
+import com.pracely.courier.trackon.TrackonCourierProvider
 import com.pracely.domain.courier.DetectionConfidence
 import com.pracely.domain.extraction.ShipmentExtractor
 import com.pracely.domain.merchant.MerchantId
+import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.ShipmentId
 import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.Outcome
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -27,9 +32,17 @@ class AddShipmentViewModelTest {
 
     private val writeRepository = FakeShipmentWriteRepository()
     private val registry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider()))
-    private val extractor = ShipmentExtractor(registry)
 
-    private fun viewModel(sharedText: String? = null) = AddShipmentViewModel(
+    /** 11 digits: could be any of these, certain for none. */
+    private val ambiguousRegistry = DefaultCourierRegistry(
+        listOf(DelhiveryCourierProvider(), TrackonCourierProvider(), StCourierCourierProvider()),
+    )
+
+    private fun viewModel(
+        sharedText: String? = null,
+        registry: DefaultCourierRegistry = this.registry,
+        extractor: ShipmentExtractor = ShipmentExtractor(registry),
+    ) = AddShipmentViewModel(
         writeRepository,
         registry,
         extractor,
@@ -52,6 +65,104 @@ class AddShipmentViewModelTest {
         assertEquals(DetectionConfidence.HIGH, state.suggestionConfidence)
         assertEquals("Delhivery", state.selectedCourierName)
         assertNull(state.error)
+    }
+
+    @Test
+    fun unrecognizedNumber_selectsNoCourier_andIsNeverSavedAsAGuess() = runTest {
+        val vm = viewModel()
+        vm.onTrackingNumberChanged("ZZ-??")
+
+        assertNull(vm.uiState.value.selectedCourierId)
+        vm.save()
+
+        assertTrue(writeRepository.added.isEmpty())
+        assertNotNull(vm.uiState.value.error)
+        assertFalse(vm.uiState.value.isSaving)
+    }
+
+    @Test
+    fun ambiguousNumber_offersTheLikelyCouriersWithoutPickingOne() = runTest {
+        val vm = viewModel(registry = ambiguousRegistry)
+        vm.onTrackingNumberChanged(AMBIGUOUS_NUMBER)
+
+        val state = vm.uiState.value
+        assertNull(state.selectedCourierId)
+        assertEquals(
+            listOf(CourierId.Delhivery, CourierId.Trackon, CourierId.StCourier),
+            state.likelyCouriers.map { it.id },
+        )
+    }
+
+    @Test
+    fun ambiguousNumberInAMessage_isNotPickedEither() = runTest {
+        val vm = viewModel(registry = ambiguousRegistry)
+        vm.onUniversalInput("Your parcel has shipped. Tracking no $AMBIGUOUS_NUMBER")
+
+        val state = vm.uiState.value
+        assertEquals(AMBIGUOUS_NUMBER, state.trackingNumber)
+        assertNull(state.selectedCourierId)
+        assertEquals(3, state.likelyCouriers.size)
+    }
+
+    @Test
+    fun ambiguousNumberInAMessageNamingTheCourier_selectsThatCourier() = runTest {
+        val vm = viewModel(registry = ambiguousRegistry)
+        vm.onUniversalInput("Your Trackon parcel has shipped. Tracking no $AMBIGUOUS_NUMBER")
+        assertEquals(CourierId.Trackon, vm.uiState.value.selectedCourierId)
+    }
+
+    @Test
+    fun courierTheUserPicked_isSavedAndNotCalledDetected() = runTest {
+        val vm = viewModel(registry = ambiguousRegistry)
+        vm.onTrackingNumberChanged(AMBIGUOUS_NUMBER)
+        vm.selectCourier(CourierId.Trackon)
+
+        assertFalse(vm.uiState.value.courierDetected)
+        vm.save()
+        assertEquals(CourierId.Trackon, writeRepository.added.single().second)
+    }
+
+    @Test
+    fun overridingADetectedCourier_isNoLongerCalledDetected() = runTest {
+        val vm = viewModel(registry = ambiguousRegistry)
+        vm.onTrackingNumberChanged("123456789012")
+        assertTrue(vm.uiState.value.courierDetected)
+
+        vm.selectCourier(CourierId.Trackon)
+
+        assertFalse(vm.uiState.value.courierDetected)
+        assertEquals(CourierId.Trackon, vm.uiState.value.selectedCourierId)
+    }
+
+    @Test
+    fun editingAwayFromADetectedNumber_dropsTheDetectedCourier() = runTest {
+        val vm = viewModel()
+        vm.onTrackingNumberChanged("123456789012")
+        vm.onTrackingNumberChanged("ZZ")
+        assertNull(vm.uiState.value.selectedCourierId)
+    }
+
+    @Test
+    fun typingMore_keepsTheCourierTheUserPicked_untilTheFieldIsCleared() = runTest {
+        val vm = viewModel(registry = ambiguousRegistry)
+        vm.onTrackingNumberChanged("ZZ")
+        vm.selectCourier(CourierId.Trackon)
+        vm.onTrackingNumberChanged("ZZ1")
+        assertEquals(CourierId.Trackon, vm.uiState.value.selectedCourierId)
+
+        vm.onTrackingNumberChanged("")
+        assertNull(vm.uiState.value.selectedCourierId)
+    }
+
+    @Test
+    fun validSave_opensDetailWithoutAnArtificialWait() = runTest {
+        val vm = viewModel()
+        vm.onTrackingNumberChanged("123456789012")
+        vm.effects.test {
+            vm.save()
+            awaitItem()
+        }
+        assertEquals(0L, currentTime)
     }
 
     @Test
@@ -90,12 +201,12 @@ class AddShipmentViewModelTest {
     fun pastedSms_extractsEverythingIntoTheForm() = runTest {
         val vm = viewModel()
         vm.onTrackingNumberChanged(
-            "Hi! Your order 1206014103 from Ajio (AWB: 195042583128342) is out for delivery today.",
+            "Hi! Your order 1200000001 from Ajio (AWB: 100000000000001) is out for delivery today.",
         )
         val state = vm.uiState.value
-        assertEquals("195042583128342", state.trackingNumber)
+        assertEquals("100000000000001", state.trackingNumber)
         assertEquals(MerchantId("ajio"), state.merchant?.id)
-        assertEquals("1206014103", state.orderId)
+        assertEquals("1200000001", state.orderId)
         assertEquals("AJIO order", state.packageName)
         assertEquals("Delhivery", state.selectedCourierName)
         assertNotNull(state.merchant)
@@ -104,11 +215,15 @@ class AddShipmentViewModelTest {
     @Test
     fun sharedText_isExtractedOnInit() = runTest {
         val vm = viewModel(
-            sharedText = "Nykaa: order NYK-8837 shipped. Tracking no 19504258312834",
+            sharedText = "Nykaa: order NYK-8837 shipped. Tracking no 10000000000001",
         )
         val state = vm.uiState.value
-        assertEquals("19504258312834", state.trackingNumber)
+        assertEquals("10000000000001", state.trackingNumber)
         assertEquals(MerchantId("nykaa"), state.merchant?.id)
         assertEquals("NYK-8837", state.orderId)
+    }
+
+    private companion object {
+        const val AMBIGUOUS_NUMBER = "12345678901"
     }
 }

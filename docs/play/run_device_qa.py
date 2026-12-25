@@ -4,23 +4,30 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
 import subprocess
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-ADB = "/Users/santhosh.kumar/Library/Android/sdk/platform-tools/adb"
+ADB = shutil.which("adb") or os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
 PKG = "com.pracely.android.debug"
 ACTIVITY = f"{PKG}/com.pracely.android.MainActivity"
 UI = Path("/tmp/pracely-qa-ui.xml")
-OUT = Path("/Users/santhosh.kumar/Desktop/sdk/pracely/docs/play/DEVICE_QA_RESULTS.json")
+OUT = Path(__file__).resolve().parent / "DEVICE_QA_RESULTS.json"
 
-# Live-ish AWBs used previously / fixtures. Replace if any 404 on device.
+# A real tracking number reveals someone's delivery, so none are kept in this repo.
+# Pass live ones in the environment; couriers without one are skipped.
 CASES = [
-    {"courier": "Blue Dart", "tracking": "18051676204", "title": "QA%ssBlueDart"},
-    {"courier": "Delhivery", "tracking": "195042583128342", "title": "QA%ssDelhivery"},
-    {"courier": "Ekart", "tracking": "FMPC2427425830", "title": "QA%ssEkart"},
+    {"courier": courier, "tracking": os.environ[var].strip(), "title": title}
+    for courier, var, title in (
+        ("Blue Dart", "PRACELY_QA_BLUEDART", "QA%ssBlueDart"),
+        ("Delhivery", "PRACELY_QA_DELHIVERY", "QA%ssDelhivery"),
+        ("Ekart", "PRACELY_QA_EKART", "QA%ssEkart"),
+    )
+    if os.environ.get(var, "").strip()
 ]
 
 
@@ -276,6 +283,10 @@ def add_and_open(case: dict) -> CourierResult:
 
 
 def main() -> None:
+    if not CASES:
+        raise SystemExit(
+            "Set at least one of PRACELY_QA_BLUEDART, PRACELY_QA_DELHIVERY, PRACELY_QA_EKART"
+        )
     # Prefer whatever device is connected
     devices = adb("devices").stdout.strip().splitlines()[1:]
     serials = [d.split()[0] for d in devices if d.strip() and "device" in d and "offline" not in d]
@@ -299,7 +310,7 @@ def main() -> None:
         "device": serials[0],
         "package": PKG,
         "build_note": "debug build (Internal AAB not installed yet)",
-        "results": [asdict(r) for r in results],
+        "results": [{**asdict(r), "tracking": "redacted"} for r in results],
         "all_pass": all(r.detect_ok and r.refresh_timeline_ok and r.detail_ok for r in results),
     }
     OUT.write_text(json.dumps(payload, indent=2) + "\n")

@@ -10,10 +10,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -40,11 +38,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Flight
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.SkipNext
@@ -78,10 +80,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.pracely.android.ui.format.formatShortRelativeAgo
+import com.pracely.core.ui.component.IconText
+import com.pracely.core.ui.component.rememberIdleMotion
 import com.pracely.domain.journey.JourneyPath
 import com.pracely.domain.journey.JourneyStop
 import com.pracely.domain.journey.JourneyStopKind
@@ -202,6 +209,7 @@ fun JourneyPanel(
             text = if (path.isReturnJourney) "Return journey" else "How it travels",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(4.dp))
         Text(
@@ -471,10 +479,10 @@ private fun LiveLocationHero(
     accent: Color,
     modifier: Modifier = Modifier,
 ) {
-    val pulse = rememberInfiniteTransition(label = "livePulse")
-    val halo by pulse.animateFloat(
+    val halo by rememberIdleMotion(
         initialValue = 0.55f,
         targetValue = 1f,
+        restingValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 2_000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
@@ -611,8 +619,9 @@ private fun ReplayControls(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "${current.emoji} ${current.label}",
+                    IconText(
+                        icon = journeyStopIcon(current.kind),
+                        text = current.label,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = accent,
@@ -625,8 +634,9 @@ private fun ReplayControls(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "${next.emoji} ${next.label}",
+                        IconText(
+                            icon = journeyStopIcon(next.kind),
+                            text = next.label,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -681,10 +691,10 @@ private fun ReplayControls(
             }
         }
     } else {
-        val replaySpin = rememberInfiniteTransition(label = "replayHint")
-        val spin by replaySpin.animateFloat(
+        val spin by rememberIdleMotion(
             initialValue = 0f,
             targetValue = 360f,
+            restingValue = 0f,
             animationSpec = infiniteRepeatable(
                 animation = keyframes {
                     durationMillis = 4_200
@@ -726,14 +736,15 @@ private fun CurrentFacilityCard(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text(
-                text = "📍 Current facility",
+            IconText(
+                icon = Icons.Outlined.Place,
+                text = "Current facility",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "${stop.emoji} ${stop.label}",
+                text = stop.label,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -749,7 +760,12 @@ private fun CurrentFacilityCard(
                 onClick = onOpenMaps,
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
             ) {
-                Text("View in Maps →", fontWeight = FontWeight.SemiBold)
+                IconText(
+                    icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                    text = "View in Maps",
+                    fontWeight = FontWeight.SemiBold,
+                    iconAtEnd = true,
+                )
             }
         }
     }
@@ -776,10 +792,10 @@ private fun ContinuousJourneyRoute(
         (progress * last).coerceIn(0f, last.toFloat())
     }
     // Continuous drift toward the next hub — Maps-style, not a bounce.
-    val idleTransition = rememberInfiniteTransition(label = "journeyIdle")
-    val idleLegProgress by idleTransition.animateFloat(
+    val idleLegProgress by rememberIdleMotion(
         initialValue = 0.06f,
         targetValue = 0.9f,
+        restingValue = 0.5f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 3_600, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
@@ -816,19 +832,17 @@ private fun ContinuousJourneyRoute(
                         .padding(bottom = 0.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stop.emoji,
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier
-                                .width(22.dp)
-                                .graphicsLayer {
-                                    alpha = when {
-                                        dimmed -> 0.35f
-                                        else -> 1f
-                                    }
-                                },
+                        Icon(
+                            imageVector = journeyStopIcon(stop.kind),
+                            contentDescription = null,
+                            tint = if (reached && !dimmed) {
+                                accent
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (dimmed) 0.35f else 1f)
+                            },
+                            modifier = Modifier.size(20.dp),
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = stop.label,
                             style = MaterialTheme.typography.titleMedium,
@@ -840,7 +854,7 @@ private fun ContinuousJourneyRoute(
                                 dimmed -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                                 active && replaying -> MaterialTheme.colorScheme.onSurface
                                 reached -> MaterialTheme.colorScheme.onSurface
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
                             },
                         )
                     }
@@ -855,7 +869,7 @@ private fun ContinuousJourneyRoute(
                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
                             },
                             fontWeight = if (active && replaying) FontWeight.Medium else FontWeight.Normal,
-                            modifier = Modifier.padding(start = 22.dp),
+                            modifier = Modifier.padding(start = 28.dp),
                         )
                     }
                 }
@@ -972,10 +986,10 @@ private fun JourneyNodeDot(
 ) {
     when {
         active -> {
-            val pulse = rememberInfiniteTransition(label = "nodePulse")
-            val halo by pulse.animateFloat(
+            val halo by rememberIdleMotion(
                 initialValue = 0.55f,
                 targetValue = 1f,
+                restingValue = 1f,
                 animationSpec = infiniteRepeatable(
                     animation = tween(durationMillis = 2_000, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Reverse,
@@ -1028,7 +1042,7 @@ private fun JourneyNodeDot(
     }
 }
 
-private fun journeyStopIcon(kind: JourneyStopKind): ImageVector = when (kind) {
+internal fun journeyStopIcon(kind: JourneyStopKind): ImageVector = when (kind) {
     JourneyStopKind.PICKED_UP -> Icons.Outlined.Inventory2
     JourneyStopKind.HUB -> Icons.Outlined.Warehouse
     JourneyStopKind.AIRPORT -> Icons.Outlined.Flight
@@ -1073,6 +1087,7 @@ fun ScanHistoryHeader(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)
+            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
             .padding(vertical = 4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1083,8 +1098,10 @@ fun ScanHistoryHeader(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = if (expanded) "Hide ↑" else "View all →",
+            IconText(
+                icon = if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                iconAtEnd = true,
+                text = if (expanded) "Hide" else "View all",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

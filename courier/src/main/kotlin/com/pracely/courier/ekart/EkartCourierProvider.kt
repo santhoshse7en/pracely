@@ -137,7 +137,7 @@ class EkartCourierProvider(
         /** Flipkart-family prefixes seen in the wild. */
         private val KNOWN_PREFIXES = listOf("FMPC", "FMPP", "FMPR", "MYNT", "SRTP", "CNTD", "WSRC")
 
-        /** Four letters + 10–13 digits, e.g. FMPC2427425830. */
+        /** Four letters + 10–13 digits, e.g. FMPC0000000001. */
         private val TRACKING_STRICT = Regex("^[A-Z]{4}\\d{10,13}$")
         private val TRACKING_LOOSE = Regex("^[A-Z]{2,5}[A-Z0-9]{8,18}$")
 

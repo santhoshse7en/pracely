@@ -44,16 +44,44 @@ app/build/outputs/bundle/release/app-release.aab
 
 If `keystore.properties` is missing, Gradle still builds an **unsigned** release bundle (useful for CI smoke). Play upload requires the signed AAB.
 
-## 4. Optional CI secrets
+## 4. Signed GitHub releases
 
-For GitHub Actions signing later, map the same fields to secrets and write `keystore.properties` in the workflow, or pass:
+Pushing a version tag runs the [release workflow](../../.github/workflows/release.yml). It runs the unit tests, builds a signed APK and AAB, adds SHA-256 checksums, and drafts a GitHub release from the changelog. Nothing is public until you publish the draft, and nothing is uploaded to Play.
 
-| Env var | Maps to |
-|---------|---------|
-| `PRACELY_STORE_FILE` | path to `.jks` |
+### Add the signing secrets (once)
+
+In the repository's **Settings → Secrets and variables → Actions**, add:
+
+| Secret | Value |
+|--------|-------|
+| `PRACELY_KEYSTORE_BASE64` | the `.jks` file, base64-encoded |
 | `PRACELY_STORE_PASSWORD` | store password |
 | `PRACELY_KEY_ALIAS` | key alias |
 | `PRACELY_KEY_PASSWORD` | key password |
+
+On a Mac, this copies the encoded keystore to the clipboard:
+
+```bash
+base64 -i /absolute/path/to/pracely-upload.jks | pbcopy
+```
+
+The workflow stops with an error if any of them is missing.
+
+### Make a release
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. In `CHANGELOG.md`, rename **Unreleased** to `[1.0.7] - YYYY-MM-DD` and start a new, empty Unreleased section.
+3. Merge to `main`, then tag that commit. The tag must be `v` plus the `versionName`:
+
+```bash
+git tag -a v1.0.7 -m "Pracely 1.0.7" && git push origin v1.0.7
+```
+
+4. Check the draft on the Releases page and publish it.
+
+Play signs its own copies with a different key. Someone who installed Pracely from Google Play can't update it with the GitHub APK, or the other way round, without uninstalling first. **Uninstalling deletes their deliveries unless they export a backup.**
+
+To build signed locally without `keystore.properties`, set `PRACELY_STORE_FILE` to the keystore path, plus the three password and alias variables above.
 
 ## 5. Upload
 

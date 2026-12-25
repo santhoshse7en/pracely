@@ -47,7 +47,7 @@ Courier-specific extra:
 | Compose UI | Critical smoke flows (androidTest) | Not % obsessed |
 | Overall app | Trend upward; no hard vanity % gate pre-MVP | CI must stay green |
 
-**Fail CI on:** broken tests, Detekt error-severity, assemble failure.
+**Fail CI on:** broken unit, device or proxy tests, unformatted code, Detekt or Lint errors, assemble failure, leaked secrets.
 
 ---
 
@@ -132,7 +132,7 @@ Courier-specific extra:
 - [ ] No WebView rendering of courier HTML  
 - [ ] No API keys in repo/APK  
 - [ ] Release minify enabled  
-- [ ] Dependencies scanned / Renovate PRs reviewed  
+- [ ] Dependabot, CodeQL and dependency review findings handled  
 - [ ] Exported components reviewed (`exported=true` minimal)  
 
 ---
@@ -141,7 +141,7 @@ Courier-specific extra:
 
 - [ ] Ship-gate couriers meet reliability bar (4–5)  
 - [ ] `versionName` / `versionCode` bumped  
-- [ ] Release notes (user-facing)  
+- [ ] `CHANGELOG.md` section for the version (it becomes the GitHub release notes)  
 - [ ] Play Data Safety aligned  
 - [ ] Privacy policy URL live  
 - [ ] ProGuard/R8 smoke launch  
@@ -159,11 +159,16 @@ Courier-specific extra:
 assembleDebug
 assembleRelease (unsigned OK without keystore)
 unit tests (domain, courier, core, app)
+spotlessCheck
 detekt
 :app:lintRelease
+device tests on an emulator (:app:connectedDebugAndroidTest)
+proxy typecheck and tests
+secret scan of the full history
+CodeQL and dependency review (once the repository is public)
 ```
 
-Later: connected smoke on emulator; Baseline Profile gen on schedule; cold-start assert via Macrobenchmark.
+Later: Baseline Profile gen on schedule; cold-start assert via Macrobenchmark.
 
 ---
 

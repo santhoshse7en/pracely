@@ -85,6 +85,10 @@ data class ShipmentDetail(
     val events: List<TrackingEvent>,
 )
 
+/** The user said "delivered" and no courier scan has confirmed it since. */
+fun ShipmentDetail.canUnmarkDelivered(): Boolean =
+    shipment.manualDelivered && events.none { it.status == CanonicalStatus.DELIVERED }
+
 data class ShipmentError(
     val code: String,
     val message: String,

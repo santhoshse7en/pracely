@@ -16,19 +16,18 @@ class JourneySummaryCopyTest {
     fun buildsReadableFiveSecondSummary() {
         val path = JourneyPath(
             stops = listOf(
-                JourneyStop("Picked up", "📦", JourneyStopKind.PICKED_UP, "Picked up", null, true, false),
-                JourneyStop("Delhi Hub", "🏢", JourneyStopKind.HUB, "Delhi Hub", null, true, false),
-                JourneyStop("Chennai Airport", "✈", JourneyStopKind.AIRPORT, "Chennai Airport", null, true, true),
+                JourneyStop("Picked up", JourneyStopKind.PICKED_UP, "Picked up", null, true, false),
+                JourneyStop("Delhi Hub", JourneyStopKind.HUB, "Delhi Hub", null, true, false),
+                JourneyStop("Chennai Airport", JourneyStopKind.AIRPORT, "Chennai Airport", null, true, true),
                 JourneyStop(
                     "Local Delivery",
-                    "🚚",
                     JourneyStopKind.LOCAL_DELIVERY,
                     "Local Delivery",
                     null,
                     false,
-                    false
+                    false,
                 ),
-                JourneyStop("Home", "🏠", JourneyStopKind.HOME, "Home", null, false, false, isDestination = true),
+                JourneyStop("Home", JourneyStopKind.HOME, "Home", null, false, false, isDestination = true),
             ),
         )
         val events = listOf(
@@ -52,8 +51,8 @@ class JourneySummaryCopyTest {
         )
         assertTrue(lines.any { it.text == "Picked up" })
         assertTrue(lines.any { it.text == "Air transport" })
-        assertEquals("2 facilities", lines.first { it.emoji == "🏢" }.text)
-        assertEquals("1 delivery attempt", lines.first { it.emoji == "🚚" }.text)
+        assertEquals("2 facilities", lines.first { it.kind == JourneySummaryKind.FACILITIES }.text)
+        assertEquals("1 delivery attempt", lines.first { it.kind == JourneySummaryKind.ATTEMPTS }.text)
         assertTrue(lines.any { it.text == "Tracking number changed" })
     }
 }

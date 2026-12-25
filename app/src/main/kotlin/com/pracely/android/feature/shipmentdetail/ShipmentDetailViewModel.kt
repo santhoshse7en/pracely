@@ -3,11 +3,14 @@ package com.pracely.android.feature.shipmentdetail
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pracely.android.feature.review.ReviewPrompter
+import com.pracely.android.ui.component.CourierOption
 import com.pracely.core.datastore.RefreshPolicy
 import com.pracely.core.datastore.UserPreferencesRepository
 import com.pracely.domain.courier.CourierRegistry
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.CourierAccess
+import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.ShipmentDetail
 import com.pracely.domain.model.ShipmentId
 import com.pracely.domain.model.TrackingNumber
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -52,20 +56,26 @@ data class DetailUiState(
 )
 
 @HiltViewModel
-@Suppress("TooManyFunctions") // Thin UI-intent handlers, one per user action.
+@Suppress("TooManyFunctions", "LongParameterList") // Thin UI-intent handlers; injected collaborators.
 class ShipmentDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val readRepository: ShipmentReadRepository,
     private val writeRepository: ShipmentWriteRepository,
     private val refreshCoordinator: RefreshCoordinator,
     private val courierRegistry: CourierRegistry,
+    private val reviewPrompter: ReviewPrompter,
     preferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
+
+    /** Registry order = integration priority; the picker mirrors it. */
+    val couriers: List<CourierOption> =
+        courierRegistry.all().map { CourierOption(it.id, it.displayName) }
 
     private val shipmentId = ShipmentId(checkNotNull(savedStateHandle["shipmentId"]))
 
     val detail: StateFlow<ShipmentDetail?> = readRepository
         .observeShipmentDetail(shipmentId)
+        .onEach { it?.shipment?.let(reviewPrompter::onShipmentViewed) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val refreshPolicy: StateFlow<RefreshPolicy> = preferencesRepository.preferences
@@ -117,6 +127,14 @@ class ShipmentDetailViewModel @Inject constructor(
         }
     }
 
+    /** The mark hid the courier's status, so ask for it again right away. */
+    fun unmarkDelivered() {
+        viewModelScope.launch {
+            writeRepository.unmarkDelivered(shipmentId)
+            if (!isWebsiteOnlyCourier()) refresh()
+        }
+    }
+
     fun rename(title: String?) {
         viewModelScope.launch {
             when (val result = writeRepository.updateTitle(shipmentId, title)) {
@@ -124,6 +142,26 @@ class ShipmentDetailViewModel @Inject constructor(
                     _uiState.update { it.copy(message = result.error.userMessage()) }
                 }
                 is Outcome.Success -> Unit
+            }
+        }
+    }
+
+    /** Wrong courier picked or detected: keep the package, ask the right courier instead. */
+    fun changeCourier(courierId: CourierId) {
+        if (courierId == detail.value?.shipment?.courierId) return
+        viewModelScope.launch {
+            when (val result = writeRepository.changeCourier(shipmentId, courierId)) {
+                is Outcome.Failure -> {
+                    _uiState.update { it.copy(message = result.error.userMessage()) }
+                }
+                is Outcome.Success -> {
+                    // A handoff to a replacement number belonged to the old courier.
+                    handoffJob?.cancel()
+                    _uiState.update {
+                        it.copy(redirectPhase = RedirectHandoffPhase.None, redirectTrackingNumber = null)
+                    }
+                    refresh()
+                }
             }
         }
     }

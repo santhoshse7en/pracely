@@ -82,6 +82,19 @@ interface ShipmentDao {
     )
     suspend fun markDeliveredLocally(id: String, now: Long): Int
 
+    /** Only touches a package the user marked; a courier's own "delivered" stays. */
+    @Query(
+        """
+        UPDATE shipments SET
+            manual_delivered = 0,
+            canonical_status = :status,
+            delivered_at = :deliveredAt,
+            updated_at = :updatedAt
+        WHERE id = :id AND manual_delivered = 1
+        """,
+    )
+    suspend fun unmarkDelivered(id: String, status: String, deliveredAt: Long?, updatedAt: Long): Int
+
     @Query(
         """
         UPDATE shipments SET
@@ -129,6 +142,31 @@ interface ShipmentDao {
         previousTrackingNumber: String,
         updatedAt: Long,
     ): Int
+
+    /**
+     * Same number, different courier: everything the old courier told us is dropped so the
+     * next refresh starts clean. A user's own "delivered" mark is kept.
+     */
+    @Query(
+        """
+        UPDATE shipments SET
+            courier_id = :courierId,
+            canonical_status = CASE WHEN manual_delivered = 1 THEN canonical_status ELSE 'UNKNOWN' END,
+            delivered_at = CASE WHEN manual_delivered = 1 THEN delivered_at ELSE NULL END,
+            eta_at = NULL,
+            successor_tracking_number = NULL,
+            previous_tracking_number = NULL,
+            last_refreshed_at = NULL,
+            last_attempt_at = NULL,
+            last_error_code = NULL,
+            last_error_message = NULL,
+            content_fingerprint = NULL,
+            last_known_location = NULL,
+            updated_at = :updatedAt
+        WHERE id = :id
+        """,
+    )
+    suspend fun changeCourier(id: String, courierId: String, updatedAt: Long): Int
 
     @Query(
         """
@@ -217,8 +255,8 @@ interface ShipmentDao {
     @Query("SELECT * FROM shipments")
     suspend fun listAll(): List<ShipmentEntity>
 
-    @Query("SELECT MAX(updated_at) FROM shipments")
-    fun observeMaxUpdatedAt(): Flow<Long?>
+    @Query("SELECT MAX(last_refreshed_at) FROM shipments")
+    fun observeMaxLastRefreshedAt(): Flow<Long?>
 
     @Query("SELECT COUNT(*) FROM shipments WHERE archived_at IS NOT NULL")
     fun observeArchivedCount(): Flow<Int>

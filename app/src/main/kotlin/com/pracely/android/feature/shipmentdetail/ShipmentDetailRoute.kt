@@ -31,9 +31,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -41,7 +43,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -50,11 +54,17 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Flight
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Warehouse
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -91,31 +101,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.pracely.android.ui.format.formatEta
+import com.pracely.android.ui.component.CourierPickerSheet
+import com.pracely.android.ui.format.failedRefreshLine
 import com.pracely.android.ui.format.formatEventTime
 import com.pracely.android.ui.format.formatShortRelativeAgo
 import com.pracely.android.ui.format.packageDisplayTitle
 import com.pracely.core.datastore.RefreshPolicy
 import com.pracely.core.ui.PracelyBrowser
 import com.pracely.core.ui.component.CourierLogo
+import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.component.JourneyMilestoneRail
 import com.pracely.core.ui.component.PackageKindAvatar
 import com.pracely.core.ui.component.courierBrand
+import com.pracely.core.ui.component.shipmentStatusColor
 import com.pracely.core.ui.component.statusAtmosphere
 import com.pracely.core.ui.component.statusVisual
-import com.pracely.core.ui.component.timelineEmoji
-import com.pracely.domain.copy.ArrivalConfidenceCopy
+import com.pracely.core.ui.component.timelineIcon
+import com.pracely.core.ui.icon.PracelyIcons
+import com.pracely.core.ui.theme.PracelySpacing
+import com.pracely.domain.copy.ArrivalCopy
 import com.pracely.domain.copy.JourneySummaryCopy
+import com.pracely.domain.copy.JourneySummaryKind
 import com.pracely.domain.copy.JourneySummaryLine
 import com.pracely.domain.copy.PackageStatusHero
 import com.pracely.domain.copy.PackageStatusHeroCopy
@@ -133,6 +153,7 @@ import com.pracely.domain.journey.JourneyStopKind
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.TrackingEvent
+import com.pracely.domain.model.canUnmarkDelivered
 import com.pracely.domain.model.displayLabel
 import com.pracely.domain.model.packageKind
 
@@ -148,6 +169,7 @@ fun ShipmentDetailRoute(
     val snackbar = remember { SnackbarHostState() }
     var showRenameDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showCourierSheet by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var scansExpanded by remember { mutableStateOf(false) }
     var journeySummaryExpanded by remember { mutableStateOf(true) }
@@ -237,6 +259,16 @@ fun ShipmentDetailRoute(
                                     },
                                     leadingIcon = {
                                         Icon(Icons.Outlined.Inventory2, contentDescription = null)
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Change courier") },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        showCourierSheet = true
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Outlined.SwapHoriz, contentDescription = null)
                                     },
                                 )
                                 DropdownMenuItem(
@@ -434,15 +466,21 @@ fun ShipmentDetailRoute(
                                 websiteUrl = viewModel.websiteUrl(),
                             )
                         }
-                    } else if (!isRedirectHandoff &&
-                        shipment.lastErrorMessage != null &&
-                        shipment.lastRefreshedAtEpochMillis == null
-                    ) {
+                    } else if (!isRedirectHandoff && shipment.lastErrorCode == "unsupported") {
                         item(key = "error") {
                             FriendlyErrorCard(
                                 courierName = viewModel.courierDisplayName(),
-                                unsupported = shipment.lastErrorCode == "unsupported",
+                                lastUpdated = null,
                             )
+                        }
+                    } else if (!isRedirectHandoff) {
+                        failedRefreshLine(shipment)?.let { lastUpdated ->
+                            item(key = "error") {
+                                FriendlyErrorCard(
+                                    courierName = viewModel.courierDisplayName(),
+                                    lastUpdated = lastUpdated,
+                                )
+                            }
                         }
                     }
 
@@ -557,7 +595,9 @@ fun ShipmentDetailRoute(
                                 courierName = viewModel.courierDisplayName(),
                                 websiteOnly = websiteOnly,
                                 websiteUrl = viewModel.websiteUrl(),
+                                canUnmarkDelivered = detail?.canUnmarkDelivered() == true,
                                 onMarkDelivered = viewModel::markDelivered,
+                                onUnmarkDelivered = viewModel::unmarkDelivered,
                             )
                         }
                     }
@@ -585,6 +625,18 @@ fun ShipmentDetailRoute(
                 }
             }
         }
+    }
+
+    if (showCourierSheet) {
+        CourierPickerSheet(
+            couriers = viewModel.couriers,
+            selectedId = detail?.shipment?.courierId,
+            onSelect = { id ->
+                showCourierSheet = false
+                viewModel.changeCourier(id)
+            },
+            onDismiss = { showCourierSheet = false },
+        )
     }
 
     if (showRenameDialog) {
@@ -652,17 +704,18 @@ private fun HeroSection(
         )
     }
     val title = packageDisplayTitle(shipment, courierName)
-    val confidence = if (websiteOnly) {
-        null
-    } else if (returnInsight != null) {
-        returnInsight.estimatedReturn?.let { eta ->
-            com.pracely.domain.copy.ArrivalConfidence(
-                headline = "Estimated to reach sender",
-                detail = eta,
-            )
-        }
-    } else {
-        ArrivalConfidenceCopy.forShipment(shipment.status, shipment.etaEpochMillis)
+    val arrival = ArrivalCopy.forShipment(shipment.status, shipment.etaEpochMillis)
+    val (dateHeadline, dateDetail) = when {
+        websiteOnly -> null to null
+        returnInsight != null ->
+            returnInsight.estimatedReturn?.let { "Estimated to reach sender" to it } ?: (null to null)
+        arrival != null -> arrival.headline to arrival.detail
+        ArrivalCopy.isDateMissing(
+            status = shipment.status,
+            etaEpochMillis = shipment.etaEpochMillis,
+            hasCourierUpdate = shipment.lastRefreshedAtEpochMillis != null,
+        ) -> null to ArrivalCopy.NO_DATE
+        else -> null to null
     }
     val brand = courierBrand(shipment.courierId)
     val statusLabel = when {
@@ -696,7 +749,9 @@ private fun HeroSection(
                 text = title,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
             )
             Icon(
                 imageVector = Icons.Outlined.Edit,
@@ -728,17 +783,20 @@ private fun HeroSection(
                 style = MaterialTheme.typography.titleMedium,
                 color = visual.color,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
             )
-            if (confidence != null) {
-                Spacer(Modifier.weight(1f))
+            if (dateHeadline != null || dateDetail != null) {
+                Spacer(Modifier.width(12.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = confidence.headline,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    confidence.detail?.let { detail ->
+                    dateHeadline?.let { headline ->
+                        Text(
+                            text = headline,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    dateDetail?.let { detail ->
                         Text(
                             text = detail,
                             style = MaterialTheme.typography.labelSmall,
@@ -875,7 +933,7 @@ private fun RedirectHandoffCard(
                         onClick = onContinue,
                         contentPadding = PaddingValues(0.dp),
                     ) {
-                        Text("Try again →", fontWeight = FontWeight.SemiBold)
+                        Text("Try again", fontWeight = FontWeight.SemiBold)
                     }
                 }
                 RedirectHandoffPhase.None -> {
@@ -889,7 +947,7 @@ private fun RedirectHandoffCard(
                         onClick = onContinue,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Continue tracking →")
+                        Text("Continue tracking")
                     }
                 }
             }
@@ -953,8 +1011,9 @@ private fun WebsiteLiveStatusCard(
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
             ) {
-                Text(
-                    text = "🌐 Opens official courier website",
+                IconText(
+                    icon = Icons.Outlined.Language,
+                    text = "Opens official courier website",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -979,7 +1038,7 @@ private fun WebsiteLiveStatusCard(
                 text = "Pracely keeps this package saved on your phone. " +
                     "Open $courierName for the latest scans — then come back anytime.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(16.dp))
             Button(
@@ -1001,8 +1060,10 @@ private fun WebsiteLiveStatusCard(
     }
 }
 
+/** [lastUpdated] is null when the courier only updates on its own website. */
 @Composable
-private fun FriendlyErrorCard(courierName: String, unsupported: Boolean = false) {
+private fun FriendlyErrorCard(courierName: String, lastUpdated: String?) {
+    val unsupported = lastUpdated == null
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -1015,7 +1076,7 @@ private fun FriendlyErrorCard(courierName: String, unsupported: Boolean = false)
                 text = if (unsupported) {
                     "$courierName updates open on their website"
                 } else {
-                    "We couldn't reach $courierName right now"
+                    "We couldn't get an update from $courierName"
                 },
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
@@ -1026,7 +1087,7 @@ private fun FriendlyErrorCard(courierName: String, unsupported: Boolean = false)
                     "Live status for $courierName opens on their site for now. " +
                         "Your shipment stays saved in Pracely."
                 } else {
-                    "Your shipment is safely saved on this device. Try refreshing in a few minutes."
+                    "$lastUpdated. Try refreshing in a few minutes."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1041,7 +1102,9 @@ private fun ActionsSection(
     courierName: String,
     websiteOnly: Boolean,
     websiteUrl: String? = null,
+    canUnmarkDelivered: Boolean,
     onMarkDelivered: () -> Unit,
+    onUnmarkDelivered: () -> Unit,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -1140,6 +1203,17 @@ private fun ActionsSection(
                 Text("Mark as delivered")
             }
         }
+        if (canUnmarkDelivered) {
+            TextButton(onClick = onUnmarkDelivered, modifier = Modifier.padding(top = 4.dp)) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.Undo,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("Not delivered yet")
+            }
+        }
     }
 }
 
@@ -1174,7 +1248,7 @@ private fun CourierCard(
     websiteOnly: Boolean,
 ) {
     val context = LocalContext.current
-    val eta = formatEta(shipment.etaEpochMillis)
+    val arrival = ArrivalCopy.forShipment(shipment.status, shipment.etaEpochMillis)
     val updatedLine = remember(shipment.lastRefreshedAtEpochMillis) {
         formatShortRelativeAgo(shipment.lastRefreshedAtEpochMillis)?.let { ago ->
             if (ago == "just now") "Updated just now" else "Updated $ago"
@@ -1212,43 +1286,15 @@ private fun CourierCard(
                 CourierLogo(courierId = shipment.courierId, size = 44.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = courierName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(12.dp),
-                                )
-                                Spacer(Modifier.width(3.dp))
-                                Text(
-                                    text = "Verified Courier",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                )
-                            }
-                        }
-                    }
-                    if (eta != null && !shipment.status.isTerminal) {
+                    Text(
+                        text = courierName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    if (arrival != null) {
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = ArrivalConfidenceCopy.forShipment(shipment.status, shipment.etaEpochMillis)
-                                ?.let { c -> listOfNotNull(c.headline, c.detail).joinToString(" · ") }
-                                ?: "Likely $eta",
+                            text = arrival.sentence,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -1272,8 +1318,10 @@ private fun CourierCard(
             }
             if (websiteUrl != null) {
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    text = "🌐 Open on $courierName →",
+                IconText(
+                    icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                    iconAtEnd = true,
+                    text = "Open on $courierName",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -1314,8 +1362,9 @@ private fun PackageStatusHeroCard(
         color = accent.copy(alpha = 0.10f),
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
-            Text(
-                text = "📍 ${hero.eyebrow}",
+            IconText(
+                icon = Icons.Outlined.Place,
+                text = hero.eyebrow,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1346,7 +1395,9 @@ private fun JourneySummaryCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" },
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer,
         onClick = onToggle,
@@ -1359,8 +1410,10 @@ private fun JourneySummaryCard(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = if (expanded) "Hide ↑" else "Show →",
+                IconText(
+                    icon = if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                    iconAtEnd = true,
+                    text = if (expanded) "Hide" else "Show",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1373,28 +1426,21 @@ private fun JourneySummaryCard(
             ) {
                 Column(modifier = Modifier.padding(top = 10.dp)) {
                     lines.forEach { line ->
-                        Row(
-                            modifier = Modifier.padding(vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = line.emoji,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.width(28.dp),
-                            )
-                            Text(
-                                text = line.text,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
+                        IconText(
+                            icon = journeySummaryIcon(line.kind),
+                            text = line.text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 4.dp),
+                        )
                     }
                 }
             }
             if (!expanded) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = lines.take(3).joinToString(" · ") { "${it.emoji} ${it.text}" },
+                    text = lines.take(3).joinToString(" · ") { it.text },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -1402,6 +1448,16 @@ private fun JourneySummaryCard(
             }
         }
     }
+}
+
+private fun journeySummaryIcon(kind: JourneySummaryKind): ImageVector = when (kind) {
+    JourneySummaryKind.PICKED_UP -> Icons.Outlined.Inventory2
+    JourneySummaryKind.AIR -> Icons.Outlined.Flight
+    JourneySummaryKind.FACILITIES -> Icons.Outlined.Warehouse
+    JourneySummaryKind.ATTEMPTS -> Icons.Outlined.LocalShipping
+    JourneySummaryKind.NUMBER_CHANGED -> Icons.Outlined.SwapHoriz
+    JourneySummaryKind.RETURNING -> PracelyIcons.Return
+    JourneySummaryKind.DELIVERED -> Icons.Outlined.Home
 }
 
 @Composable
@@ -1420,18 +1476,18 @@ private fun DetailPrivacyFooter(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         updatedLine?.let { line ->
-            Text(
-                text = "✓ $line",
+            IconText(
+                icon = Icons.Outlined.Check,
+                text = line,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
             )
         }
-        Text(
-            text = "🔒 ${PrivacyCopy.DETAIL_FOOTER_TRUST}",
+        IconText(
+            icon = Icons.Outlined.Lock,
+            text = PrivacyCopy.DETAIL_FOOTER_TRUST,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
         )
     }
 }
@@ -1449,7 +1505,6 @@ private fun TimelineNode(
         location = event.location,
         nextLocation = nextLocation,
     )
-    val emoji = timelineEmoji(event.status, event.location, event.description)
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     var showOriginal by remember(event.id) { mutableStateOf(false) }
 
@@ -1464,13 +1519,15 @@ private fun TimelineNode(
                 .fillMaxHeight(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = emoji,
-                style = if (isFirst) {
-                    MaterialTheme.typography.titleLarge
+            Icon(
+                imageVector = timelineIcon(event.status, event.location, event.description),
+                contentDescription = null,
+                tint = if (isFirst) {
+                    shipmentStatusColor(event.status)
                 } else {
-                    MaterialTheme.typography.titleMedium
+                    MaterialTheme.colorScheme.onSurfaceVariant
                 },
+                modifier = Modifier.size(if (isFirst) 24.dp else 20.dp),
             )
             if (!isLast) {
                 Box(
@@ -1517,12 +1574,17 @@ private fun TimelineNode(
             }
             story.originalMessage?.let { original ->
                 Spacer(Modifier.height(4.dp))
-                Text(
-                    text = if (showOriginal) "Hide courier message ↑" else "Original courier message →",
+                IconText(
+                    icon = if (showOriginal) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                    iconAtEnd = true,
+                    text = if (showOriginal) "Hide courier message" else "Original courier message",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { showOriginal = !showOriginal },
+                    modifier = Modifier
+                        .clickable(role = Role.Button) { showOriginal = !showOriginal }
+                        .heightIn(min = PracelySpacing.touchTarget)
+                        .wrapContentHeight(),
                 )
                 AnimatedVisibility(
                     visible = showOriginal,
@@ -1556,10 +1618,15 @@ private fun RouteChipRow(journey: JourneyPath, modifier: Modifier = Modifier) {
     ) {
         stops.forEachIndexed { index, stop ->
             if (index > 0) {
-                Text(
-                    text = if (journey.isReturnJourney) "←" else "→",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                Icon(
+                    imageVector = if (journey.isReturnJourney) {
+                        Icons.AutoMirrored.Filled.ArrowBack
+                    } else {
+                        Icons.AutoMirrored.Filled.ArrowForward
+                    },
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.size(12.dp),
                 )
             }
             Surface(
@@ -1571,13 +1638,7 @@ private fun RouteChipRow(journey: JourneyPath, modifier: Modifier = Modifier) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = when (stop.kind) {
-                            JourneyStopKind.PICKED_UP -> Icons.Outlined.Inventory2
-                            JourneyStopKind.HUB -> Icons.Outlined.Warehouse
-                            JourneyStopKind.AIRPORT -> Icons.Outlined.Flight
-                            JourneyStopKind.LOCAL_DELIVERY -> Icons.Outlined.LocalShipping
-                            JourneyStopKind.HOME -> Icons.Outlined.Home
-                        },
+                        imageVector = journeyStopIcon(stop.kind),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(12.dp),
@@ -1628,32 +1689,26 @@ private fun groupScansByDay(
 private fun ScanStatusChipView(chip: ScanStatusChip) {
     val (container, content) = when (chip.tone) {
         ScanChipTone.FACILITY, ScanChipTone.PICKED_UP, ScanChipTone.DELIVERED ->
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f) to
+            MaterialTheme.colorScheme.primaryContainer to
                 MaterialTheme.colorScheme.onPrimaryContainer
         ScanChipTone.TRANSIT, ScanChipTone.OUT_FOR_DELIVERY, ScanChipTone.ADDRESS ->
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f) to
+            MaterialTheme.colorScheme.secondaryContainer to
                 MaterialTheme.colorScheme.onSecondaryContainer
         ScanChipTone.ATTEMPT ->
-            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f) to
+            MaterialTheme.colorScheme.tertiaryContainer to
                 MaterialTheme.colorScheme.onTertiaryContainer
         ScanChipTone.PROBLEM ->
-            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f) to
+            MaterialTheme.colorScheme.errorContainer to
                 MaterialTheme.colorScheme.onErrorContainer
     }
     Surface(shape = MaterialTheme.shapes.small, color = container) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text = chip.emoji, style = MaterialTheme.typography.labelSmall)
-            Spacer(Modifier.width(4.dp))
-            Text(
-                text = chip.label,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = content,
-            )
-        }
+        Text(
+            text = chip.label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = content,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
     }
 }
 

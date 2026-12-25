@@ -16,7 +16,7 @@ class DtdcResponseMapperTest {
 
     @Test
     fun deliveredFixture_mapsTerminalStatus() {
-        val outcome = mapper.map(TrackingNumber("D1005560078"), fixture("success_delivered.json"), 1_000L)
+        val outcome = mapper.map(TrackingNumber("D1000000001"), fixture("success_delivered.json"), 1_000L)
         val snapshot = (outcome as Outcome.Success).value
         assertEquals(CanonicalStatus.DELIVERED, snapshot.status)
         assertEquals(4, snapshot.events.size)
@@ -27,7 +27,7 @@ class DtdcResponseMapperTest {
 
     @Test
     fun inTransitFixture_prefersProviderRollup() {
-        val outcome = mapper.map(TrackingNumber("D1005560078"), fixture("success_in_transit.json"), 1_000L)
+        val outcome = mapper.map(TrackingNumber("D1000000001"), fixture("success_in_transit.json"), 1_000L)
         val snapshot = (outcome as Outcome.Success).value
         assertEquals(CanonicalStatus.IN_TRANSIT, snapshot.status)
         assertEquals(CanonicalStatus.AT_HUB, snapshot.events.last().status)
@@ -42,7 +42,7 @@ class DtdcResponseMapperTest {
 
     @Test
     fun malformedJson_returnsParseFailure() {
-        val outcome = mapper.map(TrackingNumber("D1005560078"), "not json {", 1_000L)
+        val outcome = mapper.map(TrackingNumber("D1000000001"), "not json {", 1_000L)
         assertTrue((outcome as Outcome.Failure).error is DomainError.Parse)
     }
 
@@ -73,14 +73,14 @@ class DtdcCourierProviderTest {
     fun detect_strictConsignmentIsHigh() {
         assertEquals(
             DetectionConfidence.HIGH,
-            provider.detect(TrackingNumber("D1005560078")).confidence,
+            provider.detect(TrackingNumber("D1000000001")).confidence,
         )
     }
 
     @Test
     fun track_withoutProxyUrl_isUnsupported() {
         val outcome = kotlinx.coroutines.runBlocking {
-            provider.track(TrackingNumber("D1005560078"))
+            provider.track(TrackingNumber("D1000000001"))
         }
         assertTrue((outcome as Outcome.Failure).error is DomainError.Unsupported)
     }
@@ -88,8 +88,8 @@ class DtdcCourierProviderTest {
     @Test
     fun websiteUrl_usesTrackYourShipment() {
         assertEquals(
-            "https://www.dtdc.com/track-your-shipment/?awb=D1005560078",
-            provider.trackingWebsiteUrl(TrackingNumber("D1005560078")),
+            "https://www.dtdc.com/track-your-shipment/?awb=D1000000001",
+            provider.trackingWebsiteUrl(TrackingNumber("D1000000001")),
         )
     }
 }

@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.ZoneOffset
 
 class ReturnInsightBuilderTest {
 
@@ -17,14 +18,14 @@ class ReturnInsightBuilderTest {
     }
 
     @Test
-    fun build_inProgress_hasEstimatedReturn() {
+    fun build_inProgress_withoutACourierDate_estimatesNothing() {
         val insight = ReturnInsightBuilder.build(
             status = CanonicalStatus.RETURN_IN_PROGRESS,
             events = emptyList(),
             etaEpochMillis = null,
         )
         assertEquals("Returning to sender", insight?.headline)
-        assertEquals("2–4 days", insight?.estimatedReturn)
+        assertNull("no courier date, so no estimate", insight?.estimatedReturn)
         assertFalse(insight?.reasonProvided == true)
     }
 
@@ -45,5 +46,20 @@ class ReturnInsightBuilderTest {
             "Reason unavailable",
             ReturnInsightBuilder.reasonLabel(null),
         )
+    }
+
+    @Test
+    fun returnDate_isTheCouriersDate_andNeverAPastOne() {
+        val now = 1_700_000_000_000L // Tuesday 14 November 2023, UTC.
+        fun estimate(eta: Long) = ReturnInsightBuilder.build(
+            status = CanonicalStatus.RETURN_IN_PROGRESS,
+            events = emptyList(),
+            etaEpochMillis = eta,
+            nowEpochMillis = now,
+            zone = ZoneOffset.UTC,
+        )?.estimatedReturn
+        assertEquals("Tomorrow", estimate(now + 86_400_000L))
+        assertEquals("Fri, 17 Nov", estimate(now + 3 * 86_400_000L))
+        assertNull(estimate(now - 5 * 86_400_000L))
     }
 }

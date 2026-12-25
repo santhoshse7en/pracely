@@ -2,6 +2,7 @@ package com.pracely.domain.repository
 
 import com.pracely.domain.merchant.MerchantId
 import com.pracely.domain.model.CourierId
+import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.ShipmentDetail
 import com.pracely.domain.model.ShipmentId
 import com.pracely.domain.model.TrackingNumber
@@ -32,15 +33,28 @@ interface ShipmentWriteRepository {
      */
     suspend fun adoptSuccessorTracking(id: ShipmentId): Outcome<TrackingNumber>
 
+    /**
+     * Track the same number with a different courier. Clears the old courier's status and
+     * timeline; name, notes and favorite stay. Fails if that courier + number is already saved.
+     */
+    suspend fun changeCourier(id: ShipmentId, courierId: CourierId): Outcome<Unit>
+
     suspend fun setFavorite(id: ShipmentId, favorite: Boolean): Outcome<Unit>
 
     suspend fun setNotificationEnabled(id: ShipmentId, enabled: Boolean): Outcome<Unit>
 
     suspend fun markDeliveredLocally(id: ShipmentId): Outcome<Unit>
 
+    /**
+     * Takes back [markDeliveredLocally]. Undo passes the shipment as it was [before]; without it
+     * the status comes from the courier's latest scan, or is unknown until the next refresh.
+     */
+    suspend fun unmarkDelivered(id: ShipmentId, before: Shipment? = null): Outcome<Unit>
+
     suspend fun archiveShipment(id: ShipmentId): Outcome<Unit>
 
-    suspend fun unarchiveShipment(id: ShipmentId): Outcome<Unit>
+    /** Undo passes the shipment as it was [before] archiving, so it returns to its old place in the list. */
+    suspend fun unarchiveShipment(id: ShipmentId, before: Shipment? = null): Outcome<Unit>
 
     suspend fun deleteShipment(id: ShipmentId): Outcome<Unit>
 

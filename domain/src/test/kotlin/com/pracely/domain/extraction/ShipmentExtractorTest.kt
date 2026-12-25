@@ -65,15 +65,15 @@ class ShipmentExtractorTest {
     fun ajioSms_extractsMerchantOrderAwbAndStatus() {
         val candidate = extractor.extract(
             """
-            Hi! Your order 1206014103 from Ajio
-            (AWB: 195042583128342)
+            Hi! Your order 1200000001 from Ajio
+            (AWB: 100000000000001)
             is out for delivery today.
             """.trimIndent(),
         )
         assertThat(candidate.merchant?.id).isEqualTo(MerchantId("ajio"))
         assertThat(candidate.merchant?.category).isEqualTo(ShoppingCategory.FASHION)
-        assertThat(candidate.orderId).isEqualTo("1206014103")
-        assertThat(candidate.trackingNumber).isEqualTo(TrackingNumber("195042583128342"))
+        assertThat(candidate.orderId).isEqualTo("1200000001")
+        assertThat(candidate.trackingNumber).isEqualTo(TrackingNumber("100000000000001"))
         assertThat(candidate.courierId).isEqualTo(CourierId.Delhivery)
         assertThat(candidate.statusHint).isEqualTo(CanonicalStatus.OUT_FOR_DELIVERY)
         assertThat(candidate.suggestedTitle).isEqualTo("AJIO order")
@@ -82,8 +82,8 @@ class ShipmentExtractorTest {
 
     @Test
     fun bareTrackingNumber_detectsCourier() {
-        val candidate = extractor.extract("195042583128342")
-        assertThat(candidate.trackingNumber?.value).isEqualTo("195042583128342")
+        val candidate = extractor.extract("100000000000001")
+        assertThat(candidate.trackingNumber?.value).isEqualTo("100000000000001")
         assertThat(candidate.courierId).isEqualTo(CourierId.Delhivery)
         assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
     }
@@ -91,29 +91,29 @@ class ShipmentExtractorTest {
     @Test
     fun courierUrl_extractsAwbAndCourier() {
         val candidate = extractor.extract(
-            "Track here: https://www.delhivery.com/track/package/195042583128342 today",
+            "Track here: https://www.delhivery.com/track/package/100000000000001 today",
         )
-        assertThat(candidate.trackingNumber?.value).isEqualTo("195042583128342")
+        assertThat(candidate.trackingNumber?.value).isEqualTo("100000000000001")
         assertThat(candidate.courierId).isEqualTo(CourierId.Delhivery)
         assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
     }
 
     @Test
     fun ekartUrl_extractsTrackingId() {
-        val candidate = extractor.extract("https://ekartlogistics.com/track/FMPC2427425830")
-        assertThat(candidate.trackingNumber?.value).isEqualTo("FMPC2427425830")
+        val candidate = extractor.extract("https://ekartlogistics.com/track/FMPC0000000001")
+        assertThat(candidate.trackingNumber?.value).isEqualTo("FMPC0000000001")
         assertThat(candidate.courierId).isEqualTo(CourierId.Ekart)
     }
 
     @Test
     fun nykaaSms_beautyCategoryAndLabeledAwb() {
         val candidate = extractor.extract(
-            "Nykaa: your order NYK-8837 has been shipped via Delhivery. Tracking no 19504258312834.",
+            "Nykaa: your order NYK-8837 has been shipped via Delhivery. Tracking no 10000000000001.",
         )
         assertThat(candidate.merchant?.id).isEqualTo(MerchantId("nykaa"))
         assertThat(candidate.merchant?.category).isEqualTo(ShoppingCategory.BEAUTY)
         assertThat(candidate.orderId).isEqualTo("NYK-8837")
-        assertThat(candidate.trackingNumber?.value).isEqualTo("19504258312834")
+        assertThat(candidate.trackingNumber?.value).isEqualTo("10000000000001")
         assertThat(candidate.statusHint).isEqualTo(CanonicalStatus.IN_TRANSIT)
     }
 
@@ -132,14 +132,14 @@ class ShipmentExtractorTest {
 
     @Test
     fun deliveredSms_hintsDelivered() {
-        val candidate = extractor.extract("Your Ekart shipment FMPC2427425830 was delivered today.")
+        val candidate = extractor.extract("Your Ekart shipment FMPC0000000001 was delivered today.")
         assertThat(candidate.statusHint).isEqualTo(CanonicalStatus.DELIVERED)
         assertThat(candidate.courierId).isEqualTo(CourierId.Ekart)
     }
 
     @Test
     fun willBeDelivered_doesNotHintDelivered() {
-        val candidate = extractor.extract("Your package FMPC2427425830 will be delivered tomorrow.")
+        val candidate = extractor.extract("Your package FMPC0000000001 will be delivered tomorrow.")
         assertThat(candidate.statusHint).isNotEqualTo(CanonicalStatus.DELIVERED)
     }
 
@@ -161,7 +161,7 @@ class ShipmentExtractorTest {
     @Test
     fun highConfidenceDetection_isNeverOverriddenByMerchantHint() {
         // Ekart FMPC prefix is HIGH confidence; Nykaa's typical couriers must not override it.
-        val candidate = extractor.extract("Nykaa order shipped. AWB: FMPC2427425830")
+        val candidate = extractor.extract("Nykaa order shipped. AWB: FMPC0000000001")
         assertThat(candidate.merchant?.id).isEqualTo(MerchantId("nykaa"))
         assertThat(candidate.courierId).isEqualTo(CourierId.Ekart)
     }
@@ -169,8 +169,8 @@ class ShipmentExtractorTest {
     @Test
     fun trackingNumberDoublingAsOrderId_isNotDuplicated() {
         // When the same token is both "order" and AWB, keep it as tracking only.
-        val candidate = extractor.extract("Order 195042583128342 shipped. AWB 195042583128342")
-        assertThat(candidate.trackingNumber?.value).isEqualTo("195042583128342")
+        val candidate = extractor.extract("Order 100000000000001 shipped. AWB 100000000000001")
+        assertThat(candidate.trackingNumber?.value).isEqualTo("100000000000001")
         assertThat(candidate.orderId).isNull()
     }
 
@@ -178,16 +178,16 @@ class ShipmentExtractorTest {
     fun meeshoXpressbeesRiderSms_extractsAwbAsXpressbees() {
         val candidate = extractor.extract(
             """
-            XB Rider (7090277709) is waiting at your address to deliver your order from Meesho AWB:  134096116240415, OTP - 865787. XpressBees
+            XB Rider (9000000000) is waiting at your address to deliver your order from Meesho AWB:  134000000000001, OTP - 865787. XpressBees
             """.trimIndent(),
         )
-        assertThat(candidate.trackingNumber?.value).isEqualTo("134096116240415")
+        assertThat(candidate.trackingNumber?.value).isEqualTo("134000000000001")
         assertThat(candidate.courierId).isEqualTo(CourierId.Xpressbees)
         assertThat(candidate.merchant?.id).isEqualTo(MerchantId("meesho"))
         assertThat(candidate.statusHint).isEqualTo(CanonicalStatus.OUT_FOR_DELIVERY)
         // OTP / rider phone must not steal the AWB
         assertThat(candidate.trackingNumber?.value).isNotEqualTo("865787")
-        assertThat(candidate.trackingNumber?.value).isNotEqualTo("7090277709")
+        assertThat(candidate.trackingNumber?.value).isNotEqualTo("9000000000")
     }
 
     @Test
@@ -195,7 +195,7 @@ class ShipmentExtractorTest {
         val candidate = extractor.extract(
             """
             Hi! Your Nike Air Max is out for delivery today from Ajio.
-            AWB: 195042583128342
+            AWB: 100000000000001
             """.trimIndent(),
         )
         assertThat(candidate.suggestedTitle).isEqualTo("AJIO · Nike Air Max")
@@ -206,7 +206,7 @@ class ShipmentExtractorTest {
         val candidate = extractor.extract(
             """
             Nykaa: your order "Vitamin C Serum" has been shipped.
-            Tracking ID: 195042583128342
+            Tracking ID: 100000000000001
             """.trimIndent(),
         )
         assertThat(candidate.suggestedTitle).isEqualTo("Nykaa · Vitamin C Serum")

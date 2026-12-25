@@ -16,7 +16,7 @@ class XpressbeesResponseMapperTest {
     @Test
     fun deliveredHistory_mapsFullTimeline() {
         val outcome = mapper.map(
-            TrackingNumber("134096116240415"),
+            TrackingNumber("134000000000001"),
             historyBody = fixture("success_history.json"),
             listBody = fixture("success_list.json"),
             fetchedAt = 1_000L,
@@ -49,14 +49,14 @@ class XpressbeesResponseMapperTest {
 
     @Test
     fun shippingIdFromList_readsDomesticRow() {
-        val id = mapper.shippingIdFromList(fixture("success_list.json"), "134096116240415")
-        assertEquals("134096116240415", id)
+        val id = mapper.shippingIdFromList(fixture("success_list.json"), "134000000000001")
+        assertEquals("134000000000001", id)
     }
 
     @Test
     fun htmlBody_returnsParseFailure() {
         val outcome = mapper.map(
-            TrackingNumber("134096116240415"),
+            TrackingNumber("134000000000001"),
             historyBody = "<html>spa</html>",
             fetchedAt = 1_000L,
         )
@@ -117,15 +117,15 @@ class XpressbeesCourierProviderTest {
     fun detect_meeshoSeriesIsHigh() {
         assertEquals(
             com.pracely.domain.courier.DetectionConfidence.HIGH,
-            provider.detect(TrackingNumber("134096116240415")).confidence,
+            provider.detect(TrackingNumber("134000000000001")).confidence,
         )
     }
 
     @Test
     fun websiteUrl_includesAwb() {
         assertEquals(
-            "https://www.xpressbees.com/shipment/tracking?awbNo=134096116240415",
-            provider.trackingWebsiteUrl(TrackingNumber("134096116240415")),
+            "https://www.xpressbees.com/shipment/tracking?awbNo=134000000000001",
+            provider.trackingWebsiteUrl(TrackingNumber("134000000000001")),
         )
     }
 

@@ -71,6 +71,14 @@ Normalize → transactional upsert → UI / local notifications
 
 Tracking numbers, notes and device location are not sent to either.
 
+### Leaves Device When Google Play's Rating Card Is Used
+
+| Data | Destination | When |
+|------|-------------|------|
+| Star rating and optional review | Google Play | User submits the card |
+
+Pracely asks the Play Store app to show the card at most once every 120 days, after a tracked delivery. It passes no shipment data and is never told whether the user rated.
+
 ### Does Not Leave (Default)
 
 Notes, labels (when added), favorites, full event history, camera frames, name/email/phone (not collected in MVP).
@@ -152,6 +160,7 @@ Feature-scoped prompts; rationale before system dialog; never gate viewing local
 | D Non-identifying config | Optional | No shipment payloads |
 | E AI / sync | No | Document before enable |
 | F Map tiles | Yes | OpenFreeMap; only when the map is opened |
+| G Play rating card | Yes | Handled by the Play Store app; no shipment data |
 
 ### Minimization
 
@@ -182,6 +191,7 @@ Purpose limitation; **no history DB**; no user identity; short TTL security logs
 
 - Couriers see lookups like any tracking client  
 - OpenFreeMap serves map tiles and sees the areas loaded  
+- Google Play shows its own rating card and receives any rating the user submits  
 - No ad SDKs  
 - No product analytics SDKs in MVP  
 - Play services only if required by chosen libraries; prefer non-GMS barcode stack  

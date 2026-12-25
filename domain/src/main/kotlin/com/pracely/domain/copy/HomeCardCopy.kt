@@ -2,6 +2,7 @@ package com.pracely.domain.copy
 
 import com.pracely.domain.journey.FacilityCatalog
 import com.pracely.domain.model.CanonicalStatus
+import java.time.ZoneId
 
 /**
  * Home-list card voice — event-first, scannable at a glance.
@@ -10,11 +11,6 @@ data class HomeCardSnapshot(
     val statusLine: String,
     val locationLine: String?,
     val showReturningBadge: Boolean,
-)
-
-data class HomeEtaLine(
-    val primary: String,
-    val secondary: String?,
 )
 
 object HomeCardCopy {
@@ -59,37 +55,13 @@ object HomeCardCopy {
         else -> false
     }
 
-    /** Compact ETA for cards — never "Arrives should have arrived". */
-    fun etaLine(
+    /** The courier's date once it has slipped; the card stays quiet until then. */
+    fun overdueLine(
         status: CanonicalStatus,
         etaEpochMillis: Long?,
         nowEpochMillis: Long = System.currentTimeMillis(),
-    ): HomeEtaLine? {
-        if (status.isTerminal) return null
-        if (status == CanonicalStatus.RETURN_IN_PROGRESS || status == CanonicalStatus.RETURNED) {
-            return null
-        }
-        val confidence = ArrivalConfidenceCopy.forShipment(status, etaEpochMillis, nowEpochMillis)
-            ?: return null
-        val headline = confidence.headline.removePrefix("Likely ").trim()
-        val primary = when {
-            headline.equals("Running late", ignoreCase = true) -> "Running late"
-            headline.equals("Today", ignoreCase = true) -> "Arrives today"
-            headline.equals("Tomorrow", ignoreCase = true) -> "Arrives tomorrow"
-            else -> "Arrives ${headline.lowercase()}"
-        }
-        val secondary = confidence.detail?.let(::cardTimeDetail)
-        return HomeEtaLine(primary = primary, secondary = secondary)
-    }
-
-    private fun cardTimeDetail(detail: String): String? = when {
-        detail.contains("% confidence", ignoreCase = true) -> null
-        detail.equals("Expected delivery delayed", ignoreCase = true) -> detail
-        detail.startsWith("Timing still", ignoreCase = true) -> null
-        detail.contains("Usually by ", ignoreCase = true) ->
-            "Before ${detail.substringAfter("Usually by ", "").trim()}"
-        detail.contains("Usually delivered by ", ignoreCase = true) ->
-            "Before ${detail.substringAfter("Usually delivered by ", "").trim()}"
-        else -> detail
-    }
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): String? = ArrivalCopy.forShipment(status, etaEpochMillis, nowEpochMillis, zone)
+        ?.takeIf { it.isOverdue }
+        ?.sentence
 }

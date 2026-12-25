@@ -1,0 +1,58 @@
+# Changelog
+
+What changed for people using Pracely. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Undo after marking a package delivered or archiving it from Home, and "Not delivered yet" on the package screen
+- Change courier, which keeps the package's name, notes and favorite
+- Settings shows when Android is blocking notifications and links to the right system page
+- Both privacy screens say what stays on the phone, what couriers receive and what the map service receives
+- An occasional Google Play rating card after tracked deliveries
+
+### Changed
+
+- Pracely asks which courier it is when a tracking number could belong to several, instead of assuming one
+- Arrival dates come only from the courier. Estimated percentages, times and return dates are gone
+- A refresh reports how many packages updated, failed or were skipped, and shows how old a status is after a failure
+- The last scanned place is labeled "Last seen" instead of "Next stop"
+- New line icons, a full teal palette, more even spacing and smoother screen transitions
+- Wallpaper colors are off by default. You can turn them on in Settings
+
+### Fixed
+
+- TalkBack no longer goes silent on the package screen or repeats Home cards
+- Labels and icons fit at large text sizes, and weak text has more contrast
+- Backups are checked after saving, and rotating the phone during an export no longer leaves an empty file
+- A double Back no longer ends on a blank screen
+- Insights no longer shows 100% as the share for every courier
+
+## [1.0.6] - 2026-12-24
+
+### Added
+
+- Undo after deleting a package, which brings back its full timeline
+
+### Changed
+
+- Refreshing several deliveries is faster
+- Search also finds delivered and archived packages
+- Delivery statuses are easier to read
+
+### Fixed
+
+- A refresh no longer reverts a package you marked as delivered
+- Auto-delete keeps favorites and archived packages
+- Opening the app no longer cancels a background refresh
+- Deleting a package while it refreshes no longer crashes the app
+- The journey map title no longer sits under the status bar
+
+### Privacy
+
+- Removed location and Wi-Fi permissions that the app never used
+- Clearer wording about what tracking and map requests send
+
+[Unreleased]: https://github.com/santhoshse7en/pracely/commits/develop
+[1.0.6]: https://github.com/santhoshse7en/pracely/commit/76a3cae

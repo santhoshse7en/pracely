@@ -15,7 +15,7 @@ Run on a **real device** with network before promoting Internal → Production.
 | Delhivery | PASS (emulator 2026-07-23) | PASS — return path / LIVE Thane | PASS — Returning to sender | SKIP (grant only) | [x] emulator |
 | Ekart | PASS detect | FAIL — couldn't reach Ekart | N/A | SKIP | [ ] needs live AWB + phone |
 | Blue Dart | PASS | PASS — In transit / LIVE facility | PASS | SKIP | [x] emulator |
-| Xpressbees | PASS (emulator 2026-07-23) | PASS — Delivered timeline for `134096116240415` | PASS | SKIP | [x] emulator |
+| Xpressbees | PASS (emulator 2026-07-23) | PASS — Delivered timeline | PASS | SKIP | [x] emulator |
 | Shadowfax | | | | | [ ] needs live AWB |
 
 Evidence: [`DEVICE_QA_RESULTS.json`](./DEVICE_QA_RESULTS.json) · runner: [`run_device_qa.py`](./run_device_qa.py)
@@ -48,4 +48,4 @@ Evidence: [`DEVICE_QA_RESULTS.json`](./DEVICE_QA_RESULTS.json) · runner: [`run_
 Tester: emulator smoke (Auto)  Date: 2026-07-23  
 Build: debug (`com.pracely.android.debug`) — promote to Internal `1.0.0` / `versionCode 1` for final sign-off  
 
-**Blocker for full courier gate:** Ekart live refresh failed on emulator with fixture `FMPC2427425830`. Re-run on a **physical phone** with a **current Ekart AWB** before Production.
+**Blocker for full courier gate:** Ekart live refresh failed on emulator with a stale AWB. Re-run on a **physical phone** with a **current Ekart AWB** before Production.

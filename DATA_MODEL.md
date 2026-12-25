@@ -134,7 +134,7 @@ Channel importance is system-level (created in code), not user rows.
 | Key | Type | Default |
 |-----|------|---------|
 | `themeMode` | SYSTEM/LIGHT/DARK | SYSTEM |
-| `dynamicColor` | Boolean | true |
+| `dynamicColor` | Boolean | false |
 | `refreshPolicy` | BATTERY/BALANCED/FREQUENT | BALANCED |
 | `notificationsEnabled` | Boolean | true |
 | `lockScreenNotificationMode` | SHOW_DETAILS/REDACT | REDACT |

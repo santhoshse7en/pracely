@@ -3,6 +3,8 @@
 
 package com.pracely.core.ui.component
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -58,20 +60,18 @@ fun statusAtmosphere(status: CanonicalStatus): StatusAtmosphere {
     }
 }
 
-/**
- * One-glance timeline glyph — 📦 🏢 ✈ 🚚 🏠 ↩ ⚠ — never empty circles.
- */
+/** One-glance timeline icon — never empty circles. */
 @Suppress("CyclomaticComplexMethod")
-fun timelineEmoji(
+fun timelineIcon(
     status: CanonicalStatus,
     location: String?,
     description: String,
-): String {
+): ImageVector {
     val lower = "$description ${location.orEmpty()}".lowercase()
     return when {
         status == CanonicalStatus.RETURN_IN_PROGRESS ||
             status == CanonicalStatus.RETURNED ||
-            "return" in lower -> "↩"
+            "return" in lower -> PracelyIcons.Return
         status == CanonicalStatus.FAILED ||
             status == CanonicalStatus.EXCEPTION ||
             status == CanonicalStatus.LOST ||
@@ -79,25 +79,25 @@ fun timelineEmoji(
             "exception" in lower ||
             "failed" in lower ||
             "missed" in lower ||
-            "not available" in lower -> "⚠"
-        status == CanonicalStatus.DELIVERED || "delivered" in lower -> "🏠"
+            "not available" in lower -> Icons.Outlined.WarningAmber
+        status == CanonicalStatus.DELIVERED || "delivered" in lower -> PracelyIcons.Delivered
         status == CanonicalStatus.OUT_FOR_DELIVERY ||
             "out for delivery" in lower ||
-            "ofd" in lower -> "🚚"
+            "ofd" in lower -> PracelyIcons.Truck
         "airport" in lower ||
             status == CanonicalStatus.IN_TRANSIT && ("flight" in lower || "air" in lower) ||
             "further connected" in lower ||
-            "depart" in lower -> "✈"
+            "depart" in lower -> PracelyIcons.Airport
         status == CanonicalStatus.AT_HUB ||
             status == CanonicalStatus.RESCHEDULED ||
             ("hub" in lower && "sort" !in lower) ||
             "process" in lower ||
             ("arrived" in lower && "airport" !in lower) ||
-            ("received" in lower && "warehouse" !in lower) -> "🏢"
-        "sort" in lower || "warehouse" in lower -> "📦"
-        "delivery center" in lower || "delivery hub" in lower -> "🚚"
-        status == CanonicalStatus.IN_TRANSIT || status == CanonicalStatus.REROUTED -> "✈"
-        else -> "📦"
+            ("received" in lower && "warehouse" !in lower) -> PracelyIcons.Hub
+        "sort" in lower || "warehouse" in lower -> PracelyIcons.Package
+        "delivery center" in lower || "delivery hub" in lower -> PracelyIcons.Truck
+        status == CanonicalStatus.IN_TRANSIT || status == CanonicalStatus.REROUTED -> PracelyIcons.Airport
+        else -> PracelyIcons.Package
     }
 }
 

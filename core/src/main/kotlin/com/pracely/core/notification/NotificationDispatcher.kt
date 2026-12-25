@@ -20,6 +20,7 @@ import com.pracely.domain.model.packageEmoji
 import com.pracely.domain.notification.FriendlyNotificationCopy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -126,9 +127,11 @@ class NotificationDispatcherImpl @Inject constructor(
             .build()
 
         // POST_NOTIFICATIONS can be revoked between the check above and notify().
-        runCatching {
+        try {
             manager.notify(shipment.id.value.hashCode(), notification)
             manager.notify(SUMMARY_ID, summary)
+        } catch (e: SecurityException) {
+            Timber.d(e, "Notification permission revoked")
         }
     }
 

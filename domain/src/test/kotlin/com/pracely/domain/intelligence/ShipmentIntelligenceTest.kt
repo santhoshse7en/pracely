@@ -13,7 +13,7 @@ class ShipmentIntelligenceTest {
         val events = listOf(
             signal(CanonicalStatus.EXCEPTION, "Shipment Undelivered Due To Wrong Pincode"),
             signal(CanonicalStatus.IN_TRANSIT, "Shipment Redirected On New Airway Bill"),
-            signal(CanonicalStatus.REROUTED, "New AWB 18051676204"),
+            signal(CanonicalStatus.REROUTED, "New AWB 10000000001"),
         )
         val insight = ShipmentIntelligence.detect(
             status = CanonicalStatus.IN_TRANSIT,

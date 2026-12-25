@@ -2,40 +2,104 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, develop]
   pull_request:
 
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request replaces the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  unit-tests:
+    name: Unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          distribution: temurin
-          java-version: 17
+          persist-credentials: false
+      - uses: ./.github/actions/android-setup
+      - run: ./gradlew :domain:test :courier:testDebugUnitTest :core:testDebugUnitTest :app:testDebugUnitTest --continue --stacktrace
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+  static-analysis:
+    name: Formatting, Detekt and Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The action's default also installs the obsolete `tools` package, which no longer exists.
-          packages: platform-tools
+          persist-credentials: false
+      - uses: ./.github/actions/android-setup
+      - run: ./gradlew spotlessCheck detekt :app:lintRelease --continue --stacktrace
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+  build:
+    name: Debug and release builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-setup
+      # The release build is unsigned here. Only the release workflow has the signing key.
+      - run: ./gradlew :app:assembleDebug :app:assembleRelease --stacktrace
 
-      - name: Unit tests
-        run: ./gradlew :domain:test :courier:testDebugUnitTest :core:testDebugUnitTest :app:testDebugUnitTest --stacktrace
+  device-tests:
+    name: Device tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-setup
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Built first, so the emulator isn't competing with the compiler.
+      - run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+      # The emulator needs over 7 GB free, and the build leaves about 5 GB. None of these tools are used here.
+      - name: Free disk space for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: device-test-report
+          path: app/build/reports/androidTests/connected
+          if-no-files-found: ignore
+          retention-days: 7
 
-      - name: Detekt
-        run: ./gradlew detekt --stacktrace
-
-      - name: Assemble debug
-        run: ./gradlew :app:assembleDebug --stacktrace
-
-      - name: Assemble release (unsigned OK without keystore)
-        run: ./gradlew :app:assembleRelease --stacktrace
-
-      - name: Android Lint (release)
-        run: ./gradlew :app:lintRelease --stacktrace
+  proxy:
+    name: Proxy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: proxy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: proxy/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test

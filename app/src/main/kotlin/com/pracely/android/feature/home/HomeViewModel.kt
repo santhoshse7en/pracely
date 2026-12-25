@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
+import com.pracely.android.feature.review.ReviewPrompter
 import com.pracely.domain.courier.CourierRegistry
 import com.pracely.domain.merchant.MerchantRegistry
 import com.pracely.domain.merchant.ShoppingCategory
@@ -21,6 +22,7 @@ import com.pracely.domain.repository.ShipmentListQuery
 import com.pracely.domain.repository.ShipmentReadRepository
 import com.pracely.domain.repository.ShipmentWriteRepository
 import com.pracely.domain.result.DomainError
+import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,9 +53,23 @@ data class HomeUiState(
 
 /** Quiet success signal for the home freshness card — never a snackbar. */
 data class HomeRefreshPulse(
-    val courierNames: List<String>,
     val atEpochMillis: Long = System.currentTimeMillis(),
 )
+
+/** Something the user just did to a package on Home that Undo can take back. */
+sealed interface HomeUndo {
+    val shipment: Shipment
+
+    data class Deleted(val detail: ShipmentDetail) : HomeUndo {
+        override val shipment: Shipment get() = detail.shipment
+    }
+
+    /** [shipment] as it was before being marked. */
+    data class MarkedDelivered(override val shipment: Shipment) : HomeUndo
+
+    /** [shipment] as it was before being archived. */
+    data class Archived(override val shipment: Shipment) : HomeUndo
+}
 
 @Suppress("TooManyFunctions") // Thin UI-intent handlers, one per user action.
 @HiltViewModel
@@ -62,6 +78,7 @@ class HomeViewModel @Inject constructor(
     private val writeRepository: ShipmentWriteRepository,
     private val refreshCoordinator: RefreshCoordinator,
     private val courierRegistry: CourierRegistry,
+    private val reviewPrompter: ReviewPrompter,
 ) : ViewModel() {
 
     fun courierDisplayName(id: CourierId): String =
@@ -77,9 +94,9 @@ class HomeViewModel @Inject constructor(
     private val _refreshError = MutableSharedFlow<String>()
     val refreshError: SharedFlow<String> = _refreshError.asSharedFlow()
 
-    /** Just-deleted shipments with their timeline, so the UI can offer Undo. */
-    private val _deletedShipments = MutableSharedFlow<ShipmentDetail>()
-    val deletedShipments: SharedFlow<ShipmentDetail> = _deletedShipments.asSharedFlow()
+    /** Each change the UI should offer to undo. */
+    private val _undoOffers = MutableSharedFlow<HomeUndo>()
+    val undoOffers: SharedFlow<HomeUndo> = _undoOffers.asSharedFlow()
 
     private val filter = MutableStateFlow(ShipmentFilter.ACTIVE)
     private val searchQuery = MutableStateFlow("")
@@ -127,7 +144,7 @@ class HomeViewModel @Inject constructor(
     val counts: StateFlow<ShipmentCounts> = readRepository.observeCounts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShipmentCounts())
 
-    val lastUpdatedAt: StateFlow<Long?> = readRepository.observeLastUpdatedAt()
+    val lastRefreshedAt: StateFlow<Long?> = readRepository.observeLastRefreshedAt()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
@@ -143,6 +160,12 @@ class HomeViewModel @Inject constructor(
                 countsByCategory
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    suspend fun consumeDueReviewPrompt(): Boolean = reviewPrompter.consumeDuePrompt()
+
+    fun onReviewPromptLaunched() {
+        viewModelScope.launch { reviewPrompter.onPromptLaunched() }
+    }
 
     fun setFilter(value: ShipmentFilter) {
         filter.value = value
@@ -215,25 +238,33 @@ class HomeViewModel @Inject constructor(
             // Captured first: deleting the row also removes its timeline.
             val detail = readRepository.observeShipmentDetail(shipment.id).first()
             writeRepository.deleteShipment(shipment.id)
-            detail?.let { _deletedShipments.emit(it) }
+            detail?.let { _undoOffers.emit(HomeUndo.Deleted(it)) }
         }
     }
 
-    fun undoDelete(detail: ShipmentDetail) {
+    fun undo(change: HomeUndo) {
         viewModelScope.launch {
-            writeRepository.importShipmentDetails(listOf(detail))
+            when (change) {
+                is HomeUndo.Deleted -> writeRepository.importShipmentDetails(listOf(change.detail))
+                is HomeUndo.MarkedDelivered -> writeRepository.unmarkDelivered(change.shipment.id, change.shipment)
+                is HomeUndo.Archived -> writeRepository.unarchiveShipment(change.shipment.id, change.shipment)
+            }
         }
     }
 
     fun markDelivered(shipment: Shipment) {
         viewModelScope.launch {
-            writeRepository.markDeliveredLocally(shipment.id)
+            if (writeRepository.markDeliveredLocally(shipment.id) is Outcome.Success) {
+                _undoOffers.emit(HomeUndo.MarkedDelivered(shipment))
+            }
         }
     }
 
     fun archiveShipment(shipment: Shipment) {
         viewModelScope.launch {
-            writeRepository.archiveShipment(shipment.id)
+            if (writeRepository.archiveShipment(shipment.id) is Outcome.Success) {
+                _undoOffers.emit(HomeUndo.Archived(shipment))
+            }
         }
     }
 
@@ -243,35 +274,27 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private suspend fun refreshFeedback(
-        results: List<Pair<ShipmentId, RefreshOutcome>>,
-    ): RefreshFeedback? {
+    /** Claims success only when a courier answered and none failed. */
+    private fun refreshFeedback(results: List<Pair<ShipmentId, RefreshOutcome>>): RefreshFeedback? {
         // Empty inbox: stop the spinner quietly — no friction.
         if (results.isEmpty()) return null
-        val failures = results.map { it.second }.filterIsInstance<RefreshOutcome.Failed>()
-        if (failures.size == results.size) {
-            // Website-only couriers can't refresh in-app; that isn't a connection problem.
-            val websiteOnly = failures.all { it.error is DomainError.Unsupported }
-            return RefreshFeedback.Error(
-                if (websiteOnly) {
-                    "These packages update on the courier's website"
-                } else {
-                    "Couldn't reach couriers — try again soon"
-                },
+        val outcomes = results.map { it.second }
+        val skipped = outcomes.count { it is RefreshOutcome.Skipped }
+        // Website-only couriers can't refresh in-app; that isn't a connection problem.
+        val failed = outcomes.count { it is RefreshOutcome.Failed && it.error !is DomainError.Unsupported }
+        val updated = outcomes.count { it is RefreshOutcome.Updated || it is RefreshOutcome.Unchanged }
+        return when {
+            failed > 0 && updated + skipped > 0 -> RefreshFeedback.Error(
+                listOf(updated to "updated", failed to "failed", skipped to "skipped")
+                    .filter { (count, _) -> count > 0 }
+                    .joinToString { (count, label) -> "$count $label" },
             )
+            failed > 0 -> RefreshFeedback.Error("Couldn't reach couriers — try again soon")
+            updated > 0 -> RefreshFeedback.Pulse(HomeRefreshPulse())
+            // Tried within the last minute, or the courier asked us to slow down.
+            skipped > 0 -> RefreshFeedback.Error("Already checked recently — try again in a few minutes")
+            else -> RefreshFeedback.Error("These packages update on the courier's website")
         }
-        val courierNames = results
-            .filter { it.second !is RefreshOutcome.Skipped && it.second !is RefreshOutcome.Failed }
-            .mapNotNull { (id, _) -> readRepository.getShipment(id)?.courierId }
-            .distinct()
-            .map { courierDisplayName(it) }
-            .ifEmpty {
-                // All skipped / unchanged — still name couriers from the batch.
-                results.mapNotNull { (id, _) -> readRepository.getShipment(id)?.courierId }
-                    .distinct()
-                    .map { courierDisplayName(it) }
-            }
-        return RefreshFeedback.Pulse(HomeRefreshPulse(courierNames = courierNames))
     }
 
     private sealed interface RefreshFeedback {

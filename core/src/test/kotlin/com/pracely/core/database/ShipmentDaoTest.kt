@@ -6,9 +6,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.pracely.core.database.entity.ShipmentEntity
 import com.pracely.domain.model.CourierId
 import com.pracely.domain.repository.ShipmentFilter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,6 +64,18 @@ class ShipmentDaoTest {
         ) as PagingSource.LoadResult.Page
 
         assertEquals(setOf("active", "delivered", "archived"), page.data.map { it.id }.toSet())
+    }
+
+    @Test
+    fun lastRefreshedAt_ignoresLocalEditsAndCountsUnchangedChecks() = runBlocking {
+        db.shipmentDao().insert(entity("a"))
+        assertNull(db.shipmentDao().observeMaxLastRefreshedAt().first())
+
+        // The courier answered "nothing new" at 500; the user archived it at 900.
+        db.shipmentDao().applyRefreshFreshness("a", fetchedAt = 500L)
+        db.shipmentDao().setArchivedAt("a", archivedAt = 900L, updatedAt = 900L)
+
+        assertEquals(500L, db.shipmentDao().observeMaxLastRefreshedAt().first())
     }
 
     private fun entity(

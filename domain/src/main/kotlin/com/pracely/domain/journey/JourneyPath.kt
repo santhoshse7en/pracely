@@ -19,8 +19,6 @@ enum class JourneyStopKind {
 data class JourneyStop(
     /** Clean city/hub label shown on the map rail. */
     val label: String,
-    /** Visual glyph — 📦 🏢 ✈ 🚚 🏠. */
-    val emoji: String,
     val kind: JourneyStopKind,
     /** Original scan location text (e.g. "Delhi Hub"); synthetic stops reuse the label. */
     val rawLocation: String,
@@ -42,7 +40,7 @@ data class JourneyPath(
 /**
  * Builds a human logistics story from chronological scan locations:
  *
- * 📦 Picked up → 🏢 Delhi Hub → ✈ Chennai Airport → 🚚 Local Delivery → 🏠 Home
+ * Picked up → Delhi Hub → Chennai Airport → Local Delivery → Home
  *
  * Never shows courier jargon (Arrived / Connected / Dispatched / Received).
  */
@@ -107,7 +105,6 @@ object JourneyPathBuilder {
 
     private fun pickedUpStop(status: CanonicalStatus, hasFacilities: Boolean) = JourneyStop(
         label = "Picked up",
-        emoji = "📦",
         kind = JourneyStopKind.PICKED_UP,
         rawLocation = "Picked up",
         point = null,
@@ -129,7 +126,6 @@ object JourneyPathBuilder {
         val kind = classifyFacility(label, raw)
         JourneyStop(
             label = label,
-            emoji = facilityEmoji(kind, label, raw),
             kind = kind,
             rawLocation = raw,
             point = catalog.resolve(raw),
@@ -140,7 +136,6 @@ object JourneyPathBuilder {
 
     private fun localDeliveryStop(active: Boolean) = JourneyStop(
         label = "Local Delivery",
-        emoji = "🚚",
         kind = JourneyStopKind.LOCAL_DELIVERY,
         rawLocation = "Local Delivery",
         point = null,
@@ -150,7 +145,6 @@ object JourneyPathBuilder {
 
     private fun homeStop(isDelivered: Boolean) = JourneyStop(
         label = "Home",
-        emoji = "🏠",
         kind = JourneyStopKind.HOME,
         rawLocation = "Home",
         point = null,
@@ -173,7 +167,6 @@ object JourneyPathBuilder {
 
         stops += JourneyStop(
             label = "Sender",
-            emoji = "📦",
             kind = JourneyStopKind.PICKED_UP,
             rawLocation = "Sender",
             point = null,
@@ -189,7 +182,6 @@ object JourneyPathBuilder {
             val currentHere = !isComplete && index == 0 && hubs.isNotEmpty()
             stops += JourneyStop(
                 label = label,
-                emoji = facilityEmoji(kind, label, raw),
                 kind = kind,
                 rawLocation = raw,
                 point = catalog.resolve(raw),
@@ -200,7 +192,6 @@ object JourneyPathBuilder {
 
         stops += JourneyStop(
             label = "You",
-            emoji = "🏠",
             kind = JourneyStopKind.HOME,
             rawLocation = "Recipient",
             point = null,
@@ -219,26 +210,4 @@ object JourneyPathBuilder {
             JourneyStopKind.HUB
         }
     }
-
-    private fun facilityEmoji(kind: JourneyStopKind, label: String, raw: String): String {
-        if (kind == JourneyStopKind.AIRPORT) return "✈"
-        if (kind != JourneyStopKind.HUB) return kind.baseEmoji
-        val hay = "$label $raw".lowercase()
-        return when {
-            hay.contains("sort") || hay.contains("warehouse") -> "📦"
-            hay.contains("delivery") && !hay.contains("out for") -> "🚚"
-            hay.contains("process") || hay.contains("hub") || hay.contains("facility") -> "🏢"
-            hay.contains("airport") -> "✈"
-            else -> "📦"
-        }
-    }
-
-    private val JourneyStopKind.baseEmoji: String
-        get() = when (this) {
-            JourneyStopKind.PICKED_UP -> "🟢"
-            JourneyStopKind.HUB -> "🏢"
-            JourneyStopKind.AIRPORT -> "✈"
-            JourneyStopKind.LOCAL_DELIVERY -> "🚚"
-            JourneyStopKind.HOME -> "🏠"
-        }
 }

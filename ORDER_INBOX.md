@@ -57,7 +57,7 @@ merchant API, the feature is out of scope.
 | Tracking app (before) | Order Inbox (now) |
 | --- | --- |
 | "Add Tracking Number" | Paste anything — SMS, URL, order text — and it just works |
-| AWB `195042583128342` on a card | 💄 **Nykaa** · Vitamin C Serum · Out for Delivery |
+| AWB `100000000000001` on a card | 💄 **Nykaa** · Vitamin C Serum · Out for Delivery |
 | Courier-centric grouping | Shopping categories: Beauty, Fashion, Groceries… |
 | "Shipment Updated" notification | "💄 Nykaa · Out for Delivery" |
 | User does the parsing | The extraction engine does the parsing |

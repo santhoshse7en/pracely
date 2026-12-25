@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the captioned Play Store graphics in docs/play/store from store/raw captures.
+"""Build the Play Store icon and captioned graphics in docs/play/store.
 
 Needs macOS (Avenir Next), Google Chrome and Pillow. Refresh store/raw first,
 using store_demo_data.py for the shipments.
@@ -12,13 +12,14 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PLAY = Path(__file__).resolve().parent
 OUT = PLAY / "store"
 RAW = OUT / "raw"
-LOGO = PLAY.parent.parent / "brand/icon/pracely_symbol_light.png"
+BRAND = PLAY.parent.parent / "brand/icon"
+LOGO = BRAND / "pracely_symbol_light.png"
 
 LIGHT = ("#E9F7F3", "#CFEAE3", "#14306A", "#3F5478")
 NAVY = ("#1B3B7D", "#10264F", "#FFFFFF", "#C9D6F0")
@@ -80,9 +81,27 @@ def render(name, html, width, height):
         Image.open(shot).convert("RGB").crop((0, 0, width, height)).save(OUT / f"{name}.png", optimize=True)
 
 
+def build_icon():
+    """Put the mark on a plain full square: Play adds its own rounded corners and shadow."""
+    art = Image.open(BRAND / "pracely_launcher_light.png").convert("RGB")
+    left, top, right, bottom = 221, 154, 836, 883  # the mark, without the painted tile
+    pad = 24  # keeps the mark's own soft shadow
+    box = (left - pad, top - pad, right + pad, bottom + pad)
+    mark = art.crop(box)
+    # Lift only the off-white background to white, so the mark keeps its exact colours.
+    red, green, blue = mark.split()
+    lift = ImageChops.darker(ImageChops.darker(red, green), blue).point(lambda v: max(0, (v - 200) // 8))
+    mark = ImageChops.add(mark, Image.merge("RGB", (lift, lift, lift)))
+    side = round((bottom - top) / 0.78)  # mark fills 78% of the height
+    icon = Image.new("RGB", (side, side), "white")
+    icon.paste(mark, ((side - mark.width) // 2, (side - mark.height) // 2))
+    icon.resize((512, 512), Image.LANCZOS).save(OUT / "icon.png", optimize=True)
+
+
 if __name__ == "__main__":
+    build_icon()
     jobs = [(n, screen_html(c, h, p, k), 1080, 1920) for n, c, h, p, k in SCREENS]
     jobs.append(("feature_graphic", feature_html(), 1024, 500))
     with ThreadPoolExecutor(3) as pool:
         list(pool.map(lambda job: render(*job), jobs))
-    print(f"Wrote {len(jobs)} graphics to {OUT}")
+    print(f"Wrote the icon and {len(jobs)} graphics to {OUT}")

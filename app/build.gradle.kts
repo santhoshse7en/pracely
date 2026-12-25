@@ -145,6 +145,7 @@ dependencies {
     implementation(libs.timber)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.maplibre.android)
+    implementation(libs.play.review)
 
     // CameraX + ZXing return with the barcode-scanner slice; shipping unused
     // camera dependencies (and the CAMERA permission) fails privacy review.

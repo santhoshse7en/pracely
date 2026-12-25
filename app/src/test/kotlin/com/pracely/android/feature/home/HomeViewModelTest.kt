@@ -2,8 +2,10 @@ package com.pracely.android.feature.home
 
 import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
+import com.pracely.android.feature.review.ReviewPrompter
 import com.pracely.android.testing.FakeShipmentReadRepository
 import com.pracely.android.testing.FakeShipmentWriteRepository
+import com.pracely.android.testing.FakeUserPreferencesRepository
 import com.pracely.android.testing.MainDispatcherRule
 import com.pracely.android.testing.RecordingRefreshCoordinator
 import com.pracely.courier.delhivery.DelhiveryCourierProvider
@@ -18,6 +20,7 @@ import com.pracely.domain.model.TrackingEvent
 import com.pracely.domain.model.TrackingNumber
 import com.pracely.domain.repository.ShipmentFilter
 import com.pracely.domain.result.DomainError
+import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -39,6 +42,7 @@ class HomeViewModelTest {
         writeRepository = writeRepository,
         refreshCoordinator = coordinator,
         courierRegistry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider())),
+        reviewPrompter = ReviewPrompter(readRepository, FakeUserPreferencesRepository()),
     )
 
     @Test
@@ -80,12 +84,49 @@ class HomeViewModelTest {
         readRepository.detailFlow.value = detail
         val vm = viewModel()
 
-        vm.deletedShipments.test {
+        vm.undoOffers.test {
             vm.deleteShipment(detail.shipment)
             assertEquals(listOf(ShipmentId("s1")), writeRepository.deleted)
 
-            vm.undoDelete(awaitItem())
+            vm.undo(awaitItem())
             assertEquals(listOf(detail), writeRepository.imported)
+        }
+    }
+
+    @Test
+    fun markDelivered_canBeUndoneBackToHowItWas() = runTest {
+        val before = shipment("s1", "Shoes")
+        val vm = viewModel()
+
+        vm.undoOffers.test {
+            vm.markDelivered(before)
+            vm.undo(awaitItem())
+        }
+
+        assertEquals(listOf(ShipmentId("s1") to before), writeRepository.unmarkedDelivered)
+    }
+
+    @Test
+    fun archive_canBeUndoneBackToHowItWas() = runTest {
+        val before = shipment("s1", "Shoes")
+        val vm = viewModel()
+
+        vm.undoOffers.test {
+            vm.archiveShipment(before)
+            vm.undo(awaitItem())
+        }
+
+        assertEquals(listOf(ShipmentId("s1") to before), writeRepository.unarchived)
+    }
+
+    @Test
+    fun markDelivered_thatFailed_offersNoUndo() = runTest {
+        writeRepository.markDeliveredResult = Outcome.Failure(DomainError.NotFound("gone"))
+        val vm = viewModel()
+
+        vm.undoOffers.test {
+            vm.markDelivered(shipment("s1", "Shoes"))
+            expectNoEvents()
         }
     }
 
@@ -113,6 +154,76 @@ class HomeViewModelTest {
             assertEquals("Couldn't reach couriers — try again soon", awaitItem())
         }
     }
+
+    @Test
+    fun refresh_whenOnlySomeFail_countsBothAndDoesNotClaimSuccess() = runTest {
+        coordinator.batchResults = listOf(
+            ShipmentId("a") to RefreshOutcome.Unchanged,
+            ShipmentId("b") to RefreshOutcome.Updated(statusChanged = true),
+            ShipmentId("c") to RefreshOutcome.Unchanged,
+            ShipmentId("d") to offline,
+            ShipmentId("e") to offline,
+        )
+        val vm = viewModel()
+
+        vm.refreshPulse.test {
+            vm.refreshError.test {
+                vm.refreshAll()
+                assertEquals("3 updated, 2 failed", awaitItem())
+            }
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun refresh_countsSkippedPackagesNextToFailures() = runTest {
+        coordinator.batchResults = listOf(
+            ShipmentId("a") to RefreshOutcome.Skipped,
+            ShipmentId("b") to offline,
+        )
+        val vm = viewModel()
+
+        vm.refreshError.test {
+            vm.refreshAll()
+            assertEquals("1 failed, 1 skipped", awaitItem())
+        }
+    }
+
+    @Test
+    fun refresh_whenEverythingWasSkipped_doesNotClaimANewRefresh() = runTest {
+        coordinator.batchResults = listOf(
+            ShipmentId("a") to RefreshOutcome.Skipped,
+            ShipmentId("b") to websiteOnly,
+        )
+        val vm = viewModel()
+
+        vm.refreshPulse.test {
+            vm.refreshError.test {
+                vm.refreshAll()
+                assertEquals("Already checked recently — try again in a few minutes", awaitItem())
+            }
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun refresh_websiteOnlyPackagesDoNotCountAsFailures() = runTest {
+        coordinator.batchResults = listOf(
+            ShipmentId("a") to RefreshOutcome.Unchanged,
+            ShipmentId("b") to websiteOnly,
+        )
+        val vm = viewModel()
+
+        vm.refreshError.test {
+            vm.refreshPulse.test {
+                vm.refreshAll()
+                awaitItem()
+            }
+            expectNoEvents()
+        }
+    }
+
+    private val offline = RefreshOutcome.Failed(DomainError.Network("offline"))
 
     private val websiteOnly = RefreshOutcome.Failed(DomainError.Unsupported("Opens on their website"))
 

@@ -1,6 +1,7 @@
 package com.pracely.android.feature.shipmentdetail
 
 import androidx.lifecycle.SavedStateHandle
+import com.pracely.android.feature.review.ReviewPrompter
 import com.pracely.android.testing.FakeShipmentReadRepository
 import com.pracely.android.testing.FakeShipmentWriteRepository
 import com.pracely.android.testing.FakeUserPreferencesRepository
@@ -16,6 +17,7 @@ import com.pracely.domain.model.ShipmentId
 import com.pracely.domain.model.TrackingNumber
 import com.pracely.domain.repository.RefreshCoordinator
 import com.pracely.domain.result.DomainError
+import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -42,6 +44,7 @@ class ShipmentDetailViewModelTest {
         writeRepository = writeRepository,
         refreshCoordinator = coordinator,
         courierRegistry = registry,
+        reviewPrompter = ReviewPrompter(readRepository, FakeUserPreferencesRepository()),
         preferencesRepository = FakeUserPreferencesRepository(),
     )
 
@@ -84,16 +87,46 @@ class ShipmentDetailViewModelTest {
     }
 
     @Test
+    fun changeCourier_savesItAndAsksTheNewCourierRightAway() = runTest {
+        val vm = viewModel()
+        vm.changeCourier(CourierId.Ekart)
+
+        assertEquals(listOf(ShipmentId("s1") to CourierId.Ekart), writeRepository.courierChanges)
+        assertEquals(ShipmentId("s1") to RefreshCoordinator.FORCE, coordinator.singleRefreshes.last())
+    }
+
+    @Test
+    fun changeCourier_refused_explainsWhyAndDoesNotRefresh() = runTest {
+        val vm = viewModel()
+        val refreshesBefore = coordinator.singleRefreshes.size
+        writeRepository.changeCourierResult = Outcome.Failure(DomainError.Validation("Already tracking"))
+
+        vm.changeCourier(CourierId.Ekart)
+
+        assertEquals("Already tracking", vm.uiState.value.message)
+        assertEquals(refreshesBefore, coordinator.singleRefreshes.size)
+    }
+
+    @Test
+    fun unmarkDelivered_asksTheCourierWhereThePackageReallyIs() = runTest {
+        val vm = viewModel()
+        vm.unmarkDelivered()
+
+        assertEquals(listOf(ShipmentId("s1") to null), writeRepository.unmarkedDelivered)
+        assertEquals(ShipmentId("s1") to RefreshCoordinator.FORCE, coordinator.singleRefreshes.last())
+    }
+
+    @Test
     fun continueTrackingSuccessor_adoptsAndClearsHandoffWhenActive() = runTest {
         val old = shipment().copy(
             status = CanonicalStatus.REROUTED,
-            successorTrackingNumber = TrackingNumber("18051676204"),
+            successorTrackingNumber = TrackingNumber("10000000001"),
         )
         readRepository.detailFlow.value = ShipmentDetail(old, events = emptyList())
         writeRepository.onAdopt = {
             readRepository.detailFlow.value = ShipmentDetail(
                 old.copy(
-                    trackingNumber = TrackingNumber("18051676204"),
+                    trackingNumber = TrackingNumber("10000000001"),
                     previousTrackingNumber = TrackingNumber("123456789012"),
                     successorTrackingNumber = null,
                     status = CanonicalStatus.IN_TRANSIT,
@@ -114,13 +147,13 @@ class ShipmentDetailViewModelTest {
     fun continueTrackingSuccessor_notFound_entersWaitingPhase() = runTest {
         val old = shipment().copy(
             status = CanonicalStatus.REROUTED,
-            successorTrackingNumber = TrackingNumber("18051676204"),
+            successorTrackingNumber = TrackingNumber("10000000001"),
         )
         readRepository.detailFlow.value = ShipmentDetail(old, events = emptyList())
         writeRepository.onAdopt = {
             readRepository.detailFlow.value = ShipmentDetail(
                 old.copy(
-                    trackingNumber = TrackingNumber("18051676204"),
+                    trackingNumber = TrackingNumber("10000000001"),
                     previousTrackingNumber = TrackingNumber("123456789012"),
                     successorTrackingNumber = null,
                     status = CanonicalStatus.UNKNOWN,
@@ -134,7 +167,7 @@ class ShipmentDetailViewModelTest {
         vm.continueTrackingSuccessor()
         advanceUntilIdle()
         assertEquals(RedirectHandoffPhase.Waiting, vm.uiState.value.redirectPhase)
-        assertEquals("18051676204", vm.uiState.value.redirectTrackingNumber)
+        assertEquals("10000000001", vm.uiState.value.redirectTrackingNumber)
         assertTrue(writeRepository.adoptCalls.isNotEmpty())
     }
 

@@ -8,14 +8,13 @@ import com.pracely.domain.repository.ShipmentCounts
  * Home briefing — calm delivery context, not a badge count.
  *
  * 2 active
- * Next arrival · Today
  * 1 returning
  */
 data class HomeWeatherBrief(
     val greeting: String,
     val summary: String,
-    val nextStopLabel: String?,
-    val nextStopPlace: String?,
+    val lastSeenLabel: String?,
+    val lastSeenPlace: String?,
     /** Linear-style pulse when exactly one package is in flight. */
     val travelFocus: HomeTravelFocus? = null,
 )
@@ -40,16 +39,16 @@ object HomeWeatherCopy {
             return HomeWeatherBrief(
                 greeting = TITLE,
                 summary = "",
-                nextStopLabel = null,
-                nextStopPlace = null,
+                lastSeenLabel = null,
+                lastSeenPlace = null,
             )
         }
         if (counts.active == 0) {
             return HomeWeatherBrief(
                 greeting = TITLE,
                 summary = "All caught up",
-                nextStopLabel = null,
-                nextStopPlace = null,
+                lastSeenLabel = null,
+                lastSeenPlace = null,
             )
         }
 
@@ -61,7 +60,7 @@ object HomeWeatherCopy {
         val travelFocus = if (counts.active == 1 && place == null) {
             leadStatus?.takeUnless { it.isTerminal }?.let { status ->
                 HomeTravelFocus(
-                    arrivalLine = arrivalLine(status, leadEtaEpochMillis),
+                    arrivalLine = ArrivalCopy.forShipment(status, leadEtaEpochMillis)?.sentence,
                     progress = JourneyProgress.fraction(status) ?: 0.35f,
                 )
             }
@@ -72,8 +71,8 @@ object HomeWeatherCopy {
         return HomeWeatherBrief(
             greeting = TITLE,
             summary = summary,
-            nextStopLabel = if (place != null) "📍 Next stop" else null,
-            nextStopPlace = place,
+            lastSeenLabel = if (place != null) "Last seen" else null,
+            lastSeenPlace = place,
             travelFocus = travelFocus,
         )
     }
@@ -81,9 +80,9 @@ object HomeWeatherCopy {
     private fun inboxSummary(counts: ShipmentCounts): String {
         val parts = mutableListOf<String>()
         parts += if (counts.active == 1) {
-            "📦 1 active"
+            "1 active"
         } else {
-            "📦 ${counts.active} active"
+            "${counts.active} active"
         }
         if (counts.arrivingToday > 0) {
             parts += if (counts.arrivingToday == 1) {
@@ -94,25 +93,11 @@ object HomeWeatherCopy {
         }
         if (counts.returning > 0) {
             parts += if (counts.returning == 1) {
-                "↩ 1 returning"
+                "1 returning"
             } else {
-                "↩ ${counts.returning} returning"
+                "${counts.returning} returning"
             }
         }
         return parts.joinToString(" • ")
-    }
-
-    /** "Arrives tomorrow" — warmer than "Expected tomorrow". */
-    fun arrivalLine(status: CanonicalStatus, etaEpochMillis: Long?): String? {
-        val confidence = ArrivalConfidenceCopy.forShipment(status, etaEpochMillis) ?: return null
-        return when {
-            confidence.headline.equals("Running late", ignoreCase = true) ->
-                "Running late"
-            confidence.headline.equals("Today", ignoreCase = true) -> "Arrives today"
-            confidence.headline.equals("Tomorrow", ignoreCase = true) -> "Arrives tomorrow"
-            confidence.headline.startsWith("Likely ") ->
-                "Arrives ${confidence.headline.removePrefix("Likely ").lowercase()}"
-            else -> "Arrives ${confidence.headline.lowercase()}"
-        }
     }
 }

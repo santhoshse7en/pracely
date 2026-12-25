@@ -159,7 +159,7 @@ class RefreshCoordinatorTest {
 
     @Test
     fun milestoneTransition_notifiesOnce() = runBlocking {
-        db.shipmentDao().insert(entity(status = "IN_TRANSIT"))
+        db.shipmentDao().insert(entity(status = "IN_TRANSIT").copy(lastRefreshedAt = 1L))
         provider.enqueue(snapshot(CanonicalStatus.OUT_FOR_DELIVERY, "fp-1", listOf(event("e1"))))
 
         coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
@@ -169,8 +169,56 @@ class RefreshCoordinatorTest {
     }
 
     @Test
+    fun firstFetch_staysSilent_becauseNothingChangedWhileTheUserWasAway() = runBlocking {
+        db.shipmentDao().insert(entity())
+        provider.enqueue(snapshot(CanonicalStatus.OUT_FOR_DELIVERY, "fp-1", listOf(event("e1"))))
+
+        coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
+
+        assertEquals("OUT_FOR_DELIVERY", db.shipmentDao().getById(SHIPMENT_ID)!!.canonicalStatus)
+        assertEquals(0, notifications.notified.size)
+    }
+
+    @Test
+    fun numberTheCourierDidNotKnowYet_notifiesWhenItGoesLive() = runBlocking {
+        db.shipmentDao().insert(entity())
+        provider.enqueue(Outcome.Failure(DomainError.NotFound("not active yet")))
+        coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
+        provider.enqueue(snapshot(CanonicalStatus.PICKED_UP, "fp-1", listOf(event("e1"))))
+
+        coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
+
+        assertEquals(CanonicalStatus.PICKED_UP, notifications.notified.single().status)
+    }
+
+    @Test
+    fun courierChangedWhileRefreshIsInFlight_dropsTheOldCouriersAnswer() = runBlocking {
+        db.shipmentDao().insert(entity())
+        provider.enqueue(snapshot(CanonicalStatus.IN_TRANSIT, "fp-1", listOf(event("e1"))))
+        provider.onTrack = { changeCourierTo(CourierId.Ekart) }
+
+        val outcome = coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
+
+        assertEquals(RefreshOutcome.Skipped, outcome)
+        assertEquals("UNKNOWN", db.shipmentDao().getById(SHIPMENT_ID)!!.canonicalStatus)
+        assertEquals(0, db.trackingEventDao().forShipment(SHIPMENT_ID).size)
+    }
+
+    @Test
+    fun courierChangedWhileRefreshIsInFlight_dropsTheOldCouriersError() = runBlocking {
+        db.shipmentDao().insert(entity())
+        provider.enqueue(Outcome.Failure(DomainError.NotFound("no such number")))
+        provider.onTrack = { changeCourierTo(CourierId.Ekart) }
+
+        val outcome = coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
+
+        assertEquals(RefreshOutcome.Skipped, outcome)
+        assertNull(db.shipmentDao().getById(SHIPMENT_ID)!!.lastErrorCode)
+    }
+
+    @Test
     fun nonMilestoneTransition_staysSilent() = runBlocking {
-        db.shipmentDao().insert(entity(status = "PICKED_UP"))
+        db.shipmentDao().insert(entity(status = "PICKED_UP").copy(lastRefreshedAt = 1L))
         provider.enqueue(snapshot(CanonicalStatus.IN_TRANSIT, "fp-1", listOf(event("e1"))))
 
         coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
@@ -180,7 +228,7 @@ class RefreshCoordinatorTest {
 
     @Test
     fun mutedShipment_neverNotifies() = runBlocking {
-        db.shipmentDao().insert(entity(status = "IN_TRANSIT", notificationEnabled = false))
+        db.shipmentDao().insert(entity(status = "IN_TRANSIT", notificationEnabled = false).copy(lastRefreshedAt = 1L))
         provider.enqueue(snapshot(CanonicalStatus.DELIVERED, "fp-1", listOf(event("e1"))))
 
         coordinator.refreshShipment(ShipmentId(SHIPMENT_ID))
@@ -203,7 +251,7 @@ class RefreshCoordinatorTest {
 
     @Test
     fun manuallyDelivered_staysDeliveredWhenCourierLagsBehind() = runBlocking {
-        db.shipmentDao().insert(entity(status = "IN_TRANSIT"))
+        db.shipmentDao().insert(entity(status = "IN_TRANSIT").copy(lastRefreshedAt = 1L))
         db.shipmentDao().markDeliveredLocally(SHIPMENT_ID, now = 500L)
         provider.enqueue(snapshot(CanonicalStatus.OUT_FOR_DELIVERY, "fp-1", listOf(event("e1"))))
 
@@ -219,7 +267,7 @@ class RefreshCoordinatorTest {
 
     @Test
     fun markedDeliveredWhileRefreshIsInFlight_staysDelivered() = runBlocking {
-        db.shipmentDao().insert(entity(status = "IN_TRANSIT"))
+        db.shipmentDao().insert(entity(status = "IN_TRANSIT").copy(lastRefreshedAt = 1L))
         provider.enqueue(snapshot(CanonicalStatus.OUT_FOR_DELIVERY, "fp-1", listOf(event("e1"))))
         provider.onTrack = { db.shipmentDao().markDeliveredLocally(SHIPMENT_ID, now = 500L) }
 
@@ -302,6 +350,11 @@ class RefreshCoordinatorTest {
     }
 
     // region fixtures
+
+    private suspend fun changeCourierTo(courierId: CourierId) {
+        ShipmentWriteRepositoryImpl(db, db.shipmentDao(), db.trackingEventDao())
+            .changeCourier(ShipmentId(SHIPMENT_ID), courierId)
+    }
 
     private fun coordinatorFor(vararg providers: CourierProvider) = RefreshCoordinatorImpl(
         database = db,

@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -83,6 +84,7 @@ private fun courierLogoDrawable(courierId: CourierId): Int? = when (courierId.va
     else -> null
 }
 
+/** Decorative: every place that shows the mark also writes the courier name, so TalkBack skips it. */
 @Composable
 fun CourierLogo(
     courierId: CourierId,
@@ -100,6 +102,7 @@ fun CourierLogo(
     if (drawableId != null && showMark) {
         Box(
             modifier = modifier
+                .clearAndSetSemantics { }
                 .size(size)
                 .clip(shape)
                 .background(chipBackground)
@@ -108,7 +111,7 @@ fun CourierLogo(
         ) {
             Image(
                 painter = painterResource(drawableId),
-                contentDescription = brand.displayName,
+                contentDescription = null,
                 // Edge-to-edge inside the chip — assets are already square 128×128.
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
@@ -119,6 +122,7 @@ fun CourierLogo(
 
     Box(
         modifier = modifier
+            .clearAndSetSemantics { }
             .size(size)
             .clip(shape)
             .background(brand.background)
