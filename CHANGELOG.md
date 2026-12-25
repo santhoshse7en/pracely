@@ -34,6 +34,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - "Arriving today" moves on at midnight while the app stays open
 - About lists every supported courier and the right open-source licenses
 - The small journey map credits OpenFreeMap and OpenMapTiles as well as OpenStreetMap
+- The journey map says when it couldn't load and offers to try again, instead of staying blank
 - Insights no longer shows 100% as the share for every courier
 
 ## [1.0.6] - 2026-12-24
