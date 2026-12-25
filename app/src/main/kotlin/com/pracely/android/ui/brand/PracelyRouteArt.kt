@@ -24,8 +24,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// Where the pin's tip sits in the symbol image, as a fraction of its square box.
-private val PinTip = Offset(0.5f, 0.93f)
+// Where the pin's tip sits in the symbol, as a fraction of its square box.
+private val PinTip = Offset(0.2f, 0.94f)
 
 private const val STOP_POSITION = 0.55f
 
@@ -78,7 +78,7 @@ fun PracelyRouteArt(
                 }
             },
     ) {
-        PracelyBrandSymbol(size = symbolSize, contentDescription = null)
+        PracelyBrandSymbol(size = symbolSize)
     }
 }
 

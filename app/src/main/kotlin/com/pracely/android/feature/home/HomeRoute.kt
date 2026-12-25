@@ -288,7 +288,7 @@ fun HomeRoute(
                                 .padding(end = 8.dp)
                                 .semantics { contentDescription = "Pracely Home" },
                         ) {
-                            PracelyBrandSymbol(size = 28.dp, contentDescription = null)
+                            PracelyBrandSymbol(size = 28.dp)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Pracely",
