@@ -47,6 +47,9 @@ class ShipmentExtractorTest {
                     else -> DetectionConfidence.NONE
                 }
             },
+            fakeProvider(CourierId.Gati) { n ->
+                if (n.matches(Regex("^\\d{9}$"))) DetectionConfidence.MEDIUM else DetectionConfidence.NONE
+            },
         )
 
         override fun all(): List<CourierProvider> = providers
@@ -188,6 +191,26 @@ class ShipmentExtractorTest {
         // OTP / rider phone must not steal the AWB
         assertThat(candidate.trackingNumber?.value).isNotEqualTo("865787")
         assertThat(candidate.trackingNumber?.value).isNotEqualTo("9000000000")
+    }
+
+    @Test
+    fun courierNameInsideAnotherWord_isNotACourierName() {
+        val candidate = extractor.extract("Open navigation, reference 1234567890")
+        assertThat(candidate.courierId).isNotEqualTo(CourierId.Gati)
+        assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.MEDIUM)
+    }
+
+    @Test
+    fun courierNameAsAWordOrWebsite_namesTheCourier() {
+        listOf(
+            "Sent with GATI, reference 1234567890" to CourierId.Gati,
+            "See www.gati.com for 1234567890" to CourierId.Gati,
+            "See ekartlogistics.com for 1234567890" to CourierId.Ekart,
+        ).forEach { (text, courier) ->
+            val candidate = extractor.extract(text)
+            assertThat(candidate.courierId).isEqualTo(courier)
+            assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
+        }
     }
 
     @Test

@@ -4,11 +4,17 @@ import com.pracely.android.testing.FakeShipmentReadRepository
 import com.pracely.courier.delhivery.DelhiveryCourierProvider
 import com.pracely.courier.registry.DefaultCourierRegistry
 import com.pracely.domain.extraction.ShipmentExtractor
+import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.TrackingNumber
 import com.pracely.domain.repository.ShipmentFilter
+import com.pracely.domain.repository.ShipmentReadRepository
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -19,8 +25,8 @@ class ClipboardOffersTest {
 
     private val registry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider()))
     private val readRepository = FakeShipmentReadRepository()
-    private val offers =
-        ClipboardOffers(ClipboardSuggester(ShipmentExtractor(registry), registry), readRepository)
+    private val suggester = ClipboardSuggester(ShipmentExtractor(registry), registry)
+    private val offers = ClipboardOffers(suggester, readRepository)
 
     @Test
     fun copiedTrackingNumber_isOffered_andReadOnlyOnce() = runTest {
@@ -69,6 +75,55 @@ class ClipboardOffersTest {
         offers.check(CopiedItem(1_000L) { "123456789012" }, nowEpochMillis = 2_000L)
         offers.check(CopiedItem(2_500L) { "buy milk" }, nowEpochMillis = 3_000L)
         assertNull(offers.current.value)
+    }
+
+    @Test
+    fun checkCutShort_stillOffersTheNumberNextTime() = runTest {
+        val lookup = SlowFirstLookup(readRepository) { awaitCancellation() }
+        val offers = ClipboardOffers(suggester, lookup)
+        var reads = 0
+        val copied = CopiedItem(copiedAtEpochMillis = 1_000L) {
+            reads++
+            "123456789012"
+        }
+
+        // Home leaves the front while the number is being looked up.
+        val check = launch { offers.check(copied, nowEpochMillis = 2_000L) }
+        lookup.started.await()
+        check.cancelAndJoin()
+        assertNull(offers.current.value)
+
+        offers.check(copied, nowEpochMillis = 3_000L)
+        assertNotNull(offers.current.value)
+        assertEquals(1, reads)
+    }
+
+    @Test
+    fun dismissedDuringTheLookup_staysDismissed() = runTest {
+        val finishLookup = CompletableDeferred<Unit>()
+        val lookup = SlowFirstLookup(readRepository) { finishLookup.await() }
+        val offers = ClipboardOffers(suggester, lookup)
+        val copied = CopiedItem(copiedAtEpochMillis = 1_000L) { "123456789012" }
+
+        val check = launch { offers.check(copied, nowEpochMillis = 2_000L) }
+        lookup.started.await()
+        offers.dismiss()
+        finishLookup.complete(Unit)
+        check.join()
+
+        assertNull(offers.current.value)
+    }
+
+    private class SlowFirstLookup(
+        private val delegate: ShipmentReadRepository,
+        private val wait: suspend () -> Unit,
+    ) : ShipmentReadRepository by delegate {
+        val started = CompletableDeferred<Unit>()
+
+        override suspend fun findByTrackingNumber(trackingNumber: TrackingNumber, courierId: CourierId?): Shipment? {
+            if (started.complete(Unit)) wait()
+            return delegate.findByTrackingNumber(trackingNumber, courierId)
+        }
     }
 
     private fun sampleShipment() = mockk<Shipment> {

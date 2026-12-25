@@ -33,15 +33,18 @@ class ClipboardSuggester @Inject constructor(
 
     /**
      * For Home: nobody asked, so only a number we are sure about or a real delivery message
-     * counts. Passwords, codes and phone numbers must never look like a package.
+     * counts. Passwords, codes and phone numbers must never look like a package, and a number
+     * that could be a government ID needs a delivery message around it.
      */
     fun suggestUnprompted(copied: String): ClipboardSuggestion? {
         val text = copied.trim()
         val candidate = extractor.extract(text)
         val number = candidate.trackingNumber ?: return null
         val isDeliveryMessage = candidate.merchant != null || candidate.statusHint != null
-        val isCertain = candidate.courierConfidence == DetectionConfidence.HIGH
-        if (!isCertain && (!isDeliveryMessage || number.value.matches(INDIAN_MOBILE))) return null
+        val isCertain = candidate.courierConfidence == DetectionConfidence.HIGH &&
+            !AadhaarNumber.matches(number.value)
+        val isPhoneNumber = number.value.matches(INDIAN_MOBILE)
+        if (isPhoneNumber || (!isCertain && !isDeliveryMessage)) return null
         return ClipboardSuggestion(text, label(text, candidate), number)
     }
 
@@ -65,6 +68,8 @@ class ClipboardSuggester @Inject constructor(
     private companion object {
         const val SHORT_TEXT_LENGTH = 20
         val TRACKING_LIKE = Regex("^[A-Za-z0-9]{8,25}$")
-        val INDIAN_MOBILE = Regex("^[6-9]\\d{9}$")
+
+        /** With or without a leading 0, 91 or 0091. Couriers accept these shapes too. */
+        val INDIAN_MOBILE = Regex("^(?:0|(?:00)?91)?[6-9]\\d{9}$")
     }
 }
