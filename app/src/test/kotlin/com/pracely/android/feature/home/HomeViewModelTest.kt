@@ -1,6 +1,5 @@
 package com.pracely.android.feature.home
 
-import androidx.lifecycle.viewModelScope
 import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
 import com.pracely.android.feature.review.ReviewPrompter
@@ -23,11 +22,7 @@ import com.pracely.domain.repository.ShipmentFilter
 import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -36,14 +31,6 @@ class HomeViewModelTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
-
-    private val viewModels = mutableListOf<HomeViewModel>()
-
-    /** Work left on Dispatchers.Default would otherwise come back to Main after the rule has reset it. */
-    @After
-    fun finishBackgroundWork() = runBlocking {
-        viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
-    }
 
     private val readRepository = FakeShipmentReadRepository()
     private val writeRepository = FakeShipmentWriteRepository()
@@ -56,7 +43,7 @@ class HomeViewModelTest {
         refreshCoordinator = coordinator,
         courierRegistry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider())),
         reviewPrompter = ReviewPrompter(readRepository, FakeUserPreferencesRepository()),
-    ).also { viewModels += it }
+    ).let(mainDispatcherRule::finishAfterTest)
 
     @Test
     fun search_findsShipmentsOutsideTheSelectedTab() = runTest {
