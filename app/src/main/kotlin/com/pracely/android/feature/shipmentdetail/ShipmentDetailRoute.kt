@@ -7,9 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -124,6 +122,7 @@ import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.component.JourneyMilestoneRail
 import com.pracely.core.ui.component.PackageKindAvatar
 import com.pracely.core.ui.component.courierBrand
+import com.pracely.core.ui.component.rememberIdleMotion
 import com.pracely.core.ui.component.shipmentStatusColor
 import com.pracely.core.ui.component.statusAtmosphere
 import com.pracely.core.ui.component.statusVisual
@@ -993,15 +992,15 @@ private fun FindMyRefreshAvatar(
 ) {
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(72.dp)) {
         if (isRefreshing) {
-            val infinite = rememberInfiniteTransition(label = "detailPulse")
-            val pulse by infinite.animateFloat(
+            val pulse by rememberIdleMotion(
                 initialValue = 0.6f,
                 targetValue = 1f,
+                restingValue = 1f,
                 animationSpec = infiniteRepeatable(
                     animation = tween(durationMillis = 900, easing = LinearEasing),
                     repeatMode = RepeatMode.Reverse,
                 ),
-                label = "pulse",
+                label = "detailPulse",
             )
             Canvas(modifier = Modifier.size(72.dp)) {
                 drawCircle(

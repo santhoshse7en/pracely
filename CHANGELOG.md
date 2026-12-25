@@ -13,6 +13,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - Notes on a package, which search also finds
 - A notification switch for each package
 - "Share timeline" shares every scan with its date and time
+- Home cards offer their swipe actions, such as archive and delete, in the TalkBack actions menu
 - An occasional Google Play rating card after tracked deliveries
 
 ### Changed
@@ -29,6 +30,8 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - TalkBack no longer goes silent on the package screen or repeats Home cards
 - Labels and icons fit at large text sizes, and weak text has more contrast
 - Backups are checked after saving, and rotating the phone during an export no longer leaves an empty file
+- Opening the app no longer flashes the wrong theme when yours differs from the phone's
+- Decorative looping animations stay still while TalkBack is on
 - A double Back no longer ends on a blank screen
 - Search shows how many packages it found in total, not only the ones loaded so far
 - "Arriving today" moves on at midnight while the app stays open

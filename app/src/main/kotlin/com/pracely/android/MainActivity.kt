@@ -1,7 +1,10 @@
 package com.pracely.android
 
+import android.app.UiModeManager
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.content.getSystemService
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -29,6 +33,8 @@ import com.pracely.core.ui.theme.PracelyTheme
 import com.pracely.domain.repository.ShipmentWriteRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -45,17 +51,24 @@ class MainActivity : AppCompatActivity() {
     lateinit var writeRepository: ShipmentWriteRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // System splash only — dismiss ASAP; no Compose brand overlay.
-        installSplashScreen().setKeepOnScreenCondition { false }
+        // System splash only; no Compose brand overlay.
+        val splash = installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+
+        // Draw nothing until the chosen theme is known, or a dark-theme user sees a light flash.
+        val savedPreferences = preferencesRepository.preferences
+            .stateIn(lifecycleScope, SharingStarted.Eagerly, initialValue = null)
+        val giveUpAt = SystemClock.uptimeMillis() + PREFERENCES_WAIT_MILLIS
+        splash.setKeepOnScreenCondition {
+            savedPreferences.value == null && SystemClock.uptimeMillis() < giveUpAt
+        }
 
         maybeImportDebugBackup(intent)
 
         setContent {
-            val prefs by preferencesRepository.preferences.collectAsStateWithLifecycle(
-                initialValue = UserPreferences(),
-            )
+            val saved by savedPreferences.collectAsStateWithLifecycle()
+            val prefs = saved ?: UserPreferences()
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (prefs.themeMode) {
                 ThemeMode.LIGHT -> false
@@ -63,15 +76,8 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.SYSTEM -> systemDark
             }
 
-            LaunchedEffect(prefs.themeMode) {
-                val nightMode = when (prefs.themeMode) {
-                    ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
-                    ThemeMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
-                    ThemeMode.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                }
-                if (AppCompatDelegate.getDefaultNightMode() != nightMode) {
-                    AppCompatDelegate.setDefaultNightMode(nightMode)
-                }
+            LaunchedEffect(saved?.themeMode) {
+                saved?.let { applyNightMode(it.themeMode) }
             }
 
             DisposableEffect(darkTheme) {
@@ -104,6 +110,27 @@ class MainActivity : AppCompatActivity() {
                     PracelyNavHost()
                 }
             }
+        }
+    }
+
+    private fun applyNightMode(themeMode: ThemeMode) {
+        val nightMode = when (themeMode) {
+            ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+            ThemeMode.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+            ThemeMode.SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        }
+        if (AppCompatDelegate.getDefaultNightMode() != nightMode) {
+            AppCompatDelegate.setDefaultNightMode(nightMode)
+        }
+        // Android draws the next launch's splash before our code runs, and remembers this for it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService<UiModeManager>()?.setApplicationNightMode(
+                when (themeMode) {
+                    ThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                    ThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+                    ThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+                },
+            )
         }
     }
 
@@ -147,6 +174,9 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_DEBUG_IMPORT_BACKUP = "pracely_import_backup"
         const val EXTRA_DEBUG_SEED_SCREENSHOTS = "pracely_seed_screenshots"
+
+        /** Reading preferences takes milliseconds; never hold the splash for a stuck disk. */
+        private const val PREFERENCES_WAIT_MILLIS = 1_000L
         private const val SCREENSHOT_SEED_ASSET = "screenshot_seed_backup.json"
     }
 }

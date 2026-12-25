@@ -5,9 +5,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -143,6 +141,7 @@ import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.component.PackageKindAvatar
 import com.pracely.core.ui.component.PracelyCard
 import com.pracely.core.ui.component.PracelyEmptyState
+import com.pracely.core.ui.component.rememberIdleMotion
 import com.pracely.core.ui.component.shipmentStatusColor
 import com.pracely.core.ui.icon.PracelyIcons
 import com.pracely.core.ui.theme.PracelySpacing
@@ -782,6 +781,7 @@ private fun SwipeableShipmentCard(
                 SwipeAction(
                     icon = Icons.Outlined.Check,
                     label = "Delivered",
+                    spokenLabel = "Mark delivered",
                     containerColor = Color(0xFF2E7D32),
                     contentColor = Color.White,
                     onClick = onMarkDelivered,
@@ -792,6 +792,7 @@ private fun SwipeableShipmentCard(
             SwipeAction(
                 icon = if (shipment.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
                 label = if (shipment.isFavorite) "Unstar" else "Favorite",
+                spokenLabel = if (shipment.isFavorite) "Remove from favorites" else "Add to favorites",
                 containerColor = Color(0xFFF9A825),
                 contentColor = Color(0xFF1A1A1A),
                 onClick = onToggleFavorite,
@@ -810,22 +811,25 @@ private fun SwipeableShipmentCard(
         )
     }
 
+    val archiveAction = SwipeAction(
+        icon = if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Inventory2,
+        label = if (archived) "Restore" else "Archive",
+        containerColor = Color(0xFF78909C),
+        contentColor = Color.White,
+        onClick = onArchiveToggle,
+    )
+    val deleteAction = SwipeAction(
+        icon = Icons.Outlined.Delete,
+        label = "Delete",
+        containerColor = MaterialTheme.colorScheme.error,
+        contentColor = MaterialTheme.colorScheme.onError,
+        onClick = onDelete,
+    )
+
     SwipeActionsRow(
         leadingActions = leadingActions,
-        trailingPeek = SwipeAction(
-            icon = if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Inventory2,
-            label = if (archived) "Restore" else "Archive",
-            containerColor = Color(0xFF78909C),
-            contentColor = Color.White,
-            onClick = onArchiveToggle,
-        ),
-        trailingDestructive = SwipeAction(
-            icon = Icons.Outlined.Delete,
-            label = "Delete",
-            containerColor = MaterialTheme.colorScheme.error,
-            contentColor = MaterialTheme.colorScheme.onError,
-            onClick = onDelete,
-        ),
+        trailingPeek = archiveAction,
+        trailingDestructive = deleteAction,
         closeSignal = isAnotherRowOpen,
         onOpened = onOpened,
         onTrailingFullSwipe = onDelete,
@@ -838,6 +842,9 @@ private fun SwipeableShipmentCard(
             refreshStaggerIndex = refreshStaggerIndex,
             onClick = { if (isOpen) requestClose() else onClick() },
             onLongClick = onLongClick,
+            modifier = Modifier.swipeActionsForScreenReader(
+                leadingActions + archiveAction + deleteAction,
+            ),
         )
     }
 }
@@ -1178,14 +1185,16 @@ private fun SearchEmptyState() {
 
 @Composable
 private fun refreshBreath(): Float {
-    val breath by rememberInfiniteTransition(label = "packageBreath").animateFloat(
+    val breath by rememberIdleMotion(
         initialValue = 0f,
         targetValue = 1f,
+        // Halfway is where the card is level.
+        restingValue = 0.5f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1_600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
-        label = "breath",
+        label = "packageBreath",
     )
     return breath
 }
