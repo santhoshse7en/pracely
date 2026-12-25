@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Flight
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
@@ -84,6 +85,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -113,6 +115,7 @@ import com.pracely.android.ui.format.failedRefreshLine
 import com.pracely.android.ui.format.formatEventTime
 import com.pracely.android.ui.format.formatShortRelativeAgo
 import com.pracely.android.ui.format.packageDisplayTitle
+import com.pracely.android.ui.share.SUPPORT_EMAIL
 import com.pracely.android.ui.share.packageTimelineText
 import com.pracely.android.ui.share.shareText
 import com.pracely.core.datastore.RefreshPolicy
@@ -152,6 +155,7 @@ import com.pracely.domain.model.TrackingEvent
 import com.pracely.domain.model.canUnmarkDelivered
 import com.pracely.domain.model.displayLabel
 import com.pracely.domain.model.packageKind
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -164,9 +168,11 @@ fun ShipmentDetailRoute(
     val refreshPolicy by viewModel.refreshPolicy.collectAsStateWithLifecycle()
     val notificationBlock by viewModel.notificationBlock.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var showRenameDialog by remember { mutableStateOf(false) }
     var showNoteDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showReportDialog by rememberSaveable { mutableStateOf(false) }
     var showCourierSheet by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var scansExpanded by remember { mutableStateOf(false) }
@@ -301,6 +307,16 @@ fun ShipmentDetailRoute(
                                         },
                                     )
                                 }
+                                DropdownMenuItem(
+                                    text = { Text("Report a problem") },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        showReportDialog = true
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Outlined.Flag, contentDescription = null)
+                                    },
+                                )
                                 DropdownMenuItem(
                                     text = { Text("Delete") },
                                     onClick = {
@@ -482,6 +498,7 @@ fun ShipmentDetailRoute(
                                 FriendlyErrorCard(
                                     courierName = viewModel.courierDisplayName(),
                                     lastUpdated = lastUpdated,
+                                    onReport = { showReportDialog = true },
                                 )
                             }
                         }
@@ -678,6 +695,17 @@ fun ShipmentDetailRoute(
             onConfirm = { note ->
                 viewModel.updateNotes(note)
                 showNoteDialog = false
+            },
+        )
+    }
+
+    detail?.shipment?.takeIf { showReportDialog }?.let { shipment ->
+        ProblemReportDialog(
+            shipment = shipment,
+            courierName = viewModel.courierDisplayName(),
+            onDismiss = { showReportDialog = false },
+            onNoEmailApp = {
+                scope.launch { snackbar.showSnackbar("No email app found. Write to $SUPPORT_EMAIL") }
             },
         )
     }
@@ -1091,7 +1119,11 @@ private fun WebsiteLiveStatusCard(
 
 /** [lastUpdated] is null when the courier only updates on its own website. */
 @Composable
-private fun FriendlyErrorCard(courierName: String, lastUpdated: String?) {
+private fun FriendlyErrorCard(
+    courierName: String,
+    lastUpdated: String?,
+    onReport: (() -> Unit)? = null,
+) {
     val unsupported = lastUpdated == null
     Surface(
         modifier = Modifier
@@ -1121,6 +1153,13 @@ private fun FriendlyErrorCard(courierName: String, lastUpdated: String?) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            onReport?.let {
+                TextButton(
+                    onClick = it,
+                    // Lines the label up with the text above it.
+                    contentPadding = PaddingValues(end = 12.dp),
+                ) { Text("Report a problem") }
+            }
         }
     }
 }

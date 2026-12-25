@@ -1,0 +1,41 @@
+name: Courier formats
+
+# Asks each courier about a made-up tracking number once a day, so a changed
+# format shows up here before it reaches users. GitHub emails you when it fails.
+# Scheduled runs use this file from the default branch only.
+on:
+  schedule:
+    - cron: "40 3 * * *" # 9:10 in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: courier-formats
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Courier response formats
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-setup
+      - name: Ask every courier
+        env:
+          PRACELY_LIVE_COURIER_CHECK: "true"
+        run: ./gradlew :courier:testDebugUnitTest --tests '*LiveCourierFormatTest' --rerun
+      - name: Show the results
+        if: always()
+        run: |
+          report=courier/build/reports/courier-formats.md
+          if [ -f "$report" ]; then
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            if grep -q '| Not checked |' "$report"; then
+              echo "::warning::Some couriers refused this server or were offline, so their format wasn't checked."
+            fi
+          fi

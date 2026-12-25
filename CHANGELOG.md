@@ -14,6 +14,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - A notification switch for each package
 - "Share timeline" shares every scan with its date and time
 - Home cards offer their swipe actions, such as archive and delete, in the TalkBack actions menu
+- "Report a problem" on the package screen opens an email you can read first, without your tracking number
 - An occasional Google Play rating card after tracked deliveries
 
 ### Changed
@@ -36,8 +37,10 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - Search shows how many packages it found in total, not only the ones loaded so far
 - "Arriving today" moves on at midnight while the app stays open
 - About lists every supported courier and the right open-source licenses
+- The clock and battery stay readable on the full-screen map
 - The small journey map credits OpenFreeMap and OpenMapTiles as well as OpenStreetMap
 - The journey map says when it couldn't load and offers to try again, instead of staying blank
+- "Contact" no longer crashes the app on phones without an email app
 - Insights no longer shows 100% as the share for every courier
 
 ## [1.0.6] - 2026-12-24

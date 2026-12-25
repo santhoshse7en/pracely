@@ -8,9 +8,7 @@
 **Now:** close the remaining device QA and performance checks, then start V1.  
 See `README.md` for a feature overview.
 
-Post–architecture review. Quality and privacy beat feature count. Relative sequencing until a launch calendar is set.
-
-See also: `ARCHITECTURE_REVIEW.md`, `PRODUCT.md`.
+Quality and privacy beat feature count. Relative sequencing until a launch calendar is set.
 
 ---
 
@@ -47,12 +45,12 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 
 ### Themes
 
-- Room SSOT + Paging + FTS  
+- Room SSOT + Paging  
 - 4–5 rock-solid courier adapters  
 - Material You, edge-to-edge, simple UDF  
 - Clipboard-assist add, copy, share-out, open-website fallback  
 - WorkManager batched refresh (no FGS)  
-- Privacy Center + cloud-backup exclusion  
+- Clear privacy text in the app + cloud-backup exclusion  
 - CI: unit tests, Lint, Detekt, adapter fixtures  
 
 ### Features
@@ -74,7 +72,7 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Notifications | ✅ Milestones/exceptions; grouping; lock-screen redaction |
 | Background refresh | ✅ WorkManager periodic + parallel per-courier coordinator; frequency in Settings |
 | Theme | ✅ Light/Dark/System picker + dynamic color toggle |
-| Privacy | ⚠️ Distributed (Settings + About); no dedicated Privacy Center screen |
+| Privacy | ⚠️ Distributed (“Your privacy” in Settings, and About); no dedicated screen |
 | Export | ✅ JSON via Settings share sheet |
 | Import | ✅ JSON backup via Settings |
 | Offline | ✅ Full local read |
@@ -85,7 +83,7 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Courier | In-app refresh | Status |
 |---------|----------------|--------|
 | Delhivery | ✅ DIRECT | Shipped |
-| Ekart | ✅ DIRECT | Shipped |
+| Ekart | ⚠️ DIRECT, failing | Ekart removed the address the app used (found December 2026). Falls back to the website until fixed |
 | Blue Dart | ✅ DIRECT | Shipped |
 | DTDC | 🔗 Website until the proxy is deployed | Registered; `PROXY_REQUIRED` |
 | Xpressbees | ✅ DIRECT | Shipped |
@@ -206,7 +204,7 @@ Richer organization, **on-device** insights, optional E2E sync, cautious AI—de
 ### Exit Criteria
 
 - [ ] Sync threat model published  
-- [ ] AI paths documented with example payloads in Privacy Center  
+- [ ] AI paths documented with example payloads in the app  
 - [ ] Insights work offline  
 - [ ] Any SMS feature passes privacy + Play policy review  
 
@@ -242,8 +240,7 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 
 ### M0 — Foundation
 
-- [x] PRODUCT / ARCHITECTURE / DESIGN / ROADMAP / PRIVACY / README  
-- [x] `ARCHITECTURE_REVIEW.md` + doc revisions  
+- [x] Product, architecture, design, privacy and roadmap documents  
 - [x] Scaffold sign-off (implementation underway)
 
 ### M1 — Scaffold
@@ -266,7 +263,7 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 - [x] Clipboard assist, copy, share-out, Share target, duplicates  
 - [x] Order Inbox extraction + merchant catalog  
 - [x] Journey replay, Delivery Insights, archive IA, JSON export  
-- [ ] Privacy Center dedicated screen; crash opt-in UI  
+- [ ] Dedicated privacy screen  
 - [ ] Proxy for DTDC / India Post (DTDC code is in `proxy/`; not used by the store build)
 
 ### M4 — MVP Launch
@@ -283,13 +280,3 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 ### M5 — V1
 
 - [ ] Widget, labels, Home clipboard suggestion
-
----
-
-## Document Control
-
-| Field | Value |
-|-------|--------|
-| **Product** | Pracely |
-| **Status** | `1.0.6` live on Google Play; device QA and performance follow-ups open |
-| **Related** | `ARCHITECTURE_REVIEW.md`, `PRODUCT.md`, `ARCHITECTURE.md`, `PRIVACY.md`, `DESIGN_SYSTEM.md`, `README.md`, `docs/play/` |

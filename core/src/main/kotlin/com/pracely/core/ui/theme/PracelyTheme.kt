@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Fixed semantic status colors — brand surfaces can follow wallpaper colors when the user opts in,
- * but status meaning must be stable regardless of wallpaper (DESIGN_TOKENS).
+ * but status meaning must be stable regardless of wallpaper (DESIGN_SYSTEM.md).
  * Used as text on cards and tinted chips: StatusColorContrastTest keeps them at 4.5:1.
  */
 @Immutable

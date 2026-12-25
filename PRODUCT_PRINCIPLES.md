@@ -3,9 +3,9 @@
 # Pracely — Product Principles (v1 immutable)
 
 **Discipline over ideation.**  
-Positioning, architecture, and ship criteria are locked. This file is the everyday filter for PRs and feature proposals.
+This file is the everyday filter for PRs and feature proposals.
 
-Related: [`POSITIONING.md`](./POSITIONING.md) · [`VISION.md`](./VISION.md) · [`docs/play/SHIP_CRITERIA.md`](./docs/play/SHIP_CRITERIA.md) · [`QUALITY.md`](./QUALITY.md)
+Related: [`docs/play/SHIP_CRITERIA.md`](./docs/play/SHIP_CRITERIA.md) · [`QUALITY.md`](./QUALITY.md)
 
 ---
 
@@ -94,8 +94,8 @@ If someone says:
 
 Do **not** change for v1:
 
-- Vision (`VISION.md`)  
-- Positioning (`POSITIONING.md`)  
+- What Pracely is: private, local first, for India, without accounts  
+- These principles  
 - Ship criteria (`docs/play/SHIP_CRITERIA.md`)  
 
 **Focus entirely on execution** and validating that real users perceive Pracely as:

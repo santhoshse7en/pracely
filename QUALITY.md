@@ -3,9 +3,7 @@
 # Pracely — Engineering Quality Standards
 
 Standards for every PR, release, and AI/human contributor.  
-Related: `ARCHITECTURE.md`, `PRIVACY.md`, `POSITIONING.md`, `FEATURE_SPEC.md`, `API_SPEC.md`.
-
-**Architecture is a feature** — local-first history, offline read, no account wall, honest egress, and battery-aware refresh are product value, not invisible plumbing (`POSITIONING.md`).
+Related: [architecture](ARCHITECTURE.md) · [privacy](PRIVACY.md) · [courier API](API_SPEC.md) · [principles](PRODUCT_PRINCIPLES.md)
 
 ---
 
@@ -13,10 +11,9 @@ Related: `ARCHITECTURE.md`, `PRIVACY.md`, `POSITIONING.md`, `FEATURE_SPEC.md`, `
 
 A change is **Done** only when all applicable boxes pass:
 
-- [ ] Matches locked contracts (`DATA_MODEL`, `STATUS_SYSTEM`, `API_SPEC`, `FEATURE_SPEC`, `DESIGN_TOKENS`)  
-- [ ] Aligns with `POSITIONING.md` pillars and **non-goals** (not a catalog race / cloud-first creep)  
+- [ ] Matches locked contracts ([data model](DATA_MODEL.md), [statuses](STATUS_SYSTEM.md), [courier API](API_SPEC.md), [design system](DESIGN_SYSTEM.md))  
 - [ ] Aligns with `PRODUCT_PRINCIPLES.md` (reliability > coverage · native · explainable)  
-- [ ] No new permission/egress without `PRIVACY.md` + Privacy Center update  
+- [ ] No new permission/egress without a `PRIVACY.md` and in-app privacy text update  
 - [ ] Unit tests for new mappers/logic; fixtures for courier parsers  
 - [ ] UI uses canonical status only (no raw status branching in chrome)  
 - [ ] Offline path verified (read works without network)  
@@ -45,7 +42,7 @@ Courier-specific extra:
 | RefreshCoordinator | **≥ 70%** | Fake providers + in-memory Room |
 | ViewModels | **≥ 60%** | Turbine on UiState |
 | Compose UI | Critical smoke flows (androidTest) | Not % obsessed |
-| Overall app | Trend upward; no hard vanity % gate pre-MVP | CI must stay green |
+| Overall app | Trend upward; no hard % gate | CI must stay green |
 
 **Fail CI on:** broken unit, device or proxy tests, unformatted code, Detekt or Lint errors, assemble failure, leaked secrets.
 
@@ -60,7 +57,7 @@ Courier-specific extra:
 - [ ] No god classes; RefreshCoordinator owns refresh side effects  
 
 ### Product / UX
-- [ ] Edge cases from `FEATURE_SPEC` considered  
+- [ ] Edge cases considered: offline, no data, long text, many packages  
 - [ ] Loading/offline/error states explicit  
 - [ ] Copy is plain language  
 
@@ -90,7 +87,7 @@ Courier-specific extra:
 | Cold → first list frame (warm DB) | ≤ **500 ms** p50 |
 | Cold → interactive | ≤ **1.0 s** p50 |
 | Frame jank on Home scroll | Rare; investigate >1% frozen frames |
-| Refresh concurrency | ≤ **3** |
+| Refresh concurrency | One request at a time per courier |
 | APK size (download) | Track in CI; justify jumps > **10%** |
 | Periodic work | ≥ **15 min** floor; batched |
 
@@ -107,7 +104,7 @@ Courier-specific extra:
 - [ ] Large font / display size doesn’t clip critical actions  
 - [ ] Reduced motion respected  
 - [ ] Contrast AA for text and critical icons (incl. status on dynamic surfaces)  
-- [ ] Focus order logical; scanner not only path  
+- [ ] Focus order logical  
 
 ---
 
@@ -115,11 +112,10 @@ Courier-specific extra:
 
 - [ ] Still no central personal history DB  
 - [ ] Tracking # leaves device only for lookup  
-- [ ] Notes/labels never egress  
+- [ ] Notes never egress  
 - [ ] Clipboard only on Add focus  
 - [ ] Notification redaction default sane  
-- [ ] Crash opt-in default off; scrubbed  
-- [ ] No analytics SDK without new contract  
+- [ ] No analytics or crash SDK without new contract  
 - [ ] Data Safety form still accurate  
 - [ ] `PRIVACY.md` updated if egress/permission changed  
 
@@ -128,7 +124,6 @@ Courier-specific extra:
 ## 7. Security Checklist
 
 - [ ] HTTPS only; cleartext false  
-- [ ] Pin only Pracely proxy hosts (if any)  
 - [ ] No WebView rendering of courier HTML  
 - [ ] No API keys in repo/APK  
 - [ ] Release minify enabled  
@@ -148,7 +143,6 @@ Courier-specific extra:
 - [ ] Cold start measured on mid-range device  
 - [ ] Notification channels verified Android 13+ permission path  
 - [ ] Backup exclusion verified (no shipment DB in cloud backup)  
-- [ ] Crash opt-in path tested  
 - [ ] Rollback plan (previous AAB retained)  
 
 ---
@@ -168,23 +162,16 @@ secret scan of the full history
 CodeQL and dependency review (once the repository is public)
 ```
 
+Separately, **Courier formats** asks the couriers for a made-up number every day and fails when an answer no longer has the expected shape. It never blocks a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md#check-the-couriers).
+
 Later: Baseline Profile gen on schedule; cold-start assert via Macrobenchmark.
 
 ---
 
 ## 10. AI / Contributor Guardrails
 
-1. Read `VISION.md` before large changes.  
+1. Read [`PRODUCT_PRINCIPLES.md`](PRODUCT_PRINCIPLES.md) before large changes.  
 2. Do not invent statuses outside `STATUS_SYSTEM.md`.  
 3. Do not add modules without architecture amendment.  
 4. Prefer simplest fix that preserves local-first.  
 5. Never “temporarily” log tracking numbers.  
-
----
-
-## Document Control
-
-| Field | Value |
-|-------|--------|
-| **Status** | Active engineering contract |
-| **Related** | All foundation + contract docs |
