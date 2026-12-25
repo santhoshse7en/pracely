@@ -72,6 +72,10 @@ interface ShipmentWriteRepository {
      * same courier + tracking number. Events are restored for newly imported rows.
      */
     suspend fun importShipmentDetails(details: List<ShipmentDetail>): Outcome<ImportBackupResult>
+
+    companion object {
+        const val MAX_NOTES_LENGTH = 2_000
+    }
 }
 
 data class ImportBackupResult(

@@ -6,10 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -90,6 +88,7 @@ import com.pracely.android.ui.notification.needsNotificationPermission
 import com.pracely.core.ui.component.CourierLogo
 import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.component.PackageKindAvatar
+import com.pracely.core.ui.component.rememberIdleMotion
 import com.pracely.domain.intelligence.PackageIntelligence
 import com.pracely.domain.merchant.Merchant
 import com.pracely.domain.merchant.displayLabel
@@ -509,10 +508,10 @@ private fun likelyCouriersLine(likely: List<CourierOption>): String {
 
 @Composable
 private fun EmptyAddHint() {
-    val float = rememberInfiniteTransition(label = "emptyFloat")
-    val offsetY by float.animateFloat(
+    val offsetY by rememberIdleMotion(
         initialValue = 0f,
         targetValue = -5f,
+        restingValue = 0f,
         animationSpec = infiniteRepeatable(
             animation = tween(1_700, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,

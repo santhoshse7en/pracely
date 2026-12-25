@@ -1,14 +1,11 @@
 package com.pracely.android.feature.home
 
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,7 +32,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -61,7 +57,6 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Unarchive
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -119,7 +114,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -131,18 +125,23 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.pracely.android.feature.review.launchInAppReview
-import com.pracely.android.ui.brand.PracelyBrandMark
+import com.pracely.android.ui.brand.PracelyBrandSymbol
+import com.pracely.android.ui.brand.PracelyRouteArt
+import com.pracely.android.ui.component.RenamePackageDialog
 import com.pracely.android.ui.format.failedRefreshLine
 import com.pracely.android.ui.format.formatRelativeAgo
 import com.pracely.android.ui.format.formatShortRelativeAgo
 import com.pracely.android.ui.format.highlightQueryMatch
 import com.pracely.android.ui.format.packageDisplayTitle
+import com.pracely.android.ui.share.packageStatusText
+import com.pracely.android.ui.share.shareText
 import com.pracely.core.ui.PracelyBrowser
 import com.pracely.core.ui.component.CourierLogo
 import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.component.PackageKindAvatar
 import com.pracely.core.ui.component.PracelyCard
 import com.pracely.core.ui.component.PracelyEmptyState
+import com.pracely.core.ui.component.rememberIdleMotion
 import com.pracely.core.ui.component.shipmentStatusColor
 import com.pracely.core.ui.icon.PracelyIcons
 import com.pracely.core.ui.theme.PracelySpacing
@@ -276,7 +275,7 @@ fun HomeRoute(
                                 .padding(end = 8.dp)
                                 .semantics { contentDescription = "Pracely Home" },
                         ) {
-                            PracelyBrandMark(size = 28.dp)
+                            PracelyBrandSymbol(size = 28.dp, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Pracely",
@@ -410,9 +409,11 @@ fun HomeRoute(
         ) {
             if (uiState.isSearchVisible) {
                 val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
+                val searchResultCount by viewModel.searchResultCount.collectAsStateWithLifecycle()
                 HomeSearchResults(
                     query = uiState.searchQuery,
                     items = pagingItems,
+                    resultCount = searchResultCount,
                     recentSearches = recentSearches,
                     courierSuggestions = remember { viewModel.searchCourierSuggestions() },
                     courierName = { viewModel.courierDisplayName(it) },
@@ -722,14 +723,7 @@ private fun HomeContent(
                 actionsShipment = null
             },
             onShare = {
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(
-                        Intent.EXTRA_TEXT,
-                        "${packageDisplayTitle(shipment, name)} — ${shipment.status.displayLabel()} via $name",
-                    )
-                }
-                context.startActivity(Intent.createChooser(send, "Share shipment"))
+                shareText(context, packageStatusText(shipment, name), "Share shipment")
                 actionsShipment = null
             },
             onArchive = {
@@ -745,7 +739,7 @@ private fun HomeContent(
 
     renameShipment?.let { shipment ->
         val name = courierName(shipment.courierId)
-        HomeRenameDialog(
+        RenamePackageDialog(
             currentTitle = packageDisplayTitle(shipment, name),
             onDismiss = { renameShipment = null },
             onConfirm = { title ->
@@ -787,6 +781,7 @@ private fun SwipeableShipmentCard(
                 SwipeAction(
                     icon = Icons.Outlined.Check,
                     label = "Delivered",
+                    spokenLabel = "Mark delivered",
                     containerColor = Color(0xFF2E7D32),
                     contentColor = Color.White,
                     onClick = onMarkDelivered,
@@ -797,6 +792,7 @@ private fun SwipeableShipmentCard(
             SwipeAction(
                 icon = if (shipment.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
                 label = if (shipment.isFavorite) "Unstar" else "Favorite",
+                spokenLabel = if (shipment.isFavorite) "Remove from favorites" else "Add to favorites",
                 containerColor = Color(0xFFF9A825),
                 contentColor = Color(0xFF1A1A1A),
                 onClick = onToggleFavorite,
@@ -809,38 +805,31 @@ private fun SwipeableShipmentCard(
                 containerColor = Color(0xFF1976D2),
                 contentColor = Color.White,
                 onClick = {
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(
-                            Intent.EXTRA_TEXT,
-                            "${packageDisplayTitle(
-                                shipment,
-                                courierName,
-                            )} — ${shipment.status.displayLabel()} via $courierName",
-                        )
-                    }
-                    context.startActivity(Intent.createChooser(send, "Share shipment"))
+                    shareText(context, packageStatusText(shipment, courierName), "Share shipment")
                 },
             ),
         )
     }
 
+    val archiveAction = SwipeAction(
+        icon = if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Inventory2,
+        label = if (archived) "Restore" else "Archive",
+        containerColor = Color(0xFF78909C),
+        contentColor = Color.White,
+        onClick = onArchiveToggle,
+    )
+    val deleteAction = SwipeAction(
+        icon = Icons.Outlined.Delete,
+        label = "Delete",
+        containerColor = MaterialTheme.colorScheme.error,
+        contentColor = MaterialTheme.colorScheme.onError,
+        onClick = onDelete,
+    )
+
     SwipeActionsRow(
         leadingActions = leadingActions,
-        trailingPeek = SwipeAction(
-            icon = if (archived) Icons.Outlined.Unarchive else Icons.Outlined.Inventory2,
-            label = if (archived) "Restore" else "Archive",
-            containerColor = Color(0xFF78909C),
-            contentColor = Color.White,
-            onClick = onArchiveToggle,
-        ),
-        trailingDestructive = SwipeAction(
-            icon = Icons.Outlined.Delete,
-            label = "Delete",
-            containerColor = MaterialTheme.colorScheme.error,
-            contentColor = MaterialTheme.colorScheme.onError,
-            onClick = onDelete,
-        ),
+        trailingPeek = archiveAction,
+        trailingDestructive = deleteAction,
         closeSignal = isAnotherRowOpen,
         onOpened = onOpened,
         onTrailingFullSwipe = onDelete,
@@ -853,6 +842,9 @@ private fun SwipeableShipmentCard(
             refreshStaggerIndex = refreshStaggerIndex,
             onClick = { if (isOpen) requestClose() else onClick() },
             onLongClick = onLongClick,
+            modifier = Modifier.swipeActionsForScreenReader(
+                leadingActions + archiveAction + deleteAction,
+            ),
         )
     }
 }
@@ -934,6 +926,7 @@ private fun HomeSearchTopBar(
 private fun HomeSearchResults(
     query: String,
     items: LazyPagingItems<Shipment>,
+    resultCount: Int?,
     recentSearches: List<String>,
     courierSuggestions: List<String>,
     courierName: (CourierId) -> String,
@@ -1008,10 +1001,10 @@ private fun HomeSearchResults(
                 } else {
                     item(key = "result-count") {
                         Text(
-                            text = if (items.itemCount == 1) {
-                                "1 result"
-                            } else {
-                                "${items.itemCount} results"
+                            text = when (resultCount) {
+                                null -> ""
+                                1 -> "1 result"
+                                else -> "$resultCount results"
                             },
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1192,14 +1185,16 @@ private fun SearchEmptyState() {
 
 @Composable
 private fun refreshBreath(): Float {
-    val breath by rememberInfiniteTransition(label = "packageBreath").animateFloat(
+    val breath by rememberIdleMotion(
         initialValue = 0f,
         targetValue = 1f,
+        // Halfway is where the card is level.
+        restingValue = 0.5f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 1_600, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
-        label = "breath",
+        label = "packageBreath",
     )
     return breath
 }
@@ -1759,16 +1754,7 @@ private fun ActiveEmptyState(onAddClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(PracelySpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Inventory2,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                .padding(14.dp),
-        )
+        PracelyRouteArt(symbolSize = 104.dp)
         Spacer(Modifier.height(PracelySpacing.sm))
         Text(
             text = "Nothing to track yet",
@@ -1991,47 +1977,4 @@ private fun PackageActionsSheet(
             )
         }
     }
-}
-
-@Composable
-private fun HomeRenameDialog(
-    currentTitle: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var value by remember(currentTitle) { mutableStateOf(currentTitle) }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        delay(80)
-        focusRequester.requestFocus()
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Name this package") },
-        text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
-                label = { Text("Package name") },
-                placeholder = { Text("e.g. Bluetooth Speaker") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { onConfirm(value.trim()) },
-                ),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(value.trim()) }) { Text("Save") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
 }

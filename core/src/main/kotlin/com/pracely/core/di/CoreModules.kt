@@ -143,7 +143,7 @@ object CourierBindingModule {
         okHttpClient: OkHttpClient,
         dispatchers: AppDispatchers,
     ): CourierRegistry {
-        // Registration order = integration priority (PRODUCT.md); the registry
+        // Registration order = integration priority (API_SPEC.md); the registry
         // breaks detection-confidence ties in this order.
         return DefaultCourierRegistry(
             providers = listOf(

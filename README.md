@@ -13,7 +13,7 @@
   <a href="https://play.google.com/store/apps/details?id=com.pracely.android"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Google_Play-Download-0F766E?logo=googleplay&logoColor=white"></a>
   <img alt="Version 1.0.6" src="https://img.shields.io/badge/version-1.0.6-1E3A8A">
   <img alt="Android 8.0 and later" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
-  <img alt="Kotlin 2.3" src="https://img.shields.io/badge/Kotlin-2.3-7F52FF?logo=kotlin&logoColor=white">
+  <img alt="Kotlin 2.4" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
 </p>
 
 <p align="center">
@@ -65,6 +65,8 @@ Pracely recognises 13 couriers and tracks 9 of them inside the app.
 | **Tracks in the app** | Delhivery, Ekart, Blue Dart, Xpressbees, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti |
 | **Opens the courier's website** | DTDC, India Post, Trackon, ST Courier |
 
+Ekart changed its website, so its in-app updates are failing for now; the app offers Ekart's own page instead.
+
 DTDC can also track in the app through the optional [proxy](proxy/README.md), which keeps merchant credentials on the server and out of the APK.
 
 Pracely is not affiliated with any courier. Courier names belong to their owners.
@@ -76,6 +78,7 @@ Pracely is vibe-coded, with guardrails. AI tools make it possible for one person
 - **Written contracts first.** Statuses, data model, courier API and privacy rules live in this repo, and code has to follow them.
 - **Real tests.** Courier parsers run against saved response fixtures, and database upgrades are tested from every past version.
 - **CI on every pull request.** Unit and device tests, formatting, Detekt, Android Lint, proxy checks, secret scanning, and debug and release builds.
+- **A daily courier check.** It warns when a courier's website stops answering the way the app expects.
 - **A short list of principles.** Reliability beats courier count. See [`PRODUCT_PRINCIPLES.md`](PRODUCT_PRINCIPLES.md).
 
 ### Stack
@@ -142,11 +145,11 @@ Bug reports, courier fixes and pull requests are welcome. Start with [`CONTRIBUT
 
 | Topic | Documents |
 |---|---|
-| **Product** | [Vision](VISION.md) · [Positioning](POSITIONING.md) · [Principles](PRODUCT_PRINCIPLES.md) · [Product](PRODUCT.md) · [Execution](EXECUTION.md) · [Competitors](COMPETITORS.md) |
-| **Contracts** | [Statuses](STATUS_SYSTEM.md) · [Data model](DATA_MODEL.md) · [Courier API](API_SPEC.md) · [Features](FEATURE_SPEC.md) · [Shipment detection](ORDER_INBOX.md) · [Quality](QUALITY.md) |
-| **Design** | [Design system](DESIGN_SYSTEM.md) · [Design tokens](DESIGN_TOKENS.md) · [Brand assets](brand/README.md) |
-| **Architecture** | [Architecture](ARCHITECTURE.md) · [Architecture review](ARCHITECTURE_REVIEW.md) · [Repo review](REPO_REVIEW.md) · [Production review](PRODUCTION_REVIEW.md) |
+| **Product** | [Principles](PRODUCT_PRINCIPLES.md) · [Roadmap](ROADMAP.md) · [Privacy](PRIVACY.md) |
+| **Contracts** | [Architecture](ARCHITECTURE.md) · [Statuses](STATUS_SYSTEM.md) · [Data model](DATA_MODEL.md) · [Courier API](API_SPEC.md) · [Quality](QUALITY.md) |
+| **Design** | [Design system](DESIGN_SYSTEM.md) · [Brand assets](brand/README.md) |
 | **Release** | [Changelog](CHANGELOG.md) · [Release signing](docs/play/RELEASE_SIGNING.md) · [Play Store pack](docs/play/README.md) · [Launch checklist](docs/play/LAUNCH_CHECKLIST.md) · [Legal pages](docs/legal/DEPLOY.md) |
+| **History** | [Archived plans and reviews](docs/archive/README.md), no longer maintained |
 
 ## License
 

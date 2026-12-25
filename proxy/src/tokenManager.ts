@@ -1,4 +1,5 @@
 import type { Env } from "./types.js";
+import { upstreamTimeout } from "./timeout.js";
 
 const DEFAULT_TTL_MS = 55 * 60 * 1000; // DTDC tokens are typically ~1h; refresh early
 const SKEW_MS = 60_000;
@@ -95,6 +96,7 @@ export class TokenManager {
     const res = await fetch(url.toString(), {
       method: "GET",
       headers: { accept: "application/json" },
+      signal: upstreamTimeout(this.env),
     });
     const text = await res.text();
     if (!res.ok) {

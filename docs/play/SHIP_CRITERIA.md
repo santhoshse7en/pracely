@@ -1,7 +1,7 @@
 # Ship Criteria — Pracely v1.0
 
 **Product lead bar:** trust · reliability · polish — **not** feature count.  
-Positioning is locked ([`POSITIONING.md`](../../POSITIONING.md)). Execution must **earn** that trust.
+The principles are in [`PRODUCT_PRINCIPLES.md`](../../PRODUCT_PRINCIPLES.md). Execution must **earn** that trust.
 
 Operator checklist: [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md).
 
@@ -40,7 +40,7 @@ If users rarely manual-refresh or troubleshoot, the product feels reliable even 
 |---------|----------------|
 | Delhivery | Production quality (in-app) |
 | Blue Dart | Production quality (in-app) |
-| Ekart | Production quality (in-app) |
+| Ekart | Production quality (in-app) — **not met now**: updates fail since Ekart changed its site |
 | Xpressbees | Production quality (in-app) |
 | Shadowfax | Production quality (in-app) |
 | DTDC / India Post | Honest website fallback — not claimed as in-app |
@@ -119,7 +119,7 @@ Postpone if they dilute the core experience:
 - Rewards / affiliate programs  
 - Overly complex analytics  
 
-See also **non-goals** and **decision matrix** in `POSITIONING.md`.
+See also [`PRODUCT_PRINCIPLES.md`](../../PRODUCT_PRINCIPLES.md).
 
 ---
 

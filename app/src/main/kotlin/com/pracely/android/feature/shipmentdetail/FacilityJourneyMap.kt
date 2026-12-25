@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.view.View
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
@@ -60,6 +61,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,11 +72,14 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -106,6 +111,9 @@ private object PracelyMapStyles {
 private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 private val PeekHeight = 340.dp
 
+/** How long the map may stay empty before we say so. */
+private const val STYLE_WAIT_MILLIS = 5_000L
+
 /** Fit the camera to the full facility route (used after map replay). */
 fun fitFacilityJourneyCamera(map: MapLibreMap, path: JourneyPath) {
     val plottable = path.stops.filter { it.point != null }
@@ -132,12 +140,27 @@ fun FacilityJourneyMapDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
+        MatchSystemBarIconsToTheme()
         FacilityJourneyMapScreen(
             path = path,
             accent = accent,
             courierName = courierName,
             onClose = onDismiss,
         )
+    }
+}
+
+/** A dialog has its own window, which doesn't take the bar icon colors from the activity. */
+@Composable
+private fun MatchSystemBarIconsToTheme() {
+    val view = LocalView.current
+    val darkTheme = LocalDarkTheme.current
+    LaunchedEffect(view, darkTheme) {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(window, view).run {
+            isAppearanceLightStatusBars = !darkTheme
+            isAppearanceLightNavigationBars = !darkTheme
+        }
     }
 }
 
@@ -201,7 +224,7 @@ fun EmbeddedFacilityMap(
         )
         // Attribution pinned bottom-left — never floats over the route mid-map.
         Text(
-            text = "© OpenStreetMap",
+            text = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
             modifier = Modifier
@@ -811,61 +834,113 @@ private fun FacilityMapView(
         }
     }
 
-    AndroidView(
-        factory = {
-            mapView.apply {
-                getMapAsync { map ->
-                    map.uiSettings.isCompassEnabled = gesturesEnabled
-                    // Attribution is drawn in Compose for embedded; fullscreen pins it bottom-start.
-                    map.uiSettings.isAttributionEnabled = gesturesEnabled
-                    map.uiSettings.isLogoEnabled = false
-                    map.uiSettings.setAllGesturesEnabled(gesturesEnabled)
-                    if (gesturesEnabled) {
-                        val m = with(density) { 16.dp.roundToPx() }
-                        map.uiSettings.setAttributionGravity(
-                            android.view.Gravity.BOTTOM or android.view.Gravity.START,
-                        )
-                        map.uiSettings.setAttributionMargins(m, 0, 0, m)
-                    }
-                    map.setStyle(Style.Builder().fromUri(styleUri)) { style ->
-                        addMarkerImages(style, routeArgb)
-                        applyJourneyLayers(
-                            style = style,
-                            allStops = allStops,
-                            highlightIndex = highlightIndex,
-                            colors = JourneyLayerColors(
-                                route = routeArgb,
-                                ahead = aheadArgb,
-                                label = labelColor,
-                                halo = haloColor,
-                            ),
-                            compactLabels = compactLabels,
-                        )
-                        val focus = allStops.getOrNull(highlightIndex)
-                            ?: allStops.firstOrNull { it.isCurrent }
-                        val view = this
-                        val scheduleFit = {
-                            fitJourneyCamera(
-                                map = map,
-                                stops = plottable,
-                                easeToFocus = easeToFocus,
-                                focus = focus,
-                                mapView = view,
-                                bottomInsetPx = bottomInsetPx,
+    var styleLoaded by remember { mutableStateOf(false) }
+    var loadFailed by remember { mutableStateOf(false) }
+    var retries by remember { mutableIntStateOf(0) }
+    val loadStyle: (MapLibreMap) -> Unit = { map ->
+        map.setStyle(Style.Builder().fromUri(styleUri)) { style ->
+            styleLoaded = true
+            loadFailed = false
+            addMarkerImages(style, routeArgb)
+            applyJourneyLayers(
+                style = style,
+                allStops = allStops,
+                highlightIndex = highlightIndex,
+                colors = JourneyLayerColors(
+                    route = routeArgb,
+                    ahead = aheadArgb,
+                    label = labelColor,
+                    halo = haloColor,
+                ),
+                compactLabels = compactLabels,
+            )
+            val focus = allStops.getOrNull(highlightIndex)
+                ?: allStops.firstOrNull { it.isCurrent }
+            val view = mapView
+            val scheduleFit = {
+                fitJourneyCamera(
+                    map = map,
+                    stops = plottable,
+                    easeToFocus = easeToFocus,
+                    focus = focus,
+                    mapView = view,
+                    bottomInsetPx = bottomInsetPx,
+                )
+            }
+            if (view.width > 0 && view.height > 0) {
+                scheduleFit()
+            } else {
+                view.post { scheduleFit() }
+            }
+            onMapReady(map)
+        }
+    }
+    val retrying = retries > 0 && !styleLoaded
+    val currentLoadStyle by rememberUpdatedState(loadStyle)
+
+    DisposableEffect(mapView) {
+        val onFail = MapView.OnDidFailLoadingMapListener { loadFailed = true }
+        // MapLibre can load the style by itself later, but it drops our style callback after a
+        // failure. Loading again puts the route back on the map.
+        val onStyle = MapView.OnDidFinishLoadingStyleListener {
+            if (loadFailed) mapView.getMapAsync { map -> currentLoadStyle(map) }
+        }
+        mapView.addOnDidFailLoadingMapListener(onFail)
+        mapView.addOnDidFinishLoadingStyleListener(onStyle)
+        onDispose {
+            mapView.removeOnDidFailLoadingMapListener(onFail)
+            mapView.removeOnDidFinishLoadingStyleListener(onStyle)
+        }
+    }
+
+    // Offline, MapLibre waits for a connection without reporting a failure.
+    LaunchedEffect(retries) {
+        delay(STYLE_WAIT_MILLIS)
+        if (!styleLoaded) loadFailed = true
+    }
+
+    Box(modifier) {
+        AndroidView(
+            factory = {
+                mapView.apply {
+                    getMapAsync { map ->
+                        map.uiSettings.isCompassEnabled = gesturesEnabled
+                        // Attribution is drawn in Compose for embedded; fullscreen pins it bottom-start.
+                        map.uiSettings.isAttributionEnabled = gesturesEnabled
+                        map.uiSettings.isLogoEnabled = false
+                        map.uiSettings.setAllGesturesEnabled(gesturesEnabled)
+                        if (gesturesEnabled) {
+                            val m = with(density) { 16.dp.roundToPx() }
+                            map.uiSettings.setAttributionGravity(
+                                android.view.Gravity.BOTTOM or android.view.Gravity.START,
                             )
+                            map.uiSettings.setAttributionMargins(m, 0, 0, m)
                         }
-                        if (view.width > 0 && view.height > 0) {
-                            scheduleFit()
-                        } else {
-                            view.post { scheduleFit() }
-                        }
-                        onMapReady(map)
+                        currentLoadStyle(map)
                     }
                 }
-            }
-        },
-        modifier = modifier,
-    )
+            },
+            modifier = Modifier.fillMaxSize(),
+            update = { view ->
+                view.importantForAccessibility = if (loadFailed || retrying) {
+                    View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                } else {
+                    View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                }
+            },
+        )
+        if (loadFailed || retrying) {
+            MapLoadFailed(
+                retrying = !loadFailed,
+                onRetry = {
+                    loadFailed = false
+                    retries++
+                    mapView.getMapAsync { map -> currentLoadStyle(map) }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
 }
 
 private fun addMarkerImages(style: Style, accentArgb: Int) {

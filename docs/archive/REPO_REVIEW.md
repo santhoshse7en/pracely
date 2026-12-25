@@ -66,7 +66,7 @@ Docs adequately cover 1M-device polling theory; implementation must obey caps.
 |------|--------|
 | Edge-to-edge | Present in `MainActivity` |
 | Predictive back | **Not yet wired** — add with first UI polish |
-| Baseline Profiles module | Present; not generated |
+| Baseline Profiles module | Profile checked in; not yet measured on a mid-range phone |
 | `benchmark` build type | Present |
 | Room destructive migration in debug | OK pre-beta; **remove for RC** |
 | Hilt WorkManager initializer removal | Present in manifest |

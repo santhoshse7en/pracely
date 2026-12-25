@@ -114,6 +114,17 @@ class UndoLifecycleTest {
         assertEquals(before, stored(id))
     }
 
+    @Test
+    fun notes_areTrimmed_andABlankNoteRemovesThem() = runBlocking {
+        val id = add(status = "IN_TRANSIT")
+
+        repository.updateNotes(id, "  Leave at the gate\n")
+        assertEquals("Leave at the gate", stored(id).notes)
+
+        repository.updateNotes(id, "  ")
+        assertEquals(null, stored(id).notes)
+    }
+
     private suspend fun stored(id: ShipmentId): ShipmentEntity = db.shipmentDao().getById(id.value)!!
 
     private suspend fun add(status: String): ShipmentId {

@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Capture Pracely Play Store screenshots from scratch into docs/screenshots + docs/play/screenshots."""
+"""Take every Pracely screenshot from made-up shipments on an emulator.
+
+Writes docs/screenshots (docs), docs/play/screenshots (the same pictures under
+Play names) and docs/play/store/raw (used by build_store_graphics.py).
+
+Needs a 1080x2400 emulator with the debug app installed. The debug app's data is
+erased first, so this refuses to run on a phone. Airplane mode is on except for
+the map, so the made-up numbers are never looked up with a courier.
+
+Usage: [ANDROID_SERIAL=emulator-5554] capture_screenshots.py
+"""
 
 from __future__ import annotations
 
@@ -7,374 +17,174 @@ import os
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
+PLAY = Path(__file__).resolve().parent
+DOCS = PLAY.parent / "screenshots"
+COPIES = PLAY / "screenshots"
+RAW = PLAY / "store/raw"
+
 ADB = shutil.which("adb") or os.path.join(os.environ.get("ANDROID_HOME", ""), "platform-tools", "adb")
-DEV = "emulator-5554"
+SERIAL = os.environ.get("ANDROID_SERIAL", "emulator-5554")
 PKG = "com.pracely.android.debug"
 ACTIVITY = f"{PKG}/com.pracely.android.MainActivity"
-ROOT = Path(__file__).resolve().parents[2]
-PLAY = ROOT / "docs/play/screenshots"
-CANON = ROOT / "docs/screenshots"
-UI = Path("/tmp/pracely-capture-ui.xml")
+PACKAGE = "Wireless headphones"
 
 
-def adb(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [ADB, "-s", DEV, *args],
-        check=check,
-        text=True,
-        capture_output=True,
-    )
+def adb(*args: str, stdin: bytes | None = None) -> bytes:
+    return subprocess.run([ADB, "-s", SERIAL, *args], check=True, capture_output=True, input=stdin).stdout
 
 
-def sleep(s: float) -> None:
-    time.sleep(s)
-
-
-def tap(x: int, y: int, wait: float = 1.2) -> None:
-    adb("shell", "input", "tap", str(x), str(y))
-    sleep(wait)
-
-
-def text(value: str) -> None:
-    # adb input text: spaces as %s
-    adb("shell", "input", "text", value.replace(" ", "%s"))
-    sleep(0.7)
-
-
-def dump() -> str:
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
-    adb("pull", "/sdcard/ui.xml", str(UI))
-    return UI.read_text(encoding="utf-8", errors="ignore")
-
-
-def nodes(xml: str) -> list[dict]:
-    out = []
-    for m in re.finditer(r"<node([^>]+)/?>", xml):
-        a = m.group(1)
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', a)
-        if not b:
-            continue
-        x1, y1, x2, y2 = map(int, b.groups())
-        t = re.search(r'\btext="([^"]*)"', a)
-        d = re.search(r'content-desc="([^"]*)"', a)
-        out.append(
-            {
-                "text": t.group(1) if t else "",
-                "desc": d.group(1) if d else "",
-                "click": 'clickable="true"' in a,
-                "cx": (x1 + x2) // 2,
-                "cy": (y1 + y2) // 2,
-                "y1": y1,
-                "area": (x2 - x1) * (y2 - y1),
-            }
-        )
+def shell(command: str, wait: float = 0.0) -> str:
+    out = adb("shell", command).decode(errors="ignore")
+    time.sleep(wait)
     return out
 
 
-def find(
-    xml: str,
-    needle: str,
-    *,
-    clickable_only: bool = False,
-    prefer_lowest: bool = False,
-    exact: bool = False,
-):
-    needle_l = needle.lower()
-    cands = []
-    for n in nodes(xml):
-        label = f"{n['text']} {n['desc']}".strip().lower()
-        text_l = n["text"].lower()
-        if exact:
-            if text_l != needle_l and n["desc"].lower() != needle_l:
-                continue
-        elif needle_l not in label:
-            continue
-        if clickable_only and not n["click"]:
-            continue
-        cands.append(n)
-    if not cands:
-        return None
-    if prefer_lowest:
-        cands.sort(key=lambda n: n["y1"])
-        return cands[-1]
-    cands.sort(key=lambda n: (n["click"], n["area"]), reverse=True)
-    return cands[0]
+def labels() -> list[tuple[str, int, int]]:
+    """Every text or description on screen, with its centre."""
+    shell("uiautomator dump /sdcard/ui.xml")
+    found = []
+    for node in ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml")).iter("node"):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+        for label in (node.get("text"), node.get("content-desc")):
+            if label:
+                found.append((label, (x1 + x2) // 2, (y1 + y2) // 2))
+    return found
 
 
-def must_find(xml: str, needle: str, **kwargs):
-    n = find(xml, needle, **kwargs)
-    if not n:
-        raise RuntimeError(f"UI node not found: {needle!r}")
-    return n
+def wait_for(label: str, timeout: float = 20) -> tuple[int, int]:
+    end = time.time() + timeout
+    while time.time() < end:
+        for text, x, y in labels():
+            if text == label:
+                return x, y
+        time.sleep(0.5)
+    raise RuntimeError(f"Not on screen: {label!r}")
 
 
-def shot(name: str) -> Path:
-    path = PLAY / f"{name}.png"
-    raw = adb("exec-out", "screencap", "-p")
-    path.write_bytes(raw.stdout.encode("latin1") if isinstance(raw.stdout, str) else raw.stdout)
-    # Fix: capture_output with text=True mangled binary. Use binary mode.
-    return path
+def tap(label: str, wait: float = 1.5) -> None:
+    x, y = wait_for(label)
+    shell(f"input tap {x} {y}", wait)
 
 
-def shot_bin(name: str) -> Path:
-    path = PLAY / f"{name}.png"
-    proc = subprocess.run(
-        [ADB, "-s", DEV, "exec-out", "screencap", "-p"],
-        check=True,
-        capture_output=True,
-    )
-    path.write_bytes(proc.stdout)
-    print(f"  captured {name} ({len(proc.stdout)} bytes)")
-    return path
+def back() -> None:
+    shell("input keyevent 4", 1.5)
 
 
-def ensure_home() -> str:
-    adb("shell", "am", "start", "-n", ACTIVITY, check=False)
-    sleep(2)
-    xml = dump()
-    if 'text="Deliveries"' not in xml:
-        adb("shell", "input", "keyevent", "4")
-        sleep(1)
-        adb("shell", "am", "start", "-n", ACTIVITY)
-        sleep(2)
-        xml = dump()
-    return xml
+def scroll_to_top_of_screen(label: str, target: int) -> None:
+    """Drag slowly, so the list stops where the finger does."""
+    _, y = wait_for(label)
+    # Android ignores the first few pixels of a drag.
+    shell(f"input swipe 1040 {y} 1040 {target - 20} 1500", 1.5)
 
 
-def tap_edit_text(xml: str) -> None:
-    for m in re.finditer(r"<node([^>]+)/?>", xml):
-        a = m.group(1)
-        if 'class="android.widget.EditText"' not in a:
-            continue
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', a)
-        if not b:
-            continue
-        x1, y1, x2, y2 = map(int, b.groups())
-        tap((x1 + x2) // 2, (y1 + y2) // 2, wait=0.5)
+def shot(*targets: Path) -> None:
+    png = adb("exec-out", "screencap", "-p")
+    for target in targets:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(png)
+        print(f"  {target.relative_to(PLAY.parent)}")
+
+
+def airplane(on: bool) -> None:
+    shell(f"cmd connectivity airplane-mode {'enable' if on else 'disable'}", 1)
+
+
+def clean_status_bar(on: bool) -> None:
+    demo = "am broadcast -a com.android.systemui.demo -e command"
+    if not on:
+        shell(f"{demo} exit")
         return
-    field = find(xml, "Tracking number")
-    if field:
-        tap(540, min(field["cy"] + 40, 780), wait=0.5)
+    shell("settings put global sysui_demo_allowed 1")
+    for command in (
+        "enter",
+        "clock -e hhmm 1000",
+        "battery -e level 100 -e plugged false",
+        "network -e wifi hide -e mobile hide -e airplane hide",
+        "notifications -e visible false",
+    ):
+        shell(f"{demo} {command}")
+
+
+def load_demo_data() -> None:
+    shell(f"pm clear {PKG}")
+    if "POST_NOTIFICATIONS" in shell(f"dumpsys package {PKG}"):
+        shell(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
+    with tempfile.TemporaryDirectory() as folder:
+        data = Path(folder) / "demo.json"
+        subprocess.run([sys.executable, str(PLAY / "store_demo_data.py"), str(data)], check=True)
+        adb("shell", f"run-as {PKG} sh -c 'mkdir -p files && cat > files/demo.json'", stdin=data.read_bytes())
+    shell(f"am start -n {ACTIVITY} --es pracely_import_backup /data/data/{PKG}/files/demo.json", 3)
+    # The first start may show an introduction.
+    for label, *_ in labels():
+        if label in ("Skip", "Get started"):
+            tap(label)
+            break
+    wait_for(PACKAGE)
+    # Start again, so the list is not still moving from the import.
+    shell(f"am force-stop {PKG}")
+    shell(f"am start -n {ACTIVITY}", 4)
+    wait_for(PACKAGE)
+
+
+def capture() -> None:
+    shot(DOCS / "home.png", COPIES / "play_01_home.png", RAW / "home.png")
+
+    tap(PACKAGE, 3)
+    wait_for("Journey summary")
+    shot(DOCS / "detail.png", COPIES / "play_02_detail.png", RAW / "detail.png")
+    scroll_to_top_of_screen("How it travels", 450)
+    shot(DOCS / "detail_timeline.png", COPIES / "play_03_timeline.png", RAW / "timeline.png")
+
+    airplane(False)
+    time.sleep(5)
+    tap("Map", 2)
+    tap("Open facility journey", 12)  # time for the map to load
+    if any(text == "The map couldn't load" for text, *_ in labels()):
+        print("  The map didn't load, so its old picture stays. Try a network that doesn't inspect traffic.")
     else:
-        tap(540, 663, wait=0.5)
+        shot(DOCS / "journey_map.png", COPIES / "play_07_map.png")
+    airplane(True)
+    back()
+    back()
 
+    tap("Settings")
+    shot(DOCS / "settings.png", COPIES / "play_05_settings.png")
+    back()
 
-def seed_from_backup() -> None:
-    """Import debug asset screenshot_seed_backup.json (offline, deterministic UI)."""
-    # Keep courier HTTPS from overwriting the seed mid-capture.
-    adb("shell", "cmd", "connectivity", "airplane-mode", "enable", check=False)
-    sleep(0.5)
-    adb("shell", "am", "force-stop", PKG, check=False)
-    sleep(0.5)
-    adb(
-        "shell",
-        "am",
-        "start",
-        "-n",
-        ACTIVITY,
-        "--ez",
-        "pracely_seed_screenshots",
-        "true",
-    )
-    sleep(5)
-    xml = dump()
-    if "Active (" not in xml and "Laptop" not in xml and "Blue Dart" not in xml:
-        sleep(3)
-        xml = dump()
-    if "Active (" not in xml and "Blue Dart" not in xml and "Delhivery" not in xml:
-        adb("shell", "cmd", "connectivity", "airplane-mode", "disable", check=False)
-        raise RuntimeError("Seed backup did not appear on home")
-    print("Seeded from debug asset screenshot_seed_backup.json (airplane mode on)")
+    tap("More options")
+    tap("Insights", 2)
+    shot(DOCS / "insights.png", COPIES / "play_04_insights.png", RAW / "insights.png")
+    back()
 
+    tap("More options")
+    tap("Privacy", 2)
+    shot(RAW / "privacy.png")
+    back()
 
-def restore_network() -> None:
-    adb("shell", "cmd", "connectivity", "airplane-mode", "disable", check=False)
-    sleep(0.5)
-
-
-def find_card_tap(xml: str, *needles: str) -> tuple[int, int] | None:
-    """Home cards are clickable wrappers with empty labels — tap via child text bounds."""
-    needle_l = [n.lower() for n in needles]
-    text_hits = []
-    for n in nodes(xml):
-        label = f"{n['text']} {n['desc']}".strip().lower()
-        if any(needle in label for needle in needle_l):
-            text_hits.append(n)
-    if not text_hits:
-        return None
-    # Prefer the text node closest to a large clickable card
-    cards = []
-    for m in re.finditer(r"<node([^>]+)/?>", xml):
-        a = m.group(1)
-        if 'clickable="true"' not in a:
-            continue
-        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', a)
-        if not b:
-            continue
-        x1, y1, x2, y2 = map(int, b.groups())
-        area = (x2 - x1) * (y2 - y1)
-        if area < 100_000 or y1 < 400:
-            continue
-        cards.append((area, x1, y1, x2, y2, (x1 + x2) // 2, (y1 + y2) // 2))
-    cards.sort(reverse=True)
-    for hit in text_hits:
-        for _area, x1, y1, x2, y2, cx, cy in cards:
-            if x1 <= hit["cx"] <= x2 and y1 <= hit["cy"] <= y2:
-                return cx, cy
-    # Fallback: tap near the text itself
-    hit = text_hits[0]
-    return hit["cx"], hit["cy"] + 40
+    tap("Track package", 2)
+    tap("Tracking number")
+    shell("input text 100200300400504", 2)
+    back()  # close the keyboard
+    shot(DOCS / "add.png", COPIES / "play_06_add.png", RAW / "add.png")
 
 
 def main() -> None:
-    PLAY.mkdir(parents=True, exist_ok=True)
-    CANON.mkdir(parents=True, exist_ok=True)
-
-    print("Launching app…")
-    adb("shell", "am", "force-stop", PKG, check=False)
-    sleep(0.5)
-    adb("shell", "am", "start", "-n", ACTIVITY)
-    sleep(3)
-
-    xml = dump()
-    if "No deliveries yet" in xml or "Nothing to track yet" in xml or "Active (" not in xml:
-        # Prefer offline seed — emulator courier HTTPS is often blocked/flaky.
-        seed_from_backup()
-
-    print("Capturing screens…")
+    if not SERIAL.startswith("emulator-"):
+        sys.exit(f"{SERIAL} is not an emulator, and this erases the debug app's data.")
+    airplane(True)
+    clean_status_bar(True)
     try:
-        ensure_home()
-        shot_bin("play_01_home")
-
-        # Open Blue Dart card (richer journey UI for store listing)
-        xml = dump()
-        tap_xy = find_card_tap(xml, "Laptop case", "Left Chennai", "Blue Dart", "Chennai Airport")
-        if tap_xy:
-            tap(tap_xy[0], tap_xy[1], wait=1.0)
-        else:
-            # Lower card in seed order is Blue Dart
-            tap(540, 1517, wait=1.0)
-        xml = dump()
-        detail_ok = any(
-            m in xml
-            for m in (
-                "How it travels",
-                "Tracking history",
-                "Your package is",
-                "Journey summary",
-                "Latest facility",
-                "Tracking ID",
-                "Chennai Airport",
-                "Return journey",
-                "Laptop case",
-            )
-        )
-        if not detail_ok:
-            raise RuntimeError("Detail screen did not open")
-        # Shoot immediately — before the offline refresh snackbar appears.
-        shot_bin("play_02_detail")
-
-        # Scroll to show Latest facility + Tracking history
-        adb("shell", "input", "swipe", "540", "1800", "540", "700", "400")
-        sleep(1.0)
-        adb("shell", "input", "swipe", "540", "2280", "900", "2280", "250")
-        sleep(0.4)
-        shot_bin("play_03_timeline")
-
-        # MapLibre tiles need network — briefly leave airplane mode for the map shot.
-        restore_network()
-        sleep(1.0)
-
-        # Open Map tab, scroll to embedded map, tap expand for full-screen facility map.
-        adb("shell", "input", "swipe", "540", "900", "540", "1800", "300")
-        sleep(1.0)
-        xml = dump()
-        map_tab = find(xml, "Map", exact=True) or find(xml, "Journey", exact=True)
-        if map_tab:
-            tap(map_tab["cx"], map_tab["cy"], wait=2.0)
-        else:
-            tap(782, 1433, wait=2.0)
-        adb("shell", "input", "swipe", "540", "1700", "540", "900", "350")
-        sleep(1.2)
-        xml = dump()
-        expand = find(xml, "Open facility journey")
-        if expand:
-            tap(expand["cx"], expand["cy"], wait=2.0)
-        else:
-            tap(980, 1580, wait=2.0)  # top-right expand affordance on embedded map
-        sleep(5.0)  # tile fetch
-        shot_bin("play_07_map")
-        adb("shell", "input", "keyevent", "4")
-        sleep(1.0)
-        adb("shell", "input", "keyevent", "4")
-        sleep(1.2)
-
-        # Re-enable airplane so remaining chrome shots stay offline / stable
-        adb("shell", "cmd", "connectivity", "airplane-mode", "enable", check=False)
-        sleep(0.5)
-
-        ensure_home()
-        xml = dump()
-        settings = must_find(xml, "Settings")
-        tap(settings["cx"], settings["cy"], wait=2)
-        xml = dump()
-        if 'text="Settings"' not in xml:
-            raise RuntimeError("Settings did not open")
-        shot_bin("play_05_settings")
-        adb("shell", "input", "keyevent", "4")
-        sleep(1.2)
-
-        ensure_home()
-        xml = dump()
-        more = must_find(xml, "More options")
-        tap(more["cx"], more["cy"], wait=1.2)
-        xml = dump()
-        insights = must_find(xml, "Insight")
-        tap(insights["cx"], insights["cy"], wait=2.5)
-        xml = dump()
-        if "insight" not in xml.lower():
-            raise RuntimeError("Insights did not open")
-        shot_bin("play_04_insights")
-        adb("shell", "input", "keyevent", "4")
-        sleep(1.2)
-
-        ensure_home()
-        xml = dump()
-        add = find(xml, "Track package", prefer_lowest=True)
-        if add:
-            tap(add["cx"], add["cy"], wait=2)
-        else:
-            tap(850, 2180, wait=2)
-        xml = dump()
-        if "Follow a package" not in xml:
-            raise RuntimeError("Add screen did not open")
-        dismiss = find(xml, "Dismiss")
-        if dismiss:
-            tap(dismiss["cx"], dismiss["cy"], wait=0.8)
-        shot_bin("play_06_add")
-
-        mapping = {
-            "play_01_home.png": "home.png",
-            "play_02_detail.png": "detail.png",
-            "play_03_timeline.png": "detail_timeline.png",
-            "play_07_map.png": "journey_map.png",
-            "play_06_add.png": "add.png",
-            "play_04_insights.png": "insights.png",
-            "play_05_settings.png": "settings.png",
-        }
-        print("Syncing to docs/screenshots…")
-        for src_name, dst_name in mapping.items():
-            src = PLAY / src_name
-            dst = CANON / dst_name
-            dst.write_bytes(src.read_bytes())
-            print(f"  {dst_name} <- {src_name} ({dst.stat().st_size} bytes)")
-
-        print("Done.")
+        load_demo_data()
+        capture()
     finally:
-        restore_network()
+        clean_status_bar(False)
+        airplane(False)
 
 
 if __name__ == "__main__":

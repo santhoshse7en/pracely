@@ -1,6 +1,5 @@
 package com.pracely.android.feature.shipmentdetail
 
-import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -8,9 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -39,8 +36,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -51,6 +46,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Flight
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
@@ -76,7 +72,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -90,12 +85,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -110,16 +105,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pracely.android.ui.component.CourierPickerSheet
+import com.pracely.android.ui.component.RenamePackageDialog
 import com.pracely.android.ui.format.failedRefreshLine
 import com.pracely.android.ui.format.formatEventTime
 import com.pracely.android.ui.format.formatShortRelativeAgo
 import com.pracely.android.ui.format.packageDisplayTitle
+import com.pracely.android.ui.share.SUPPORT_EMAIL
+import com.pracely.android.ui.share.packageTimelineText
+import com.pracely.android.ui.share.shareText
 import com.pracely.core.datastore.RefreshPolicy
 import com.pracely.core.ui.PracelyBrowser
 import com.pracely.core.ui.component.CourierLogo
@@ -127,6 +125,7 @@ import com.pracely.core.ui.component.IconText
 import com.pracely.core.ui.component.JourneyMilestoneRail
 import com.pracely.core.ui.component.PackageKindAvatar
 import com.pracely.core.ui.component.courierBrand
+import com.pracely.core.ui.component.rememberIdleMotion
 import com.pracely.core.ui.component.shipmentStatusColor
 import com.pracely.core.ui.component.statusAtmosphere
 import com.pracely.core.ui.component.statusVisual
@@ -156,6 +155,7 @@ import com.pracely.domain.model.TrackingEvent
 import com.pracely.domain.model.canUnmarkDelivered
 import com.pracely.domain.model.displayLabel
 import com.pracely.domain.model.packageKind
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -166,9 +166,13 @@ fun ShipmentDetailRoute(
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val refreshPolicy by viewModel.refreshPolicy.collectAsStateWithLifecycle()
+    val notificationBlock by viewModel.notificationBlock.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var showRenameDialog by remember { mutableStateOf(false) }
+    var showNoteDialog by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showReportDialog by rememberSaveable { mutableStateOf(false) }
     var showCourierSheet by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var scansExpanded by remember { mutableStateOf(false) }
@@ -180,6 +184,11 @@ fun ShipmentDetailRoute(
         val message = uiState.message ?: return@LaunchedEffect
         snackbar.showSnackbar(message)
         viewModel.consumeMessage()
+    }
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshSystemNotifications()
+        onPauseOrDispose { }
     }
 
     val atmosphereTarget = detail?.shipment?.status?.let { statusAtmosphere(it) }
@@ -298,6 +307,16 @@ fun ShipmentDetailRoute(
                                         },
                                     )
                                 }
+                                DropdownMenuItem(
+                                    text = { Text("Report a problem") },
+                                    onClick = {
+                                        showOverflowMenu = false
+                                        showReportDialog = true
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Outlined.Flag, contentDescription = null)
+                                    },
+                                )
                                 DropdownMenuItem(
                                     text = { Text("Delete") },
                                     onClick = {
@@ -479,6 +498,7 @@ fun ShipmentDetailRoute(
                                 FriendlyErrorCard(
                                     courierName = viewModel.courierDisplayName(),
                                     lastUpdated = lastUpdated,
+                                    onReport = { showReportDialog = true },
                                 )
                             }
                         }
@@ -592,12 +612,26 @@ fun ShipmentDetailRoute(
                         item(key = "actions") {
                             ActionsSection(
                                 shipment = shipment,
+                                eventsNewestFirst = eventsNewestFirst,
                                 courierName = viewModel.courierDisplayName(),
                                 websiteOnly = websiteOnly,
                                 websiteUrl = viewModel.websiteUrl(),
                                 canUnmarkDelivered = detail?.canUnmarkDelivered() == true,
                                 onMarkDelivered = viewModel::markDelivered,
                                 onUnmarkDelivered = viewModel::unmarkDelivered,
+                            )
+                        }
+                    }
+
+                    if (!isRedirectHandoff) {
+                        item(key = "preferences") {
+                            PackagePreferencesCard(
+                                shipment = shipment,
+                                websiteOnly = websiteOnly,
+                                notificationBlock = notificationBlock,
+                                onEditNote = { showNoteDialog = true },
+                                onNotificationsToggle = viewModel::setNotificationsEnabled,
+                                modifier = Modifier.padding(top = 16.dp),
                             )
                         }
                     }
@@ -641,7 +675,7 @@ fun ShipmentDetailRoute(
 
     if (showRenameDialog) {
         val shipment = detail?.shipment
-        RenameDialog(
+        RenamePackageDialog(
             currentTitle = shipment?.let {
                 packageDisplayTitle(it, viewModel.courierDisplayName())
             }.orEmpty(),
@@ -649,6 +683,29 @@ fun ShipmentDetailRoute(
             onConfirm = { newTitle ->
                 viewModel.rename(newTitle.ifBlank { null })
                 showRenameDialog = false
+            },
+        )
+    }
+
+    val noteShipment = detail?.shipment
+    if (showNoteDialog && noteShipment != null) {
+        NoteDialog(
+            currentNote = noteShipment.notes.orEmpty(),
+            onDismiss = { showNoteDialog = false },
+            onConfirm = { note ->
+                viewModel.updateNotes(note)
+                showNoteDialog = false
+            },
+        )
+    }
+
+    detail?.shipment?.takeIf { showReportDialog }?.let { shipment ->
+        ProblemReportDialog(
+            shipment = shipment,
+            courierName = viewModel.courierDisplayName(),
+            onDismiss = { showReportDialog = false },
+            onNoEmailApp = {
+                scope.launch { snackbar.showSnackbar("No email app found. Write to $SUPPORT_EMAIL") }
             },
         )
     }
@@ -963,15 +1020,15 @@ private fun FindMyRefreshAvatar(
 ) {
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(72.dp)) {
         if (isRefreshing) {
-            val infinite = rememberInfiniteTransition(label = "detailPulse")
-            val pulse by infinite.animateFloat(
+            val pulse by rememberIdleMotion(
                 initialValue = 0.6f,
                 targetValue = 1f,
+                restingValue = 1f,
                 animationSpec = infiniteRepeatable(
                     animation = tween(durationMillis = 900, easing = LinearEasing),
                     repeatMode = RepeatMode.Reverse,
                 ),
-                label = "pulse",
+                label = "detailPulse",
             )
             Canvas(modifier = Modifier.size(72.dp)) {
                 drawCircle(
@@ -1062,7 +1119,11 @@ private fun WebsiteLiveStatusCard(
 
 /** [lastUpdated] is null when the courier only updates on its own website. */
 @Composable
-private fun FriendlyErrorCard(courierName: String, lastUpdated: String?) {
+private fun FriendlyErrorCard(
+    courierName: String,
+    lastUpdated: String?,
+    onReport: (() -> Unit)? = null,
+) {
     val unsupported = lastUpdated == null
     Surface(
         modifier = Modifier
@@ -1092,6 +1153,13 @@ private fun FriendlyErrorCard(courierName: String, lastUpdated: String?) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            onReport?.let {
+                TextButton(
+                    onClick = it,
+                    // Lines the label up with the text above it.
+                    contentPadding = PaddingValues(end = 12.dp),
+                ) { Text("Report a problem") }
+            }
         }
     }
 }
@@ -1099,6 +1167,7 @@ private fun FriendlyErrorCard(courierName: String, lastUpdated: String?) {
 @Composable
 private fun ActionsSection(
     shipment: Shipment,
+    eventsNewestFirst: List<TrackingEvent>,
     courierName: String,
     websiteOnly: Boolean,
     websiteUrl: String? = null,
@@ -1112,7 +1181,6 @@ private fun ActionsSection(
 
     val compactPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
     val title = packageDisplayTitle(shipment, courierName)
-    val status = shipment.status.displayLabel()
 
     Column(modifier = Modifier.padding(top = 20.dp)) {
         Row(
@@ -1138,33 +1206,19 @@ private fun ActionsSection(
                             shareMenuOpen = false
                             val link = websiteUrl
                                 ?: "Tracking ${shipment.trackingNumber.value} via $courierName"
-                            context.startActivity(
-                                Intent.createChooser(
-                                    Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, "$title\n$link")
-                                    },
-                                    "Share tracking link",
-                                ),
-                            )
+                            shareText(context, "$title\n$link", "Share tracking link")
                         },
                     )
+                    // Without scans there is no timeline to share, only where the package stands.
+                    val timelineLabel = if (eventsNewestFirst.isEmpty()) "Share status" else "Share timeline"
                     DropdownMenuItem(
-                        text = { Text("Share timeline") },
+                        text = { Text(timelineLabel) },
                         onClick = {
                             shareMenuOpen = false
-                            context.startActivity(
-                                Intent.createChooser(
-                                    Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(
-                                            Intent.EXTRA_TEXT,
-                                            "$title — $status via $courierName\n" +
-                                                "Tracking ${shipment.trackingNumber.value}",
-                                        )
-                                    },
-                                    "Share timeline",
-                                ),
+                            shareText(
+                                context,
+                                packageTimelineText(shipment, courierName, eventsNewestFirst),
+                                timelineLabel,
                             )
                         },
                     )
@@ -1172,15 +1226,7 @@ private fun ActionsSection(
                         text = { Text("Share tracking number") },
                         onClick = {
                             shareMenuOpen = false
-                            context.startActivity(
-                                Intent.createChooser(
-                                    Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, shipment.trackingNumber.value)
-                                    },
-                                    "Share tracking number",
-                                ),
-                            )
+                            shareText(context, shipment.trackingNumber.value, "Share tracking number")
                         },
                     )
                 }
@@ -1710,47 +1756,4 @@ private fun ScanStatusChipView(chip: ScanStatusChip) {
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
-}
-
-@Composable
-private fun RenameDialog(
-    currentTitle: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var value by remember(currentTitle) { mutableStateOf(currentTitle) }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(80)
-        focusRequester.requestFocus()
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Name this package") },
-        text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
-                label = { Text("Package name") },
-                placeholder = { Text("e.g. Running shoes") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { onConfirm(value.trim()) },
-                ),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(value.trim()) }) { Text("Save") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        },
-    )
 }

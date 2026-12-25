@@ -20,7 +20,11 @@ adb shell am start-activity -W -n com.pracely.android/.MainActivity
 
 Note `TotalTime` / `WaitTime` from the output. Repeat 5× after the first (discard cold JIT warmup if needed); record p50.
 
-Optional Macrobenchmark: `:baselineprofile` module — generate Baseline Profile before Production for a more stable cold start.
+The Baseline Profile covers launch, adding a package and reading it. It is checked in under `app/src/release/generated/baselineProfiles/`. Generate it again before a release that changes those screens, on a phone or emulator running Android 13 or later, with no DTDC proxy set in `local.properties`:
+
+```bash
+./gradlew :app:generateReleaseBaselineProfile
+```
 
 ## Pass / fail
 

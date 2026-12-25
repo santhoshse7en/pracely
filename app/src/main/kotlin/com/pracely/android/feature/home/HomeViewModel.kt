@@ -25,6 +25,7 @@ import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -37,6 +38,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -139,6 +142,22 @@ class HomeViewModel @Inject constructor(
                     .map { paging -> paging.filter { matches(it, query, chip) } }
             }
             .cachedIn(viewModelScope)
+
+    /**
+     * How many packages the current search finds; null while nothing is searched. The list
+     * loads page by page, so its own size is only what has been scrolled to so far.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val searchResultCount: StateFlow<Int?> = searchQuery
+        .flatMapLatest { query ->
+            if (query.isBlank()) {
+                flowOf(null)
+            } else {
+                readRepository.observeAllShipments().map { all -> all.count { matches(it, query, null) } }
+            }
+        }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Live badge counts for filter chips and the greeting header. */
     val counts: StateFlow<ShipmentCounts> = readRepository.observeCounts()

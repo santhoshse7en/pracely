@@ -37,6 +37,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -51,8 +54,20 @@ data class SwipeAction(
     val label: String,
     val containerColor: Color,
     val contentColor: Color,
+    /** What a screen reader calls it, where the short label is unclear on its own. */
+    val spokenLabel: String = label,
     val onClick: () -> Unit,
 )
+
+/** Swiping is out of reach with a screen reader, so the same actions go in its actions menu. */
+fun Modifier.swipeActionsForScreenReader(actions: List<SwipeAction>): Modifier = semantics {
+    customActions = actions.map { action ->
+        CustomAccessibilityAction(action.spokenLabel) {
+            action.onClick()
+            true
+        }
+    }
+}
 
 /**
  * Progressive iOS Mail-style reveal on the trailing (left-swipe) side:

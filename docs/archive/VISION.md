@@ -102,7 +102,7 @@ Support line: **Your delivery history stays on your phone. Not in our database.*
 **Internal bar (not a public slogan):** *If Android built a first-party delivery tracker, Pracely should feel like it.*
 
 Full category lock + decision matrix: [`POSITIONING.md`](./POSITIONING.md).  
-Everyday filter: [`PRODUCT_PRINCIPLES.md`](./PRODUCT_PRINCIPLES.md) (reliability > coverage · native · explainable).
+Everyday filter: [`PRODUCT_PRINCIPLES.md`](../../PRODUCT_PRINCIPLES.md) (reliability > coverage · native · explainable).
 
 **Stop iterating positioning. Execute:** [`EXECUTION.md`](./EXECUTION.md) — reliable couriers · excellent Android UX · trustworthy reputation.
 

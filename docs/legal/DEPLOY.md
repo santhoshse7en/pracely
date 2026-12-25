@@ -2,7 +2,7 @@
 
 Consumer privacy + licenses HTML now live in a **separate GitHub Pages project**:
 
-**[`../pracely-pages`](../../pracely-pages)** → publish as `https://santhoshse7en.github.io/pracely-pages/`
+**`pracely-pages`** → publish as `https://santhoshse7en.github.io/pracely-pages/`
 
 | Page | URL |
 |------|-----|

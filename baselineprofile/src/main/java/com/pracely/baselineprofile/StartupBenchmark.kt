@@ -10,7 +10,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Cold-start macrobenchmark against the QUALITY.md budget (P50 < 800ms on a mid-range device).
+ * Cold-start macrobenchmark against the QUALITY.md budget: first list frame within 500 ms (p50) on a
+ * mid-range phone.
  * Run on a physical device: ./gradlew :baselineprofile:connectedBenchmarkAndroidTest
  */
 @RunWith(AndroidJUnit4::class)

@@ -29,7 +29,7 @@ The [proxy](proxy/README.md) is optional. You only need it to track DTDC inside 
 ## Make a change
 
 1. Branch from `develop`, and open your pull request against `develop`.
-2. Follow the contract for the area you're changing: [statuses](STATUS_SYSTEM.md), [data model](DATA_MODEL.md), [courier API](API_SPEC.md), [features](FEATURE_SPEC.md) or [privacy](PRIVACY.md).
+2. Follow the contract for the area you're changing: [statuses](STATUS_SYSTEM.md), [data model](DATA_MODEL.md), [courier API](API_SPEC.md), [design](DESIGN_SYSTEM.md) or [privacy](PRIVACY.md).
 3. Add or update tests. A bug fix needs a test that fails without the fix.
 4. If people using the app will notice the change, add a line under **Unreleased** in [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -64,6 +64,16 @@ For proxy changes, run this in `proxy/`:
 ```bash
 npm ci && npm run typecheck && npm test
 ```
+
+### Check the couriers
+
+This asks each courier's website for a made-up number and checks that the answer still has the shape the app expects:
+
+```bash
+PRACELY_LIVE_COURIER_CHECK=true ./gradlew :courier:testDebugUnitTest --tests '*LiveCourierFormatTest' --rerun
+```
+
+It needs the internet and also runs every day on GitHub. A failure names the courier: open its website, see what changed, then update the parser and its fixture.
 
 The full definition of done is in [`QUALITY.md`](QUALITY.md).
 

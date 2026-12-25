@@ -43,7 +43,7 @@ class HomeViewModelTest {
         refreshCoordinator = coordinator,
         courierRegistry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider())),
         reviewPrompter = ReviewPrompter(readRepository, FakeUserPreferencesRepository()),
-    )
+    ).let(mainDispatcherRule::finishAfterTest)
 
     @Test
     fun search_findsShipmentsOutsideTheSelectedTab() = runTest {
@@ -65,6 +65,33 @@ class HomeViewModelTest {
         vm.setSearchQuery("shoes")
 
         assertEquals(listOf("delivered-shoes", "archived-shoes"), vm.visibleIds())
+    }
+
+    @Test
+    fun searchResultCount_coversEveryPackageNotOnlyTheLoadedPage() = runTest {
+        val shoes = (1..45).map { shipment("shoes-$it", "Shoes") }
+        val laptop = shipment("laptop", "Laptop")
+        readRepository.shipmentsByFilter[ShipmentFilter.ALL] = shoes + laptop
+        val vm = viewModel()
+
+        vm.searchResultCount.test {
+            assertEquals(null, awaitItem())
+            vm.setSearchQuery("shoes")
+            assertEquals(45, awaitItem())
+            vm.closeSearch()
+            assertEquals(null, awaitItem())
+        }
+    }
+
+    @Test
+    fun search_findsAPackageByItsNote() = runTest {
+        readRepository.shipmentsByFilter[ShipmentFilter.ALL] =
+            listOf(shipment("a", "Shoes").copy(notes = "Gift for Asha"), shipment("b", "Laptop"))
+        val vm = viewModel()
+        vm.openSearch()
+        vm.setSearchQuery("asha")
+
+        assertEquals(listOf("a"), vm.visibleIds())
     }
 
     @Test
