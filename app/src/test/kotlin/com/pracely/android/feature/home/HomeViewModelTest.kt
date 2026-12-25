@@ -43,7 +43,7 @@ class HomeViewModelTest {
         refreshCoordinator = coordinator,
         courierRegistry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider())),
         reviewPrompter = ReviewPrompter(readRepository, FakeUserPreferencesRepository()),
-    )
+    ).let(mainDispatcherRule::finishAfterTest)
 
     @Test
     fun search_findsShipmentsOutsideTheSelectedTab() = runTest {

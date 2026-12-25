@@ -3,7 +3,6 @@ package com.pracely.android.feature.settings
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import com.pracely.android.testing.FakeShipmentReadRepository
 import com.pracely.android.testing.FakeShipmentWriteRepository
@@ -20,14 +19,10 @@ import com.pracely.domain.model.TrackingNumber
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -39,14 +34,6 @@ class SettingsNotificationsTest {
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
-
-    private val viewModels = mutableListOf<SettingsViewModel>()
-
-    /** Work left on Dispatchers.IO would otherwise come back to Main after the rule has reset it. */
-    @After
-    fun finishBackgroundWork() = runBlocking {
-        viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
-    }
 
     private val uri = mockk<Uri>()
     private val access = mockk<NotificationAccess>()
@@ -68,7 +55,7 @@ class SettingsNotificationsTest {
             readRepository = FakeShipmentReadRepository(),
             backupFiles = BackupFiles(context),
             notificationAccess = access,
-        ).also { viewModels += it }
+        ).let(mainDispatcherRule::finishAfterTest)
     }
 
     @Test
