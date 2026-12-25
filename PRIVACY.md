@@ -60,6 +60,7 @@ Normalize → transactional upsert → UI / local notifications
 | Tracking number | Courier or relay | **No** |
 | Courier id | Courier or relay | **No** |
 | Coarse UA / app version | Endpoint | Transient ops logs only if proxy; short TTL |
+| IP address | Courier or relay | Relay: in memory only, to count requests in the current minute |
 | IP | Normal internet | Not used to build a user history profile |
 
 ### Leaves Device When the Journey Map Is Used

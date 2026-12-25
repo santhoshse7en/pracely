@@ -60,4 +60,6 @@ export interface Env {
   DTDC_API_KEY?: string;
   DTDC_USERNAME?: string;
   DTDC_PASSWORD?: string;
+  /** How long to wait for DTDC before giving up. */
+  UPSTREAM_TIMEOUT_MS?: number;
 }

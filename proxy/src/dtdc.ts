@@ -1,4 +1,5 @@
 import { normalizeDtdc, type DtdcUpstreamPayload } from "./normalize.js";
+import { upstreamTimeout } from "./timeout.js";
 import { tokenManagerFor } from "./tokenManager.js";
 import type { Env, ProxyTrackFailure, ProxyTrackResponse } from "./types.js";
 
@@ -43,6 +44,7 @@ async function callDtdcTrack(
       strcnno: trackingNumber,
       addtnlDtl: "Y",
     }),
+    signal: upstreamTimeout(env),
   });
 }
 
@@ -98,7 +100,12 @@ export async function trackDtdc(awb: string, env: Env): Promise<Response> {
     }
   }
 
-  const bodyText = await upstream.text();
+  let bodyText: string;
+  try {
+    bodyText = await upstream.text();
+  } catch {
+    return fail("upstream", "DTDC stopped answering", 502);
+  }
   if (upstream.status === 429) {
     return fail("rate_limited", "DTDC rate limited the proxy", 429);
   }
