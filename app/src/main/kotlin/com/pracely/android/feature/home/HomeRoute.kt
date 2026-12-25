@@ -32,7 +32,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -126,7 +125,8 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.pracely.android.feature.review.launchInAppReview
-import com.pracely.android.ui.brand.PracelyBrandMark
+import com.pracely.android.ui.brand.PracelyBrandSymbol
+import com.pracely.android.ui.brand.PracelyRouteArt
 import com.pracely.android.ui.component.RenamePackageDialog
 import com.pracely.android.ui.format.failedRefreshLine
 import com.pracely.android.ui.format.formatRelativeAgo
@@ -275,7 +275,7 @@ fun HomeRoute(
                                 .padding(end = 8.dp)
                                 .semantics { contentDescription = "Pracely Home" },
                         ) {
-                            PracelyBrandMark(size = 28.dp)
+                            PracelyBrandSymbol(size = 28.dp, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Pracely",
@@ -1754,16 +1754,7 @@ private fun ActiveEmptyState(onAddClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(PracelySpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Inventory2,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                .padding(14.dp),
-        )
+        PracelyRouteArt(symbolSize = 104.dp)
         Spacer(Modifier.height(PracelySpacing.sm))
         Text(
             text = "Nothing to track yet",

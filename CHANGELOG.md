@@ -25,6 +25,8 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - The last scanned place is labeled "Last seen" instead of "Next stop"
 - New line icons, a full teal palette, more even spacing and smoother screen transitions
 - Wallpaper colors are off by default. You can turn them on in Settings
+- New logo: the P is now a map pin with the parcel inside, in the app icon, launch screen and notifications
+- About and the empty Home screen show the Pracely logo on a delivery route, and About shows the tagline "Track simply. Stay private."
 
 ### Fixed
 

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -46,7 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
@@ -57,7 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.pracely.android.BuildConfig
 import com.pracely.android.ui.brand.PracelyBrandPillars
-import com.pracely.android.ui.brand.PracelyBrandSymbol
+import com.pracely.android.ui.brand.PracelyRouteArt
+import com.pracely.android.ui.brand.PracelyTagline
 import com.pracely.android.ui.share.SUPPORT_EMAIL
 import com.pracely.android.ui.share.emailSupport
 import com.pracely.core.ui.PracelyBrowser
@@ -174,22 +173,15 @@ fun AboutRoute(
                             },
                         ),
                 ) {
-                    PracelyBrandSymbol(
-                        size = 128.dp,
-                        modifier = Modifier.shadow(
-                            elevation = 3.dp,
-                            shape = RoundedCornerShape(28.dp),
-                            clip = false,
-                            ambientColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                            spotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
-                        ),
-                    )
+                    PracelyRouteArt()
                     Spacer(Modifier.height(24.dp))
                     Text(
                         text = "Pracely",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                     )
+                    Spacer(Modifier.height(4.dp))
+                    PracelyTagline()
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = "A local-first delivery tracker\nfor India",
