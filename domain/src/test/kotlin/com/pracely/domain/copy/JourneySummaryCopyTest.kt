@@ -25,7 +25,7 @@ class JourneySummaryCopyTest {
                     "Local Delivery",
                     null,
                     false,
-                    false
+                    false,
                 ),
                 JourneyStop("Home", JourneyStopKind.HOME, "Home", null, false, false, isDestination = true),
             ),

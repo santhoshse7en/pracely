@@ -335,7 +335,7 @@ object MerchantCatalog {
                     CourierId.Xpressbees,
                     CourierId.Ekart,
                     CourierId.Shadowfax,
-                    CourierId.Valmo
+                    CourierId.Valmo,
                 ),
         )
     }

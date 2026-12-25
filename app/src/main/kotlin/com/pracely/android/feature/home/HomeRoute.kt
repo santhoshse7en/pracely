@@ -815,7 +815,7 @@ private fun SwipeableShipmentCard(
                             Intent.EXTRA_TEXT,
                             "${packageDisplayTitle(
                                 shipment,
-                                courierName
+                                courierName,
                             )} — ${shipment.status.displayLabel()} via $courierName",
                         )
                     }
