@@ -10,6 +10,15 @@ updates:
     groups:
       gradle-minor:
         update-types: [minor, patch]
+    ignore:
+      # Hilt 2.61 cannot read Kotlin 2.5 classes. Remove once a Hilt release can.
+      - dependency-name: "org.jetbrains.kotlin.*"
+        versions: [">=2.5.0"]
+      - dependency-name: "org.jetbrains.kotlin:*"
+        versions: [">=2.5.0"]
+      # Compose 1.13 needs compileSdk 37.1. Remove when the modules move to it.
+      - dependency-name: "androidx.compose:compose-bom"
+        versions: [">=2026.12.00"]
 
   - package-ecosystem: npm
     directory: /proxy
