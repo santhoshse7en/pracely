@@ -52,7 +52,7 @@ You can skip this part if [CI](https://github.com/santhoshse7en/pracely/actions/
 
 ## 2. Courier formats
 
-This asks 10 couriers about made-up numbers. No real number is needed.
+This asks 9 couriers about made-up numbers. No real number is needed.
 
 ```powershell
 $env:PRACELY_LIVE_COURIER_CHECK = "true"
@@ -87,11 +87,10 @@ Use the phone's mobile data. Add a current package for each courier, refresh it,
 | Shadowfax | [ ] | [ ] | [ ] | Should: no recorded test |
 | Delhivery | [ ] | [ ] | [ ] | Should: last tested in July, on an emulator |
 | Blue Dart | [ ] | [ ] | [ ] | Should: last tested in July, on an emulator |
-| Xpressbees | [ ] | [ ] | [ ] | Should: last tested in July, on an emulator |
 
 If you have no current Ekart or Trackon package, mark it "not tested". Its claim then has to come out of the [store listing](STORE_LISTING.md) before release.
 
-- [ ] DTDC and India Post open the courier's website instead of claiming to update in the app
+- [ ] DTDC, India Post, ST Courier and Xpressbees open the courier's website instead of claiming to update in the app
 
 ## 4. Journey map
 
