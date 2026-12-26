@@ -13,6 +13,7 @@ import com.pracely.courier.stcourier.StCourierCourierProvider
 import com.pracely.courier.trackon.TrackonCourierProvider
 import com.pracely.courier.valmo.ValmoCourierProvider
 import com.pracely.courier.xpressbees.XpressbeesCourierProvider
+import com.pracely.courier.zopoxo.ZopoxoCourierProvider
 import com.pracely.domain.courier.DetectionConfidence
 import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.TrackingNumber
@@ -43,6 +44,7 @@ class CourierDetectionTest {
             StCourierCourierProvider(),
             TrackonCourierProvider(),
             IndiaPostCourierProvider(),
+            ZopoxoCourierProvider(),
         ),
     )
 

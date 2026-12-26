@@ -304,7 +304,7 @@ private fun CourierLine(
             Column(Modifier.weight(1f)) {
                 Text(uiState.selectedCourierName.orEmpty(), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (uiState.courierDetected) "Recognized from the number" else "Chosen by you",
+                    if (uiState.courierDetected) "Recognized automatically" else "Chosen by you",
                     style = MaterialTheme.typography.bodyMedium,
                     color = PracelyThemeTokens.board.quiet,
                 )

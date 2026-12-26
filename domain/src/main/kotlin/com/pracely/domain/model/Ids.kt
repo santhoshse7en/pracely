@@ -35,6 +35,7 @@ value class CourierId(val value: String) {
         val Allcargo = CourierId("allcargo")
         val ShreeMaruti = CourierId("shreemaruti")
         val StCourier = CourierId("stcourier")
+        val Zopoxo = CourierId("zopoxo")
         val Professional = CourierId("professional")
         val Unknown = CourierId("unknown")
     }

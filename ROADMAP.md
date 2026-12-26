@@ -95,6 +95,7 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | India Post | 🔗 Website only | Registered; needs proxy |
 | Trackon | ✅ DIRECT | Built from the layout of Trackon's own page. Still to be confirmed with a real package |
 | ST Courier | 🔗 Website only | Registered; needs a real successful result to build from |
+| Zopoxo | ✅ DIRECT | Fallback for parcels booked through Zopoxo. Checked with one real package |
 
 Stretch inside MVP only if stable: Ecom Express.  
 Best-effort later: Amazon Logistics, Flipkart Logistics, Professional Couriers.

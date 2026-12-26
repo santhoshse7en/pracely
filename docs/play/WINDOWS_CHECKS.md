@@ -52,7 +52,7 @@ You can skip this part if [CI](https://github.com/santhoshse7en/pracely/actions/
 
 ## 2. Courier formats
 
-This asks 9 couriers about made-up numbers. No real number is needed.
+This asks 10 couriers about made-up numbers. No real number is needed.
 
 ```powershell
 $env:PRACELY_LIVE_COURIER_CHECK = "true"

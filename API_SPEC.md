@@ -268,6 +268,7 @@ Copy for each courier (fill during implementation—not business logic now):
 | 11 | Trackon | `DIRECT` | Public tracking page (`GET /courier-tracking?awb=`), server-rendered HTML parsed on-device, with no key or session. Success layout taken from the page's own script; a real package has not been checked yet |
 | 12 | ST Courier | `UNSUPPORTED` (website) | Detection and website link only; in-app tracking needs a real successful result to build from |
 | 13 | India Post | `PROXY_REQUIRED` | CAPTCHA-gated Track & Trace / contractual CEPT API; in-app = detect + website deep link until proxy exists |
+| 14 | Zopoxo | `DIRECT` | Booking service, used only when the number doesn't clearly belong to a courier. Three public lookups (`GetOrderDetails` → `GetBrandTrackingDetails` → `GetTrackingWithAwbOrOrderName`), no key or session |
 
 ---
 

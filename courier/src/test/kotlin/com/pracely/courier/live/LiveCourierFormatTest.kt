@@ -9,6 +9,7 @@ import com.pracely.courier.shadowfax.ShadowfaxCourierProvider
 import com.pracely.courier.shreemaruti.ShreeMarutiCourierProvider
 import com.pracely.courier.trackon.TrackonCourierProvider
 import com.pracely.courier.valmo.ValmoCourierProvider
+import com.pracely.courier.zopoxo.ZopoxoCourierProvider
 import com.pracely.domain.courier.CourierProvider
 import com.pracely.domain.model.TrackingNumber
 import kotlinx.coroutines.runBlocking
@@ -88,6 +89,7 @@ class LiveCourierFormatTest {
             Probe("000000000", Regex("\"dktInfo\"")) { AllcargoCourierProvider(it) },
             Probe("SM0000000000ZZ", Regex("""^\s*\[\s*]\s*$""")) { ShreeMarutiCourierProvider(it) },
             Probe("100000000001", Regex("data-awb=\"100000000001\"")) { TrackonCourierProvider(it) },
+            Probe("00000000000", Regex("\"result\"\\s*:\\s*\"\"")) { ZopoxoCourierProvider(it) },
         )
     }
 }

@@ -53,7 +53,7 @@ PRIVATE BY DESIGN
 To fetch updates, Pracely sends the tracking number to the courier. Opening the map loads map images from OpenFreeMap.
 
 SUPPORTED COURIERS
-Track in the app: Delhivery, Ekart, Blue Dart, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti and Trackon.
+Track in the app: Delhivery, Ekart, Blue Dart, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti, Trackon and Zopoxo.
 Save in the app and check on the courier's website: DTDC, India Post, ST Courier and Xpressbees.
 
 Pracely is an independent app and is not affiliated with any courier. Courier names belong to their owners.

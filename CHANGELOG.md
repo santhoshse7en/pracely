@@ -24,6 +24,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - "Report a problem" on the package screen opens an email you can read first, without your tracking number
 - An occasional Google Play rating card after tracked deliveries
 - Trackon packages are tracked inside the app
+- Paste a Zopoxo tracking link and Pracely picks the courier carrying the parcel, such as Blue Dart. When the number doesn't show which courier it is, Pracely tracks it through Zopoxo
 - Paste a delivery message, such as one about a Myntra order, and the package shows the arrival it promises, like "Today, by 11 PM", until the courier has news. Paste a newer message to move the date
 - Myntra numbers starting with MYEP or MYSP are recognized as Ekart as you type them
 
