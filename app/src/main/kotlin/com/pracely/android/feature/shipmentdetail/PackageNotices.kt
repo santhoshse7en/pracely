@@ -68,11 +68,12 @@ internal fun PackageNoticeCard(
             message = numberNotFoundMessage(
                 updatedBefore = facts.shipment.lastRefreshedAtEpochMillis != null,
                 dateFromMessage = facts.shipment.etaEpochMillis != null,
+                askTheShop = facts.courierName.takeIf { facts.websiteHasNothing },
             ),
             modifier = modifier,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         ) {
-            facts.websiteUrl?.let { url ->
+            facts.websiteUrl?.takeUnless { facts.websiteHasNothing }?.let { url ->
                 Button(onClick = {
                     PracelyBrowser.openUrl(context, url)
                 }) { Text("Track on ${facts.courierName}'s website") }
@@ -91,12 +92,27 @@ internal fun PackageNoticeCard(
 
 /**
  * A number that worked before isn't mistyped, so only a new one is worth checking. Before the
- * courier's first answer, a date can only have come from the delivery message.
+ * courier's first answer, a date can only have come from the delivery message. [askTheShop] names
+ * a courier whose website has nothing more to say.
  */
-internal fun numberNotFoundMessage(updatedBefore: Boolean, dateFromMessage: Boolean = false): String = when {
-    updatedBefore -> "It worked before, so what you see here is the last update Pracely got."
-    dateFromMessage -> "The arrival date is from your delivery message. Pracely keeps checking for updates."
-    else -> "Check that the number and the courier are right. A new package can take a while to show up."
+internal fun numberNotFoundMessage(
+    updatedBefore: Boolean,
+    dateFromMessage: Boolean = false,
+    askTheShop: String? = null,
+): String {
+    if (askTheShop != null) {
+        val shop = "$askTheShop isn't sharing updates for this number. Check the app you ordered from."
+        return when {
+            updatedBefore -> "$shop What you see here is the last update Pracely got."
+            dateFromMessage -> "$shop The arrival date is from your delivery message."
+            else -> "$shop If you typed the number, make sure it's right."
+        }
+    }
+    return when {
+        updatedBefore -> "It worked before, so what you see here is the last update Pracely got."
+        dateFromMessage -> "The arrival date is from your delivery message. Pracely keeps checking for updates."
+        else -> "Check that the number and the courier are right. A new package can take a while to show up."
+    }
 }
 
 @Composable

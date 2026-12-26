@@ -3,6 +3,7 @@ package com.pracely.android.feature.shipmentdetail
 import com.pracely.domain.journey.JourneyPath
 import com.pracely.domain.journey.JourneyPathBuilder
 import com.pracely.domain.model.CanonicalStatus
+import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.ShipmentDetail
 import com.pracely.domain.model.TrackingEvent
@@ -29,6 +30,10 @@ internal data class PackageFacts(
 ) {
     val eventsNewestFirst: List<TrackingEvent> = eventsChronological.asReversed()
     val onlyOnWebsite: Boolean = websiteOnly && eventsChronological.isEmpty()
+
+    /** Ekart's page comes up blank for a number its lookup doesn't know, so it isn't offered then. */
+    val websiteHasNothing: Boolean =
+        shipment.courierId == CourierId.Ekart && shipment.lastErrorCode == ERROR_NOT_FOUND
 
     /** Between two numbers, the old journey would be misleading. */
     val isSwitchingNumber: Boolean = redirectPhase != RedirectHandoffPhase.None

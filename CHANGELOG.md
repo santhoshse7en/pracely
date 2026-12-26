@@ -39,6 +39,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - Settings has plainer rows, and one page explains what stays on the phone, what couriers receive and what the map service receives
 - Xpressbees packages open on the Xpressbees website instead of updating in the app, because their site blocks automated lookups. Saved packages keep their timeline
 - A new package says where to track it, such as "Track on Xpressbees's website", or that it is waiting for the courier's first update, instead of "No status yet". The website opens over Pracely
+- When Ekart can't find a number, the package page suggests checking the app you ordered from instead of opening Ekart's website, which can come up blank
 - Pracely asks which courier it is when a tracking number could belong to several, instead of assuming one
 - Arrival dates come only from the courier or a delivery message you add. Estimated percentages, times and return dates are gone
 - A refresh reports how many packages updated, failed or were skipped, and shows how old a status is after a failure
