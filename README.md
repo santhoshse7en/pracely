@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.pracely.android"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Google_Play-Download-0F766E?logo=googleplay&logoColor=white"></a>
-  <img alt="Version 1.0.6" src="https://img.shields.io/badge/version-1.0.6-1E3A8A">
+  <img alt="Version 2.0.0" src="https://img.shields.io/badge/version-2.0.0-1E3A8A">
   <img alt="Android 8.0 and later" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Kotlin 2.4" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white">
 </p>

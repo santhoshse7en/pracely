@@ -1,6 +1,6 @@
 # Launch checklist (2.0.0)
 
-Pracely is already live on Google Play as 1.0.6. In section A, an unticked box means: check in Play Console that it is still right for 2.0.0. The phone checks are written out step by step in [`WINDOWS_CHECKS.md`](./WINDOWS_CHECKS.md).
+Pracely 2.0.0 has been live on Google Play since 26 December 2026. An unticked box means nobody has recorded that check for 2.0.0 yet. The phone checks are written out step by step in [`WINDOWS_CHECKS.md`](./WINDOWS_CHECKS.md).
 
 **Ship bar:** trust · reliability · polish — not feature count.  
 Full product criteria: [`SHIP_CRITERIA.md`](./SHIP_CRITERIA.md).  

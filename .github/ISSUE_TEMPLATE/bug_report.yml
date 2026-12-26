@@ -27,7 +27,7 @@ body:
     attributes:
       label: Pracely version
       description: Shown on the About screen.
-      placeholder: 1.0.6
+      placeholder: 2.0.0
     validations:
       required: true
   - type: input

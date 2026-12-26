@@ -111,9 +111,9 @@ Answer the IARC questionnaire honestly:
 | Feature graphic | 1024×500 | `store/feature_graphic.png` |
 | Phone screenshots, in this order | 1080×1920 | `store/01_home.png` to `store/06_privacy.png` |
 
-## What’s new (2.0.0 draft, ≤500 characters)
+## What’s new (2.0.0, live now, ≤500 characters)
 
-Use this when 2.0.0 is uploaded, not before. Ekart and Trackon are left out here and in the description above until each has updated with a real package.
+Ekart and Trackon are left out here and in the description above until each has updated with a real package.
 
 ```text
 A new Pracely, built around one question: when does it arrive?
@@ -129,7 +129,7 @@ A new Pracely, built around one question: when does it arrive?
 Xpressbees packages now open on their website. Your saved packages stay.
 ```
 
-## What’s new (1.0.6, live now)
+## What’s new (1.0.6, previous release)
 
 ```text
 • Refreshing several deliveries is faster
