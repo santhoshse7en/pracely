@@ -28,7 +28,7 @@ The Baseline Profile covers launch, adding a package and reading it. It is check
 
 ## Emulator results
 
-Not a pass: the target is for a phone. These only show the direction.
+Measured before the redesign, with the profile of that time. Not a pass: the target is for a phone. These only show the direction.
 
 25 December 2026, benchmark build, Android 15 arm64 emulator on a Mac, no packages saved, `TotalTime` over 10 cold starts after one discarded:
 
