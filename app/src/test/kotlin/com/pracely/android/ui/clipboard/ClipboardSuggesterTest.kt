@@ -6,6 +6,7 @@ import com.pracely.courier.gati.GatiCourierProvider
 import com.pracely.courier.registry.DefaultCourierRegistry
 import com.pracely.courier.shreemaruti.ShreeMarutiCourierProvider
 import com.pracely.domain.extraction.ShipmentExtractor
+import com.pracely.domain.model.CourierId
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -29,6 +30,12 @@ class ClipboardSuggesterTest {
         val suggestion = suggester.suggestUnprompted(" 123456789012 ")
         assertEquals("Found Delhivery tracking number", suggestion?.label)
         assertEquals("123456789012", suggestion?.trackingNumber?.value)
+    }
+
+    @Test
+    fun courier_isNamedOnlyWhenCertain() {
+        assertEquals(CourierId.Delhivery, suggester.suggestUnprompted("123456789012")?.courierId)
+        assertNull(suggester.suggest("AB12345678")?.courierId)
     }
 
     @Test

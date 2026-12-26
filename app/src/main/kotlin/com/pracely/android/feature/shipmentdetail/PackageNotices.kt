@@ -1,0 +1,129 @@
+@file:Suppress("MatchingDeclarationName")
+
+package com.pracely.android.feature.shipmentdetail
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.pracely.android.ui.format.failedRefreshLine
+import com.pracely.core.ui.PracelyBrowser
+import com.pracely.core.ui.component.Notice
+import com.pracely.core.ui.component.NoticeLink
+import com.pracely.core.ui.theme.PracelyThemeTokens
+import com.pracely.core.ui.theme.withEvenFigures
+import com.pracely.domain.intelligence.EventSignal
+import com.pracely.domain.intelligence.ReturnInsight
+import com.pracely.domain.intelligence.ReturnInsightBuilder
+
+/** Things to know or do about this package, most pressing first. */
+internal enum class PackageNotice { NEW_NUMBER, ONLY_ON_WEBSITE, RETURN, REFRESH_FAILED }
+
+internal fun PackageFacts.notices(): List<PackageNotice> = buildList {
+    if (newNumber != null) add(PackageNotice.NEW_NUMBER)
+    if (isSwitchingNumber) return@buildList
+    if (returnInsight()?.isWorthSaying() == true) add(PackageNotice.RETURN)
+    when {
+        onlyOnWebsite || shipment.lastErrorCode == ERROR_UNSUPPORTED -> add(PackageNotice.ONLY_ON_WEBSITE)
+        failedRefreshLine(shipment) != null -> add(PackageNotice.REFRESH_FAILED)
+    }
+}
+
+private fun PackageFacts.returnInsight(): ReturnInsight? = ReturnInsightBuilder.build(
+    status = shipment.status,
+    events = eventsChronological.map { EventSignal(it.status, it.description) },
+    etaEpochMillis = shipment.etaEpochMillis,
+)
+
+/** The board already says it is going back; only the reason or the date adds to that. */
+private fun ReturnInsight.isWorthSaying(): Boolean = reasonProvided || estimatedReturn != null
+
+@Composable
+internal fun PackageNoticeCard(
+    notice: PackageNotice,
+    facts: PackageFacts,
+    onContinue: () -> Unit,
+    onReport: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (notice) {
+        PackageNotice.NEW_NUMBER -> NewNumberNotice(facts, onContinue, modifier)
+        PackageNotice.ONLY_ON_WEBSITE -> WebsiteNotice(facts, modifier)
+        PackageNotice.RETURN -> ReturnNotice(facts, modifier)
+        PackageNotice.REFRESH_FAILED -> Notice(
+            icon = Icons.Outlined.CloudOff,
+            title = "Couldn't get an update from ${facts.courierName}",
+            message = "Pracely tries again by itself. You can also check again in a few minutes.",
+            modifier = modifier,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        ) { NoticeLink("Report a problem", onReport) }
+    }
+}
+
+@Composable
+private fun NewNumberNotice(facts: PackageFacts, onContinue: () -> Unit, modifier: Modifier) {
+    val phase = facts.redirectPhase
+    Notice(
+        icon = Icons.Outlined.SwapHoriz,
+        title = "New tracking number",
+        message = when (phase) {
+            RedirectHandoffPhase.None ->
+                "${facts.courierName} moved this package to a new number. Follow it there to keep getting updates."
+            RedirectHandoffPhase.Connecting -> "Getting the latest from ${facts.courierName}…"
+            RedirectHandoffPhase.Waiting ->
+                "${facts.courierName} hasn't switched the new number on yet. Pracely keeps trying while this is open."
+        },
+        modifier = modifier,
+        content = {
+            Text(facts.newNumber.orEmpty(), style = MaterialTheme.typography.titleMedium.withEvenFigures())
+        },
+        actions = when (phase) {
+            RedirectHandoffPhase.None -> {
+                { Button(onClick = onContinue) { Text("Follow new number") } }
+            }
+            RedirectHandoffPhase.Connecting -> null
+            RedirectHandoffPhase.Waiting -> {
+                { NoticeLink("Try again", onContinue) }
+            }
+        },
+    )
+}
+
+@Composable
+private fun WebsiteNotice(facts: PackageFacts, modifier: Modifier) {
+    val context = LocalContext.current
+    val url = facts.websiteUrl
+    Notice(
+        icon = Icons.AutoMirrored.Outlined.OpenInNew,
+        title = "Updates are on ${facts.courierName}'s website",
+        message = "Pracely keeps the number and opens the right page for you.",
+        modifier = modifier,
+        actions = url?.let {
+            {
+                Button(onClick = { PracelyBrowser.openUrl(context, it) }) { Text("See live status") }
+            }
+        },
+    )
+}
+
+@Composable
+private fun ReturnNotice(facts: PackageFacts, modifier: Modifier) {
+    val insight = remember(facts) { facts.returnInsight() } ?: return
+    val reason = insight.reason?.takeIf { insight.reasonProvided }?.replaceFirstChar(Char::lowercase)
+    val arrival = insight.estimatedReturn?.let { "Expected to reach the sender: $it" }
+    Notice(
+        icon = Icons.AutoMirrored.Outlined.Undo,
+        title = reason?.let { "Reason: $it" } ?: arrival ?: return,
+        message = arrival.takeIf { reason != null },
+        modifier = modifier,
+        tint = PracelyThemeTokens.status.returned,
+    )
+}

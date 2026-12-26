@@ -35,14 +35,6 @@ enum class RefreshPolicy {
             MANUAL -> "Manual"
         }
 
-    val shortLabel: String
-        get() = when (this) {
-            EVERY_15_MIN -> "15m"
-            EVERY_30_MIN -> "30m"
-            HOURLY -> "1h"
-            MANUAL -> "Manual"
-        }
-
     /** Null means background refresh is off. */
     val intervalMinutes: Long?
         get() = when (this) {
@@ -82,14 +74,6 @@ enum class AutoDeletePolicy {
             DAYS_30 -> "30 days"
             DAYS_90 -> "90 days"
             YEAR_1 -> "1 year"
-        }
-
-    val shortLabel: String
-        get() = when (this) {
-            NEVER -> "Never"
-            DAYS_30 -> "30d"
-            DAYS_90 -> "90d"
-            YEAR_1 -> "1y"
         }
 
     /** Null means never auto-delete. */

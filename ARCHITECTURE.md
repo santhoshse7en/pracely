@@ -53,11 +53,11 @@ Kotlin, Compose with Material 3, Hilt, Room, Paging 3, DataStore, WorkManager, O
 
 `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37. `compileSdk` follows the libraries. Raising `targetSdk` changes how the app behaves, so do it on its own.
 
-Each screen has a view model that exposes immutable state as a `StateFlow`; there is no state-management framework. Search and filters on the home list run in memory, not in SQL.
+Each screen has a view model that exposes immutable state as a `StateFlow`; there is no state-management framework. Search and filters on the packages list run in memory, not in SQL.
 
 ### Navigation
 
-One activity. Routes: `home`, `add?sharedText=`, `shipment/{id}`, `insights`, `settings`, `about`. Notifications open `pracely://shipment/{shipmentId}`; other apps can't use that link. Text shared from another app opens `add`, and so does the "Track package" Quick Settings tile.
+One activity. Routes: `home`, `packages` (search and history), `add?sharedText=`, `shipment/{id}`, `insights`, `settings`, `about`. Notifications open `pracely://shipment/{shipmentId}`; other apps can't use that link. Text shared from another app opens `add`, and so does the "Track package" Quick Settings tile. From 840 dp wide, `TwoPanes` shows home and a package side by side.
 
 ## 5. Refreshing
 

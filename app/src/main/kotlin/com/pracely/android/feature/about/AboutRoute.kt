@@ -4,32 +4,25 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.StarRate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,26 +35,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.pracely.android.BuildConfig
-import com.pracely.android.ui.brand.PracelyBrandPillars
 import com.pracely.android.ui.brand.PracelyRouteArt
 import com.pracely.android.ui.brand.PracelyTagline
 import com.pracely.android.ui.brand.PracelyWordmark
 import com.pracely.android.ui.share.SUPPORT_EMAIL
 import com.pracely.android.ui.share.emailSupport
 import com.pracely.core.ui.PracelyBrowser
-import com.pracely.core.ui.icon.PracelyIcons
+import com.pracely.core.ui.component.ActionRow
+import com.pracely.core.ui.component.ReadableColumn
+import com.pracely.core.ui.component.Rule
+import com.pracely.core.ui.component.SectionHeading
+import com.pracely.core.ui.theme.PracelySpacing
 
 private const val EASTER_EGG_TAPS = 7
 private const val WEBSITE_URL = "https://santhoshse7en.github.io/pracely-pages/"
@@ -78,63 +70,7 @@ fun AboutRoute(
     onBack: () -> Unit,
     viewModel: AboutViewModel = hiltViewModel(),
 ) {
-    val context = LocalContext.current
-    var logoTaps by remember { mutableIntStateOf(0) }
-    var showEasterEgg by remember { mutableStateOf(false) }
-    var showLicenses by remember { mutableStateOf(false) }
-    val version = remember { formatVersion(BuildConfig.VERSION_NAME) }
-    val contactSupport = {
-        if (!emailSupport(context, subject = "Pracely feedback")) {
-            Toast.makeText(context, "No email app found. Write to $SUPPORT_EMAIL", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    if (showLicenses) {
-        AlertDialog(
-            onDismissRequest = { showLicenses = false },
-            title = { Text("Open-source licenses") },
-            text = {
-                Text(
-                    "Apache License 2.0: AndroidX (including Room, WorkManager, DataStore and Compose), " +
-                        "Material 3, Hilt, Kotlin with Coroutines and Serialization, OkHttp and Timber.\n\n" +
-                        "BSD 2-Clause License: MapLibre Native.\n\n" +
-                        "SIL Open Font License 1.1: Quicksand, © 2011 The Quicksand Project Authors.\n\n" +
-                        "Google's Play In-App Review library is not open source. It comes under the " +
-                        "Play Core Software Development Kit Terms of Service.\n\n" +
-                        "Maps: OpenFreeMap tiles, © OpenMapTiles, data from OpenStreetMap contributors.\n\n" +
-                        "Full third-party notices are also published at " +
-                        "santhoshse7en.github.io/pracely-pages/licenses/.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showLicenses = false
-                        PracelyBrowser.openUrl(context, LICENSES_URL)
-                    },
-                ) { Text("View online") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showLicenses = false }) { Text("Close") }
-            },
-        )
-    }
-
-    if (showEasterEgg) {
-        AlertDialog(
-            onDismissRequest = { showEasterEgg = false },
-            title = { Text("Achievement unlocked") },
-            text = {
-                Text(
-                    "Parcel Detective — thanks for exploring Pracely.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showEasterEgg = false }) { Text("Nice") }
-            },
-        )
-    }
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -149,418 +85,141 @@ fun AboutRoute(
         },
     ) { padding ->
         Column(
-            modifier = Modifier
+            Modifier
+                .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(bottom = padding.calculateBottomPadding() + PracelySpacing.lg),
         ) {
-            // 1 — Hero (cardless — transparent symbol floats on the page)
-            AboutFadeSection(index = 0) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 24.dp, bottom = 12.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {
-                                logoTaps++
-                                if (logoTaps >= EASTER_EGG_TAPS) {
-                                    showEasterEgg = true
-                                    logoTaps = 0
-                                }
-                            },
-                        ),
-                ) {
-                    PracelyRouteArt(symbolSize = 112.dp)
-                    Spacer(Modifier.height(24.dp))
-                    PracelyWordmark(height = 52.dp, contentDescription = "Pracely")
-                    Spacer(Modifier.height(16.dp))
-                    PracelyTagline()
-                    Spacer(Modifier.height(4.dp))
+            ReadableColumn {
+                Column(Modifier.padding(horizontal = PracelySpacing.screen)) {
+                    AboutHeader()
+                    SectionHeading("Couriers")
+                    CourierNames("Tracked in Pracely", viewModel.inAppCouriers)
+                    CourierNames("Opens the courier's website", viewModel.websiteCouriers)
+                    Rule(Modifier.padding(top = PracelySpacing.sm))
+                    SectionHeading("Help and feedback")
+                    HelpLinks()
+                    Rule(Modifier.padding(top = PracelySpacing.sm))
+                    SectionHeading("Legal")
+                    LegalLinks(onLicenses = { showLicenses = true })
                     Text(
-                        text = "A local-first delivery tracker for India",
+                        "Built in India by M Santhosh Kumar, independent Android developer.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = PracelySpacing.lg),
                     )
                 }
             }
-
-            // 2 — What Pracely stands for
-            AboutFadeSection(index = 1) {
-                AboutCard(tone = AboutCardTone.Standard) {
-                    SectionTitle("What Pracely stands for")
-                    Spacer(Modifier.height(12.dp))
-                    PracelyBrandPillars()
-                }
-            }
-
-            // 3 — Privacy
-            AboutFadeSection(index = 2) {
-                AboutCard(tone = AboutCardTone.Standard) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = PracelyIcons.Shield,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        SectionTitle("Privacy")
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Your delivery history stays on your phone.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    PrivacyOnDeviceDemo()
-                }
-            }
-
-            // 4 — Product stats
-            AboutFadeSection(index = 3) {
-                AboutCard(tone = AboutCardTone.Feature) {
-                    SectionTitle("Built in India")
-                    Spacer(Modifier.height(12.dp))
-                    Row(Modifier.fillMaxWidth()) {
-                        MetricCell(
-                            value = "${viewModel.inAppCouriers.size}",
-                            label = "Supported couriers",
-                            modifier = Modifier.weight(1f),
-                        )
-                        MetricCell(
-                            value = "100%",
-                            label = "Local-first",
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (viewModel.inAppCouriers.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = viewModel.inAppCouriers.joinToString(" • "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (viewModel.websiteCouriers.isNotEmpty()) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Website open: ${viewModel.websiteCouriers.joinToString(" • ")}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(Modifier.fillMaxWidth()) {
-                        MetricCell("0", "Accounts", Modifier.weight(1f))
-                        MetricCell("0", "Ads", Modifier.weight(1f))
-                        MetricCell("0", "Analytics", Modifier.weight(1f))
-                    }
-                }
-            }
-
-            // 5 — Philosophy
-            AboutFadeSection(index = 4) {
-                AboutCard(tone = AboutCardTone.Standard) {
-                    SectionTitle("Philosophy")
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Package tracking should respect your privacy.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    PhilosophyLine("No accounts")
-                    PhilosophyLine("No subscriptions")
-                    PhilosophyLine("No ads")
-                    PhilosophyLine("No cloud history")
-                    PhilosophyLine("Built for Android")
-                }
-            }
-
-            // 6 — Carriers (shipped product story — no engineering roadmap)
-            AboutFadeSection(index = 5) {
-                AboutCard(tone = AboutCardTone.Standard) {
-                    SectionTitle("Carriers")
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Tracked directly in Pracely",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    viewModel.inAppCouriers.forEach { CarrierItem(it) }
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = "Opens official courier website",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    viewModel.websiteCouriers.forEach { CarrierItem(it) }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = "More carriers are on the way.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            // 7 — Independent developer
-            AboutFadeSection(index = 6) {
-                AboutCard(tone = AboutCardTone.Standard) {
-                    Text(
-                        text = "BUILT BY",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "M Santhosh Kumar",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "Independent Android developer",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                    )
-                    AboutLinkRow(
-                        icon = Icons.Outlined.Email,
-                        title = "Contact",
-                        onClick = contactSupport,
-                    )
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                    )
-                    AboutLinkRow(
-                        icon = Icons.Outlined.Language,
-                        title = "Website",
-                        onClick = { PracelyBrowser.openUrl(context, WEBSITE_URL) },
-                    )
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                    )
-                    AboutLinkRow(
-                        icon = Icons.Outlined.Code,
-                        title = "GitHub",
-                        onClick = { PracelyBrowser.openUrl(context, GITHUB_URL) },
-                    )
-                }
-            }
-
-            // 8 — Support & links
-            AboutFadeSection(index = 7) {
-                AboutCard(tone = AboutCardTone.Standard) {
-                    SectionTitle("Support & legal")
-                    Spacer(Modifier.height(4.dp))
-                    AboutLinkRow(
-                        icon = null,
-                        title = "Version",
-                        trailing = version,
-                        onClick = null,
-                    )
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                    )
-                    AboutLinkRow(
-                        icon = Icons.Outlined.Policy,
-                        title = "Privacy Policy",
-                        onClick = { PracelyBrowser.openUrl(context, PRIVACY_URL) },
-                    )
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                    )
-                    AboutLinkRow(
-                        icon = Icons.Outlined.Code,
-                        title = "Open-source licenses",
-                        onClick = { showLicenses = true },
-                    )
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                    )
-                    AboutLinkRow(
-                        icon = Icons.Outlined.Email,
-                        title = "Contact support",
-                        onClick = contactSupport,
-                    )
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                    )
-                    AboutLinkRow(
-                        icon = Icons.Outlined.StarRate,
-                        title = "Rate Pracely",
-                        onClick = {
-                            val market = Intent(Intent.ACTION_VIEW, Uri.parse(PLAY_STORE_MARKET))
-                            runCatching { context.startActivity(market) }
-                                .onFailure {
-                                    PracelyBrowser.openUrl(context, PLAY_STORE_URL)
-                                }
-                        },
-                    )
-                }
-            }
-
-            Icon(
-                imageVector = Icons.Outlined.FavoriteBorder,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .size(24.dp),
-            )
-            Text(
-                text = "Thank you for using Pracely.",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = "Built with care in India.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp),
-                textAlign = TextAlign.Center,
-            )
         }
     }
+
+    if (showLicenses) LicensesDialog(onDismiss = { showLicenses = false })
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
-@Composable
-private fun MetricCell(
-    value: String,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier.padding(vertical = 4.dp, horizontal = 2.dp)) {
+private fun AboutHeader() {
+    var logoTaps by remember { mutableIntStateOf(0) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = PracelySpacing.lg)
+            .clickable(interactionSource = null, indication = null) { logoTaps++ },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(PracelySpacing.md),
+    ) {
+        PracelyRouteArt(symbolSize = 96.dp)
+        PracelyWordmark(height = 44.dp, contentDescription = "Pracely")
+        PracelyTagline()
         Text(
-            text = value,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
+            "Version ${BuildConfig.VERSION_NAME}",
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    if (logoTaps >= EASTER_EGG_TAPS) {
+        AlertDialog(
+            onDismissRequest = { logoTaps = 0 },
+            title = { Text("Achievement unlocked") },
+            text = { Text("Parcel Detective. Thanks for exploring Pracely.") },
+            confirmButton = { TextButton(onClick = { logoTaps = 0 }) { Text("Nice") } },
+        )
+    }
 }
 
 @Composable
-private fun PhilosophyLine(text: String) {
-    Row(
-        modifier = Modifier.padding(vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+private fun CourierNames(title: String, names: List<String>) {
+    if (names.isEmpty()) return
+    Column(Modifier.padding(vertical = PracelySpacing.xs)) {
         Text(
-            text = "·",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.width(16.dp),
+            "$title (${names.size})",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(text = text, style = MaterialTheme.typography.bodyLarge)
+        Text(names.joinToString(", "), style = MaterialTheme.typography.bodyLarge)
     }
 }
 
 @Composable
-private fun CarrierItem(label: String) {
-    Row(
-        modifier = Modifier.padding(vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.Check,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(text = label, style = MaterialTheme.typography.bodyMedium)
-    }
+private fun HelpLinks() {
+    val context = LocalContext.current
+    ActionRow(
+        title = "Contact support",
+        icon = Icons.Outlined.Email,
+        onClick = {
+            if (!emailSupport(context, subject = "Pracely feedback")) {
+                Toast.makeText(context, "No email app found. Write to $SUPPORT_EMAIL", Toast.LENGTH_LONG).show()
+            }
+        },
+    )
+    ActionRow(
+        title = "Rate Pracely",
+        icon = Icons.Outlined.StarRate,
+        onClick = {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PLAY_STORE_MARKET))) }
+                .onFailure { PracelyBrowser.openUrl(context, PLAY_STORE_URL) }
+        },
+    )
+    ActionRow("Website", { PracelyBrowser.openUrl(context, WEBSITE_URL) }, icon = Icons.Outlined.Language)
+    ActionRow("GitHub", { PracelyBrowser.openUrl(context, GITHUB_URL) }, icon = Icons.Outlined.Code)
 }
 
 @Composable
-private fun AboutLinkRow(
-    icon: ImageVector?,
-    title: String,
-    trailing: String? = null,
-    onClick: (() -> Unit)?,
-) {
-    val rowModifier = if (onClick != null) {
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp)
-    } else {
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp)
-    }
-    Row(
-        modifier = rowModifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-        }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-        if (trailing != null) {
-            Text(
-                text = trailing,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else if (onClick != null) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+private fun LegalLinks(onLicenses: () -> Unit) {
+    val context = LocalContext.current
+    ActionRow("Privacy policy", { PracelyBrowser.openUrl(context, PRIVACY_URL) }, icon = Icons.Outlined.Policy)
+    ActionRow("Open-source licenses", onLicenses, icon = Icons.Outlined.Description, opensMore = true)
 }
 
-private fun formatVersion(raw: String): String = raw.ifBlank { "1.0.0" }
+@Composable
+private fun LicensesDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Open-source licenses") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "Apache License 2.0: AndroidX (including Room, WorkManager, DataStore and Compose), " +
+                        "Material 3, Hilt, Kotlin with Coroutines and Serialization, OkHttp and Timber.\n\n" +
+                        "BSD 2-Clause License: MapLibre Native.\n\n" +
+                        "SIL Open Font License 1.1: Quicksand, © 2011 The Quicksand Project Authors.\n\n" +
+                        "Google's Play In-App Review library is not open source. It comes under the " +
+                        "Play Core Software Development Kit Terms of Service.\n\n" +
+                        "Maps: OpenFreeMap tiles, © OpenMapTiles, data from OpenStreetMap contributors.\n\n" +
+                        "Full third-party notices are also published at " +
+                        "santhoshse7en.github.io/pracely-pages/licenses/.",
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    PracelyBrowser.openUrl(context, LICENSES_URL)
+                },
+            ) { Text("View online") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
+}

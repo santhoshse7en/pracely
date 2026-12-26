@@ -227,7 +227,8 @@ class ShipmentExtractor(
     /**
      * Prefer a real product name from SMS ("your Nike Air Max is…", quoted titles)
      * over the generic "Nykaa order" fallback. Package intelligence renames
-     * facility jargon (Card Processing Center → Credit Card) automatically.
+     * facility jargon (Card Processing Center → Credit Card) automatically. Null when the message names
+     * nothing: "Your package" would only have to be deleted.
      */
     private fun suggestTitle(text: String, merchant: Merchant?): String? {
         val product = extractProductName(text)
@@ -241,7 +242,7 @@ class ShipmentExtractor(
             title = candidate,
             merchantId = merchant?.id,
             notes = text,
-        )
+        ).takeUnless(PackageIntelligence::looksLikeGenericPlaceholder)
     }
 
     private fun extractProductName(text: String): String? {

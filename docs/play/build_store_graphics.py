@@ -35,9 +35,9 @@ TEAL = ("#0F6E6A", "#0A4643", "#FFFFFF", "#CFEAE3")
 SCREENS = [
     ("01_home", "home", "Every delivery<br>in one place", "Built for couriers across India", TEAL),
     ("02_detail", "detail", "See where your<br>package is", "Status, location and expected delivery", LIGHT),
-    ("03_timeline", "timeline", "Follow the<br>whole journey", "Every facility scan, in plain language", LIGHT),
+    ("03_timeline", "timeline", "Follow the<br>whole journey", "Every scan, in plain language", LIGHT),
     ("04_add", "add", "Paste or share<br>to track", "Pracely finds the courier for you", LIGHT),
-    ("05_insights", "insights", "Know how long<br>deliveries take", "Insights worked out on your phone", LIGHT),
+    ("05_insights", "insights", "Know how long<br>deliveries take", "For each courier, worked out on your phone", LIGHT),
     ("06_privacy", "privacy", "Your history stays<br>on your phone", "No account. No ads. No analytics.", TEAL),
 ]
 

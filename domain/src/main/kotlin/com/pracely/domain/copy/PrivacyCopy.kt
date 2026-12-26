@@ -37,12 +37,6 @@ object PrivacyCopy {
 
     /** What stays and what leaves, in the order it is shown. Keep in step with PRIVACY.md. */
     val DATA_FLOWS = listOf(STAYS_ON_PHONE, SENT_TO_COURIERS, SENT_TO_MAP)
-
-    /** Detail footer differentiator — Android + privacy identity. */
-    const val DETAIL_FOOTER_TRUST =
-        "Your shipment history stays on this phone. No account. No cloud. No ads."
-    const val LAST_REFRESHED = "Last refreshed"
-    const val PRIVATE_STORED = "Private · Stored only on this device"
 }
 
 data class PrivacyFact(val title: String, val detail: String)

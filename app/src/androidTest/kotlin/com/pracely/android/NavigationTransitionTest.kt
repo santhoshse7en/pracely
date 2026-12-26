@@ -79,11 +79,12 @@ class NavigationTransitionTest {
 
     /** Leaves the new package's detail screen open. */
     private fun savePackage() {
+        composeRule.dismissCopiedNumber()
         composeRule.onNodeWithTag("fab_track").performClick()
         composeRule.onNodeWithText("Tracking number").performTextInput(TEST_NUMBER)
         composeRule.onNodeWithText("Track package").performClick()
         composeRule.waitUntil(TIMEOUT_MS) {
-            composeRule.onAllNodesWithText("Tracking ID").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("Tap to copy", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
@@ -108,7 +109,7 @@ class NavigationTransitionTest {
 
     /** Existing in the tree is not enough: a screen stuck at alpha 0 still exists. */
     private fun assertHomeIsVisible() {
-        composeRule.onNodeWithText("Deliveries").assertExists()
+        composeRule.onNodeWithContentDescription("Search packages").assertExists()
         val pixels = composeRule.onRoot().captureToImage().toPixelMap()
         val colors = buildSet {
             for (y in 0 until pixels.height step SAMPLE_STEP) {

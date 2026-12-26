@@ -75,7 +75,7 @@ object PackageIntelligence {
         return PackageIdentity(
             kind = PackageKind.GENERIC,
             emoji = "📦",
-            label = courierLabel?.let { "$it Shipment" } ?: "Your package",
+            label = courierLabel?.let { "$it package" } ?: "Your package",
         )
     }
 

@@ -4,6 +4,7 @@ import com.pracely.domain.courier.CourierRegistry
 import com.pracely.domain.courier.DetectionConfidence
 import com.pracely.domain.extraction.ShipmentCandidate
 import com.pracely.domain.extraction.ShipmentExtractor
+import com.pracely.domain.merchant.MerchantId
 import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.TrackingNumber
 import javax.inject.Inject
@@ -13,6 +14,11 @@ data class ClipboardSuggestion(
     val text: String,
     val label: String,
     val trackingNumber: TrackingNumber,
+    /** Only when we are certain, so it can be tracked without asking anything else. */
+    val courierId: CourierId? = null,
+    val title: String? = null,
+    val merchantId: MerchantId? = null,
+    val orderId: String? = null,
 )
 
 /** Decides whether copied text is worth a suggestion. Works on the device only. */
@@ -28,7 +34,7 @@ class ClipboardSuggester @Inject constructor(
         val number = candidate.trackingNumber.takeIf { text.length > SHORT_TEXT_LENGTH }
             ?: text.takeIf { it.matches(TRACKING_LIKE) }?.let(::TrackingNumber)
             ?: return null
-        return ClipboardSuggestion(text, label(text, candidate), number)
+        return suggestion(text, candidate, number)
     }
 
     /**
@@ -45,8 +51,18 @@ class ClipboardSuggester @Inject constructor(
             !AadhaarNumber.matches(number.value)
         val isPhoneNumber = number.value.matches(INDIAN_MOBILE)
         if (isPhoneNumber || (!isCertain && !isDeliveryMessage)) return null
-        return ClipboardSuggestion(text, label(text, candidate), number)
+        return suggestion(text, candidate, number)
     }
+
+    private fun suggestion(text: String, candidate: ShipmentCandidate, number: TrackingNumber) = ClipboardSuggestion(
+        text = text,
+        label = label(text, candidate),
+        trackingNumber = number,
+        courierId = candidate.courierId.takeIf { candidate.courierConfidence == DetectionConfidence.HIGH },
+        title = candidate.suggestedTitle,
+        merchantId = candidate.merchant?.id,
+        orderId = candidate.orderId,
+    )
 
     /** Names the shop or courier when known, so the offer reads as intentional. */
     private fun label(text: String, candidate: ShipmentCandidate): String {

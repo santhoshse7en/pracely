@@ -63,11 +63,11 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Universal paste | ✅ SMS / URL / AWB via `ShipmentExtractor` |
 | Courier detect | ✅ Heuristics + confirm; merchant tie-break |
 | Timeline | ✅ Canonical statuses + human scan copy |
-| Journey replay | ✅ Detail `JourneyPanel` + in-app facility map (MapLibre) + Open in Maps (external) |
-| Organization | ✅ Favorites + Active/Completed/Favorites/**Archived** |
+| Journey replay | ✅ In-app facility map (MapLibre) + Open in Maps (external) |
+| Organization | ✅ Home by arrival day; All packages with Finished/Favorites/**Archived** |
 | Search | ⚠️ In-memory multi-field — **not FTS yet** |
 | Detail actions | ✅ Copy, share, open site, mark delivered, rename, archive, notify toggle |
-| Delivery Insights | ✅ On-device stats (progressive unlock) |
+| Delivery times | ✅ Average per courier, on the phone |
 | Scanner | ❌ Not implemented |
 | Notifications | ✅ Milestones/exceptions; grouping; lock-screen redaction |
 | Background refresh | ✅ WorkManager periodic + parallel per-courier coordinator; frequency in Settings |

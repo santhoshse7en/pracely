@@ -46,7 +46,7 @@ data class Shipment(
 
 /**
  * The thing people remember — product name first, never the AWB.
- * Infers "Credit Card" / "Amazon Order" / "Blue Dart Shipment" when the title
+ * Infers "Credit Card" / "Amazon Order" / "Blue Dart package" when the title
  * is blank, a generic placeholder, or courier facility jargon. The user's own note
  * is left out: "call my phone first" must not turn the package into a phone.
  */

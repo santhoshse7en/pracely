@@ -46,7 +46,7 @@ private const val SOURCE_AHEAD = "pracely-route-ahead"
 private const val SOURCE_STOPS = "pracely-stops"
 private const val LAYER_DONE = "pracely-line-done"
 private const val LAYER_AHEAD = "pracely-line-ahead"
-internal const val LAYER_HALO = "pracely-stop-halo"
+private const val LAYER_HALO = "pracely-stop-halo"
 private const val LAYER_DOTS = "pracely-stop-dots"
 private const val LAYER_ICONS = "pracely-stop-icons"
 private const val LAYER_LABELS = "pracely-stop-labels"
@@ -65,7 +65,6 @@ internal fun applyJourneyLayers(
     allStops: List<JourneyStop>,
     highlightIndex: Int,
     colors: JourneyLayerColors,
-    compactLabels: Boolean,
 ) {
     if (style.getSource(SOURCE_STOPS) != null) return
 
@@ -73,9 +72,8 @@ internal fun applyJourneyLayers(
     style.addSource(GeoJsonSource(SOURCE_STOPS, stopFeatureCollection(allStops, highlightIndex)))
     addHaloLayer(style, colors)
     addDotsLayer(style, colors)
-    // Kind glyphs on top of circles (fullscreen). Compact/embedded keeps circles + current label.
-    if (!compactLabels) addIconsLayer(style)
-    addLabelsLayer(style, colors, compactLabels)
+    addIconsLayer(style)
+    addLabelsLayer(style, colors)
 }
 
 private fun addRouteLayers(style: Style, plottable: List<JourneyStop>, colors: JourneyLayerColors) {
@@ -120,7 +118,7 @@ private fun addRouteLayers(style: Style, plottable: List<JourneyStop>, colors: J
 }
 
 private fun addHaloLayer(style: Style, colors: JourneyLayerColors) {
-    // Soft glow under the current facility only.
+    // Marks the newest scan only.
     style.addLayer(
         CircleLayer(LAYER_HALO, SOURCE_STOPS).withProperties(
             circleRadius(22f),
@@ -217,20 +215,10 @@ private fun addIconsLayer(style: Style) {
     )
 }
 
-private fun addLabelsLayer(style: Style, colors: JourneyLayerColors, compactLabels: Boolean) {
-    val labelExpr = if (compactLabels) {
-        Expression.match(
-            Expression.get("state"),
-            Expression.literal("current"),
-            Expression.get("label"),
-            Expression.literal(""),
-        )
-    } else {
-        Expression.get("name")
-    }
+private fun addLabelsLayer(style: Style, colors: JourneyLayerColors) {
     style.addLayer(
         SymbolLayer(LAYER_LABELS, SOURCE_STOPS).withProperties(
-            textField(labelExpr),
+            textField(Expression.get("name")),
             textSize(
                 Expression.match(
                     Expression.get("state"),
@@ -243,8 +231,8 @@ private fun addLabelsLayer(style: Style, colors: JourneyLayerColors, compactLabe
             textHaloColor(colors.halo),
             textHaloWidth(1.4f),
             textOffset(arrayOf(0f, 2.1f)),
-            textAllowOverlap(compactLabels),
-            textIgnorePlacement(compactLabels),
+            textAllowOverlap(false),
+            textIgnorePlacement(false),
         ),
     )
 }
@@ -267,10 +255,6 @@ private fun stopFeatureCollection(
         }
         Feature.fromGeometry(Point.fromLngLat(p.longitude, p.latitude)).also { feature ->
             feature.addStringProperty("name", stop.label)
-            feature.addStringProperty(
-                "label",
-                if (state == "current") "Current facility" else stop.label,
-            )
             feature.addStringProperty("state", state)
             feature.addStringProperty("icon", iconKey(stop.kind, current = state == "current"))
         }

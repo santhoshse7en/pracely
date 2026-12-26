@@ -4,99 +4,81 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pracely.android.ui.clipboard.ClipboardSuggestion
-import com.pracely.android.ui.component.ClipboardBanner
-import com.pracely.android.ui.component.CourierOption
 import com.pracely.android.ui.component.CourierPickerSheet
 import com.pracely.android.ui.notification.needsNotificationPermission
+import com.pracely.core.ui.component.Board
 import com.pracely.core.ui.component.CourierLogo
-import com.pracely.core.ui.component.IconText
-import com.pracely.core.ui.component.PackageKindAvatar
-import com.pracely.core.ui.component.rememberIdleMotion
+import com.pracely.core.ui.component.Dock
+import com.pracely.core.ui.component.MainButton
+import com.pracely.core.ui.component.ReadableColumn
+import com.pracely.core.ui.theme.PracelyMotion
+import com.pracely.core.ui.theme.PracelySpacing
+import com.pracely.core.ui.theme.PracelyThemeTokens
 import com.pracely.core.ui.theme.inPhoneFont
-import com.pracely.domain.intelligence.PackageIntelligence
-import com.pracely.domain.merchant.Merchant
-import com.pracely.domain.merchant.displayLabel
+import com.pracely.core.ui.theme.withEvenFigures
 import com.pracely.domain.model.CourierId
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
+/** Paste a number, see whose it is, track it. Naming the package is optional and never in the way. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddShipmentRoute(
@@ -105,37 +87,14 @@ fun AddShipmentRoute(
     viewModel: AddShipmentViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val keyboard = LocalSoftwareKeyboardController.current
+    var courierSheet by rememberSaveable { mutableStateOf<CourierSheet?>(null) }
 
-    var clipboardSuggestion by remember { mutableStateOf<ClipboardSuggestion?>(null) }
-    var showCourierSheet by remember { mutableStateOf(false) }
-    var showAdvanced by remember { mutableStateOf(false) }
-    var showHowItWorks by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        clipboardSuggestion = clipboard.getText()?.text?.let(viewModel::clipboardSuggestion)
+    LaunchedEffect(uiState.selectedCourierId, uiState.courierDetected) {
+        if (uiState.courierDetected) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
-
-    LaunchedEffect(clipboardSuggestion) {
-        if (clipboardSuggestion == null) return@LaunchedEffect
-        delay(6_000)
-        clipboardSuggestion = null
-    }
-
-    LaunchedEffect(uiState.packageName) {
-        if (uiState.packageName.isNotBlank()) showAdvanced = true
-    }
-
-    val detected = uiState.courierDetected
-    LaunchedEffect(detected, uiState.selectedCourierId) {
-        if (detected && uiState.trackingNumber.isNotBlank()) {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        }
-    }
-
     LaunchedEffect(Unit) {
         viewModel.effects.collectLatest { effect ->
             when (effect) {
@@ -147,596 +106,263 @@ fun AddShipmentRoute(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { viewModel.save() }
-    val trackPackage = {
+    val save = {
         if (needsNotificationPermission(context)) {
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             viewModel.save()
         }
     }
-    val onSaveClick = {
+    val canTrack = uiState.trackingNumber.isNotBlank() && !uiState.isSaving
+    val onTrack = {
         keyboard?.hide()
-        if (uiState.selectedCourierId == null) showCourierSheet = true else trackPackage()
+        if (uiState.selectedCourierId == null) courierSheet = CourierSheet.TO_TRACK else save()
     }
 
-    val trackingBlank = uiState.trackingNumber.isBlank()
-    val canTrack = !uiState.isSaving && uiState.trackingNumber.isNotBlank()
-    val showReadyCue = canTrack && uiState.selectedCourierId != null &&
-        (detected || uiState.merchant != null)
-
-    Box(Modifier.fillMaxSize()) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {},
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                        }
-                    },
-                )
-            },
-        ) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Column {
-                    Text(
-                        text = "Follow a package",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.semantics { heading() },
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Track a package") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+        },
+        bottomBar = { Dock { MainButton("Track package", onTrack, enabled = canTrack) } },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            ReadableColumn(Modifier.padding(vertical = PracelySpacing.xs)) {
+                Column(verticalArrangement = Arrangement.spacedBy(PracelySpacing.md)) {
+                    NumberBoard(
+                        uiState = uiState,
+                        suggest = viewModel::clipboardSuggestion,
+                        onNumber = viewModel::onTrackingNumberChanged,
+                        onPaste = { viewModel.onUniversalInput(it.text) },
+                        onCourier = viewModel::selectCourier,
+                        onAllCouriers = {
+                            keyboard?.hide()
+                            courierSheet = CourierSheet.TO_CHOOSE
+                        },
+                        onDone = { if (canTrack) onTrack() },
+                        modifier = Modifier.padding(horizontal = PracelySpacing.md),
                     )
-                    Spacer(Modifier.height(6.dp))
-                    IconText(
-                        icon = Icons.Outlined.Lock,
-                        text = "Private by default",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(2.dp))
+                    PackageNameField(uiState, viewModel::onPackageNameChanged)
                     Text(
-                        text = "Paste a tracking number, link, or share a delivery SMS.",
+                        "Only the tracking number is sent, to the courier.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = PracelySpacing.screen),
                     )
                 }
-
-                Spacer(Modifier.height(4.dp))
-
-                OutlinedTextField(
-                    value = uiState.trackingNumber,
-                    onValueChange = viewModel::onTrackingNumberChanged,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Tracking number") },
-                    placeholder = { Text("Paste tracking number") },
-                    shape = MaterialTheme.shapes.large,
-                    singleLine = true,
-                    isError = uiState.error != null,
-                    supportingText = uiState.error?.let { { Text(it) } },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            if (canTrack) onSaveClick()
-                        },
-                    ),
-                )
-
-                val suggestion = clipboardSuggestion
-                AnimatedVisibility(
-                    visible = trackingBlank && suggestion != null,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    if (suggestion != null) {
-                        ClipboardBanner(
-                            label = suggestion.label,
-                            actionLabel = "Paste",
-                            onAction = {
-                                viewModel.onUniversalInput(suggestion.text)
-                                clipboardSuggestion = null
-                            },
-                            onDismiss = { clipboardSuggestion = null },
-                        )
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = trackingBlank && suggestion == null,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                ) {
-                    EmptyAddHint()
-                }
-
-                AnimatedVisibility(
-                    visible = !trackingBlank,
-                    enter = fadeIn(tween(220)) + slideInVertically(
-                        animationSpec = tween(280, easing = FastOutSlowInEasing),
-                    ) { it / 6 },
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    val courierId = uiState.selectedCourierId
-                    if (courierId != null) {
-                        CourierDetectionCard(
-                            courierId = courierId,
-                            courierName = uiState.selectedCourierName.orEmpty(),
-                            detected = detected,
-                            onChangeClick = { showCourierSheet = true },
-                        )
-                    } else {
-                        UndetectedCourierPrompt(
-                            likelyCouriers = uiState.likelyCouriers,
-                            onChoose = { showCourierSheet = true },
-                        )
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = !trackingBlank && uiState.merchant != null,
-                    enter = fadeIn(tween(280, delayMillis = 80)) +
-                        slideInVertically(tween(300)) { it / 5 },
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    uiState.merchant?.let { MerchantCard(merchant = it, orderId = uiState.orderId) }
-                }
-
-                AnimatedVisibility(
-                    visible = showReadyCue,
-                    enter = fadeIn(tween(220, delayMillis = 120)),
-                    exit = fadeOut(),
-                ) {
-                    DetectionReadyCue(
-                        courierDetected = detected,
-                        merchantDetected = uiState.merchant != null,
-                    )
-                }
-
-                Spacer(Modifier.height(4.dp))
-
-                TrackPackageButton(
-                    enabled = canTrack,
-                    onClick = onSaveClick,
-                )
-
-                CompactPrivacyLine()
-
-                ExpandSection(
-                    title = "Advanced",
-                    subtitle = if (!showAdvanced) "Package name" else null,
-                    expanded = showAdvanced,
-                    onToggle = { showAdvanced = !showAdvanced },
-                ) {
-                    val nameExamples = remember {
-                        listOf("New phone", "Laptop", "Shoes", "Gift for Mom")
-                    }
-                    var exampleIndex by remember { mutableIntStateOf(0) }
-                    LaunchedEffect(showAdvanced) {
-                        if (!showAdvanced) return@LaunchedEffect
-                        while (true) {
-                            delay(2_800)
-                            exampleIndex = (exampleIndex + 1) % nameExamples.size
-                        }
-                    }
-                    OutlinedTextField(
-                        value = uiState.packageName,
-                        onValueChange = viewModel::onPackageNameChanged,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Package name (optional)") },
-                        placeholder = { Text(nameExamples[exampleIndex]) },
-                        shape = MaterialTheme.shapes.large,
-                        singleLine = true,
-                        supportingText = {
-                            Text("Name it after what you ordered — easier to spot than a number")
-                        },
-                    )
-                }
-
-                ExpandSection(
-                    title = "How it works",
-                    subtitle = null,
-                    expanded = showHowItWorks,
-                    onToggle = { showHowItWorks = !showHowItWorks },
-                ) {
-                    HowItWorksBody()
-                }
-
-                Spacer(Modifier.height(12.dp))
             }
         }
+    }
 
-        if (showCourierSheet) {
-            CourierPickerSheet(
-                couriers = viewModel.couriers,
-                selectedId = uiState.selectedCourierId,
-                likely = uiState.likelyCouriers,
-                onSelect = { id ->
-                    viewModel.selectCourier(id)
-                    showCourierSheet = false
-                },
-                onDismiss = { showCourierSheet = false },
-            )
-        }
+    courierSheet?.let { sheet ->
+        CourierPickerSheet(
+            couriers = viewModel.couriers,
+            selectedId = uiState.selectedCourierId,
+            likely = uiState.likelyCouriers,
+            onSelect = { id ->
+                viewModel.selectCourier(id)
+                courierSheet = null
+                // They had already pressed Track; the courier was the only thing missing.
+                if (sheet == CourierSheet.TO_TRACK) save()
+            },
+            onDismiss = { courierSheet = null },
+        )
     }
 }
 
+private enum class CourierSheet { TO_CHOOSE, TO_TRACK }
+
 @Composable
-private fun TrackPackageButton(
-    enabled: Boolean,
-    onClick: () -> Unit,
+private fun NumberBoard(
+    uiState: AddShipmentUiState,
+    suggest: (String) -> ClipboardSuggestion?,
+    onNumber: (String) -> Unit,
+    onPaste: (ClipboardSuggestion) -> Unit,
+    onCourier: (CourierId) -> Unit,
+    onAllCouriers: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.98f else 1f,
-        animationSpec = tween(120),
-        label = "trackPress",
-    )
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interaction,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .scale(scale),
-    ) {
-        Text(
-            text = "Track package",
-            style = MaterialTheme.typography.titleMedium.inPhoneFont(),
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.size(4.dp))
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-        )
+    val clipboard = LocalClipboardManager.current
+    val focus = remember { FocusRequester() }
+    var copied by remember { mutableStateOf<ClipboardSuggestion?>(null) }
+    val isEmpty = uiState.trackingNumber.isBlank()
+    LaunchedEffect(Unit) {
+        if (!isEmpty) return@LaunchedEffect
+        copied = clipboard.getText()?.text?.let(suggest)
+        // With something to paste, a keyboard would only cover it.
+        if (copied == null) focus.requestFocus()
     }
-}
 
-@Composable
-private fun DetectionReadyCue(
-    courierDetected: Boolean,
-    merchantDetected: Boolean,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        if (courierDetected) {
-            AnimatedVisibility(
-                visible = true,
-                enter = fadeIn(tween(180)) + slideInVertically { it / 3 },
-            ) {
-                IconText(
-                    icon = Icons.Outlined.Check,
-                    text = "Courier detected",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-        if (merchantDetected) {
-            AnimatedVisibility(
-                visible = true,
-                enter = fadeIn(tween(180, delayMillis = 80)) + slideInVertically { it / 3 },
-            ) {
-                IconText(
-                    icon = Icons.Outlined.Check,
-                    text = "Merchant detected",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-        AnimatedVisibility(
-            visible = true,
-            enter = fadeIn(tween(200, delayMillis = 140)),
-        ) {
-            Text(
-                text = "Ready to track",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-    }
-}
-
-@Composable
-private fun UndetectedCourierPrompt(
-    likelyCouriers: List<CourierOption>,
-    onChoose: () -> Unit,
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onChoose),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (likelyCouriers.isEmpty()) "Couldn't detect the courier" else "Which courier is it?",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = likelyCouriersLine(likelyCouriers),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Icon(
-                imageVector = Icons.Filled.KeyboardArrowDown,
-                contentDescription = "Choose courier",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-private fun likelyCouriersLine(likely: List<CourierOption>): String {
-    val names = likely.map { it.name }
-    return when (names.size) {
-        0 -> "Choose courier"
-        1 -> "Likely ${names[0]}"
-        2 -> "Likely ${names[0]} or ${names[1]}"
-        else -> "Likely ${names[0]}, ${names[1]} or ${names.size - 2} more"
-    }
-}
-
-@Composable
-private fun EmptyAddHint() {
-    val offsetY by rememberIdleMotion(
-        initialValue = 0f,
-        targetValue = -5f,
-        restingValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1_700, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "emptyOffset",
-    )
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(y = offsetY.dp)
-                .size(56.dp)
-                .background(
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                    CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Inventory2,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp),
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = "Paste a tracking number",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = "or share a delivery SMS to Pracely",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun CompactPrivacyLine() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        IconText(
-            icon = Icons.Outlined.Lock,
-            text = "Only the tracking number is sent, to the courier.",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun ExpandSection(
-    title: String,
-    subtitle: String?,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
+    Board(modifier) {
+        OutlinedTextField(
+            value = uiState.trackingNumber,
+            onValueChange = onNumber,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .semantics { stateDescription = if (expanded) "Expanded" else "Collapsed" }
-                .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                    )
+                .focusRequester(focus),
+            label = { Text("Tracking number") },
+            textStyle = MaterialTheme.typography.titleLarge.withEvenFigures(),
+            singleLine = true,
+            isError = uiState.error != null,
+            supportingText = uiState.error?.let { { Text(it) } },
+            trailingIcon = if (isEmpty) {
+                null
+            } else {
+                {
+                    IconButton(onClick = { onNumber("") }) {
+                        Icon(Icons.Outlined.Close, contentDescription = "Clear tracking number")
+                    }
                 }
+            },
+            shape = MaterialTheme.shapes.medium,
+            colors = boardFieldColors(),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters,
+                autoCorrectEnabled = false,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+        )
+        val offer = copied
+        when {
+            isEmpty && offer != null -> PasteOffer(offer) {
+                onPaste(offer)
+                copied = null
             }
-            Icon(
-                imageVector = if (expanded) {
-                    Icons.Filled.KeyboardArrowUp
-                } else {
-                    Icons.Filled.KeyboardArrowDown
-                },
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            isEmpty -> Text(
+                "A courier link or a whole delivery message works too. From another app, share it to Pracely.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = PracelyThemeTokens.board.quiet,
             )
+            else -> CourierLine(uiState, onCourier, onAllCouriers)
         }
         AnimatedVisibility(
-            visible = expanded,
-            enter = fadeIn(tween(180)) + expandVertically(tween(220, easing = FastOutSlowInEasing)),
-            exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
+            visible = !isEmpty && uiState.merchant != null,
+            enter = fadeIn(PracelyMotion.effects()) + expandVertically(PracelyMotion.spatial()),
+            exit = fadeOut(PracelyMotion.effects()) + shrinkVertically(PracelyMotion.spatial()),
         ) {
-            content()
+            Text(
+                listOfNotNull(
+                    uiState.merchant?.displayName?.let { "From $it" },
+                    uiState.orderId?.let { "Order $it" },
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = PracelyThemeTokens.board.quiet,
+            )
         }
     }
 }
 
 @Composable
-private fun HowItWorksBody() {
-    Column(
+private fun PasteOffer(offer: ClipboardSuggestion, onPaste: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(PracelySpacing.xs)) {
+        Text(offer.label, style = MaterialTheme.typography.bodyLarge)
+        Button(
+            onClick = onPaste,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = PracelyThemeTokens.board.ink,
+                contentColor = PracelyThemeTokens.board.surface,
+            ),
+        ) {
+            Icon(Icons.Outlined.ContentPaste, contentDescription = null, Modifier.padding(end = PracelySpacing.xs))
+            Text("Paste it")
+        }
+    }
+}
+
+/** The courier when one is certain or chosen; otherwise the likely ones, one tap each. */
+@Composable
+private fun CourierLine(
+    uiState: AddShipmentUiState,
+    onCourier: (CourierId) -> Unit,
+    onAllCouriers: () -> Unit,
+) {
+    val boardButton = ButtonDefaults.outlinedButtonColors(contentColor = LocalContentColor.current)
+    val courierId = uiState.selectedCourierId
+    if (courierId != null) {
+        Row(
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PracelySpacing.sm),
+        ) {
+            CourierLogo(courierId = courierId, size = 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(uiState.selectedCourierName.orEmpty(), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (uiState.courierDetected) "Recognized from the number" else "Chosen by you",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PracelyThemeTokens.board.quiet,
+                )
+            }
+            TextButton(onClick = onAllCouriers, colors = boardButton) { Text("Change") }
+        }
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(PracelySpacing.xs)) {
+        Text("Which courier is it?", style = MaterialTheme.typography.titleMedium.inPhoneFont())
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(PracelySpacing.xs)) {
+            uiState.likelyCouriers.take(MAX_LIKELY).forEach { courier ->
+                OutlinedButton(onClick = { onCourier(courier.id) }, colors = boardButton) { Text(courier.name) }
+            }
+            TextButton(onClick = onAllCouriers, colors = boardButton) {
+                Text(if (uiState.likelyCouriers.isEmpty()) "Choose courier" else "Another courier")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PackageNameField(uiState: AddShipmentUiState, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = uiState.packageName,
+        onValueChange = onChange,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            text = "• Paste a tracking number or link\n" +
-                "• Or Share a delivery message from Messages → Pracely\n" +
-                "• Courier, AWB, merchant & order ID — extracted on-device",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = "No SMS permission. Your inbox is never scanned.",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
+            .padding(horizontal = PracelySpacing.screen),
+        label = { Text("What's inside? (optional)") },
+        placeholder = { Text("Running shoes") },
+        singleLine = true,
+        shape = MaterialTheme.shapes.medium,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = ImeAction.Done,
+        ),
+    )
 }
 
 @Composable
-private fun MerchantCard(
-    merchant: Merchant,
-    orderId: String?,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PackageKindAvatar(kind = PackageIntelligence.kindForCategory(merchant.category), size = 40.dp)
-            Spacer(Modifier.size(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = merchant.displayName,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = buildString {
-                        append(merchant.category.displayLabel())
-                        if (orderId != null) append(" · Order $orderId")
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
+private fun boardFieldColors(): TextFieldColors {
+    val board = PracelyThemeTokens.board
+    val error = board.status.failed
+    return OutlinedTextFieldDefaults.colors(
+        focusedTextColor = board.ink,
+        unfocusedTextColor = board.ink,
+        errorTextColor = board.ink,
+        cursorColor = board.ink,
+        errorCursorColor = board.ink,
+        focusedBorderColor = board.ink,
+        unfocusedBorderColor = board.quiet,
+        errorBorderColor = error,
+        focusedLabelColor = board.ink,
+        unfocusedLabelColor = board.quiet,
+        errorLabelColor = error,
+        errorSupportingTextColor = error,
+        focusedTrailingIconColor = board.ink,
+        unfocusedTrailingIconColor = board.ink,
+        errorTrailingIconColor = board.ink,
+    )
 }
 
-@Composable
-private fun CourierDetectionCard(
-    courierId: CourierId,
-    courierName: String,
-    detected: Boolean,
-    onChangeClick: (() -> Unit)? = null,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = if (detected) {
-            MaterialTheme.colorScheme.secondaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        },
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CourierLogo(courierId = courierId, size = 44.dp)
-            Spacer(Modifier.size(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = courierName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                if (detected) {
-                    AnimatedVisibility(
-                        visible = true,
-                        enter = scaleIn(tween(180)) + fadeIn(),
-                    ) {
-                        IconText(
-                            icon = Icons.Outlined.Check,
-                            text = "Auto detected",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                } else {
-                    Text(
-                        text = "Chosen by you",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (onChangeClick != null) {
-                TextButton(onClick = onChangeClick) {
-                    Text("Change")
-                }
-            }
-        }
-    }
-}
+private const val MAX_LIKELY = 4

@@ -1,8 +1,6 @@
-package com.pracely.android.feature.home
+package com.pracely.android.feature.packages
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.exponentialDecay
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,12 +24,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -43,12 +43,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.pracely.core.ui.theme.PracelyMotion
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sign
 
-/** One tappable button revealed behind a swiped card. */
+/** One tappable button revealed behind a swiped row. */
 data class SwipeAction(
     val icon: ImageVector,
     val label: String,
@@ -69,37 +70,29 @@ fun Modifier.swipeActionsForScreenReader(actions: List<SwipeAction>): Modifier =
     }
 }
 
-/**
- * Progressive iOS Mail-style reveal on the trailing (left-swipe) side:
- * little → favorite, more → delete, full swipe past the commit threshold →
- * delete fires immediately.
- */
 enum class SwipeRevealValue {
     LeadingRevealed,
     Centered,
-    TrailingPeek, // favorite only
-    TrailingActions, // favorite + delete
-    TrailingCommit, // past the point of no return
+    TrailingPeek, // the main action only
+    TrailingActions, // both
+    TrailingCommit, // far enough to run the main action on release
 }
 
 private val ACTION_WIDTH = 76.dp
 private val COMMIT_EXTRA = 56.dp
 
 /**
- * Apple-style swipe row with progressive trailing reveal and full-swipe commit.
- * Leading rail (right swipe) keeps multi-action buttons. Trailing (left swipe)
- * peeks Favorite first, then expands Delete; dragging past the commit anchor
- * triggers [onTrailingFullSwipe] and springs shut.
+ * A row with actions behind both edges. Swiping left shows [trailingMain] first, then
+ * [trailingMore]; swiping all the way runs [trailingMain], so it must be safe to do by accident.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SwipeActionsRow(
     leadingActions: List<SwipeAction>,
-    trailingPeek: SwipeAction?,
-    trailingDestructive: SwipeAction?,
+    trailingMain: SwipeAction,
+    trailingMore: SwipeAction,
     closeSignal: Boolean,
     onOpened: () -> Unit,
-    onTrailingFullSwipe: (() -> Unit)?,
     modifier: Modifier = Modifier,
     content: @Composable (isOpen: Boolean, requestClose: () -> Unit) -> Unit,
 ) {
@@ -108,14 +101,11 @@ fun SwipeActionsRow(
     val scope = rememberCoroutineScope()
 
     val leadingWidthPx = with(density) { (ACTION_WIDTH * leadingActions.size).toPx() }
-    val peekWidthPx = with(density) { if (trailingPeek != null) ACTION_WIDTH.toPx() else 0f }
-    val actionsWidthPx = with(density) {
-        val count = listOfNotNull(trailingPeek, trailingDestructive).size
-        (ACTION_WIDTH * count).toPx()
-    }
+    val peekWidthPx = with(density) { ACTION_WIDTH.toPx() }
+    val actionsWidthPx = with(density) { (ACTION_WIDTH * 2).toPx() }
     val commitWidthPx = with(density) { actionsWidthPx + COMMIT_EXTRA.toPx() }
 
-    val dragState = remember(leadingWidthPx, peekWidthPx, actionsWidthPx, commitWidthPx) {
+    val dragState = remember(leadingWidthPx, commitWidthPx) {
         AnchoredDraggableState(
             initialValue = SwipeRevealValue.Centered,
             anchors = DraggableAnchors {
@@ -123,22 +113,13 @@ fun SwipeActionsRow(
                     SwipeRevealValue.LeadingRevealed at leadingWidthPx
                 }
                 SwipeRevealValue.Centered at 0f
-                if (peekWidthPx > 0f) {
-                    SwipeRevealValue.TrailingPeek at -peekWidthPx
-                }
-                if (actionsWidthPx > peekWidthPx) {
-                    SwipeRevealValue.TrailingActions at -actionsWidthPx
-                }
-                if (onTrailingFullSwipe != null && commitWidthPx > actionsWidthPx) {
-                    SwipeRevealValue.TrailingCommit at -commitWidthPx
-                }
+                SwipeRevealValue.TrailingPeek at -peekWidthPx
+                SwipeRevealValue.TrailingActions at -actionsWidthPx
+                SwipeRevealValue.TrailingCommit at -commitWidthPx
             },
             positionalThreshold = { distance -> distance * 0.45f },
             velocityThreshold = { with(density) { 140.dp.toPx() } },
-            snapAnimationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMediumLow,
-            ),
+            snapAnimationSpec = PracelyMotion.spatial(),
             decayAnimationSpec = exponentialDecay(),
         )
     }
@@ -147,6 +128,7 @@ fun SwipeActionsRow(
         scope.launch { dragState.animateTo(SwipeRevealValue.Centered) }
     }
 
+    val currentMain by rememberUpdatedState(trailingMain)
     LaunchedEffect(dragState) {
         snapshotFlow { dragState.settledValue }
             .distinctUntilChanged()
@@ -155,7 +137,7 @@ fun SwipeActionsRow(
                     SwipeRevealValue.Centered -> Unit
                     SwipeRevealValue.TrailingCommit -> {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onTrailingFullSwipe?.invoke()
+                        currentMain.onClick()
                         dragState.animateTo(SwipeRevealValue.Centered)
                     }
                     else -> {
@@ -171,18 +153,20 @@ fun SwipeActionsRow(
         }
     }
 
-    val offset = dragState.requireOffset()
     val isOpen = dragState.settledValue != SwipeRevealValue.Centered
 
-    // While dragging past actions, stretch the delete rail so it feels like iOS.
-    val trailingStretch = if (offset < -actionsWidthPx && actionsWidthPx > 0f) {
-        abs(offset) - actionsWidthPx
-    } else {
-        0f
+    // Derived, so a drag moves the row without recomposing it on every frame.
+    val side by remember(dragState) { derivedStateOf { dragState.requireOffset().sign } }
+    val commitReady by remember(dragState) {
+        derivedStateOf { dragState.requireOffset() <= -commitWidthPx * 0.85f }
+    }
+    // Past both actions, the main one grows to show it will run.
+    val trailingStretch by remember(dragState) {
+        derivedStateOf { (-dragState.requireOffset() - actionsWidthPx).coerceAtLeast(0f) }
     }
 
     Box(modifier = modifier) {
-        if (offset > 0f && leadingActions.isNotEmpty()) {
+        if (side > 0f && leadingActions.isNotEmpty()) {
             ActionRail(
                 actions = leadingActions,
                 alignment = Alignment.CenterStart,
@@ -193,12 +177,12 @@ fun SwipeActionsRow(
                 modifier = Modifier.matchParentSize(),
             )
         }
-        if (offset < 0f && (trailingPeek != null || trailingDestructive != null)) {
+        if (side < 0f) {
             TrailingRail(
-                peek = trailingPeek,
-                destructive = trailingDestructive,
+                main = trailingMain,
+                more = trailingMore,
                 stretchPx = trailingStretch,
-                commitReady = abs(offset) >= commitWidthPx * 0.85f,
+                commitReady = commitReady,
                 onAction = { action ->
                     requestClose()
                     action.onClick()
@@ -208,7 +192,7 @@ fun SwipeActionsRow(
         }
         Box(
             modifier = Modifier
-                .offset { IntOffset(offset.roundToInt(), 0) }
+                .offset { IntOffset(dragState.requireOffset().roundToInt(), 0) }
                 .anchoredDraggable(dragState, Orientation.Horizontal),
         ) {
             content(isOpen, requestClose)
@@ -223,7 +207,7 @@ private fun ActionRail(
     onAction: (SwipeAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.clip(MaterialTheme.shapes.extraLarge), contentAlignment = alignment) {
+    Box(modifier = modifier, contentAlignment = alignment) {
         Row(modifier = Modifier.fillMaxHeight()) {
             actions.forEach { action ->
                 ActionCell(
@@ -238,32 +222,22 @@ private fun ActionRail(
 
 @Composable
 private fun TrailingRail(
-    peek: SwipeAction?,
-    destructive: SwipeAction?,
+    main: SwipeAction,
+    more: SwipeAction,
     stretchPx: Float,
     commitReady: Boolean,
     onAction: (SwipeAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.clip(MaterialTheme.shapes.extraLarge), contentAlignment = Alignment.CenterEnd) {
+    Box(modifier = modifier, contentAlignment = Alignment.CenterEnd) {
         Row(modifier = Modifier.fillMaxHeight()) {
-            if (peek != null) {
-                ActionCell(
-                    action = peek,
-                    width = ACTION_WIDTH,
-                    onClick = { onAction(peek) },
-                )
-            }
-            if (destructive != null) {
-                val stretchDp = with(LocalDensity.current) { stretchPx.toDp() }
-                ActionCell(
-                    action = destructive.copy(
-                        label = if (commitReady) "Release" else destructive.label,
-                    ),
-                    width = ACTION_WIDTH + stretchDp,
-                    onClick = { onAction(destructive) },
-                )
-            }
+            ActionCell(action = more, width = ACTION_WIDTH, onClick = { onAction(more) })
+            val stretch = with(LocalDensity.current) { stretchPx.toDp() }
+            ActionCell(
+                action = if (commitReady) main.copy(label = "Release") else main,
+                width = ACTION_WIDTH + stretch,
+                onClick = { onAction(main) },
+            )
         }
     }
 }
@@ -285,7 +259,7 @@ private fun ActionCell(
     ) {
         Icon(
             imageVector = action.icon,
-            contentDescription = action.label,
+            contentDescription = null,
             tint = action.contentColor,
         )
         Spacer(Modifier.height(4.dp))

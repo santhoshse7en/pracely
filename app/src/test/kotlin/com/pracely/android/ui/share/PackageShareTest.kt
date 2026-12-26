@@ -31,7 +31,7 @@ class PackageShareTest {
             Tracking 123456789012
 
             22 Jul 2026, 9:05 AM
-            Out with delivery partner
+            Out for delivery
             Almost home
 
             21 Jul 2026, 6:30 PM
