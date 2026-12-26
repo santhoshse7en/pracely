@@ -78,7 +78,7 @@ fun PackagesRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val shipments = viewModel.shipments.collectAsLazyPagingItems()
     val snackbar = remember { SnackbarHostState() }
-    val packages = rememberPackageListState(viewModel::courierName, viewModel::perform)
+    val packages = rememberPackageListState(viewModel::courierName, viewModel::isWebsiteOnly, viewModel::perform)
     val focus = remember { FocusRequester() }
     var focusWanted by rememberSaveable { mutableStateOf(startTyping) }
     LaunchedEffect(Unit) {
@@ -227,7 +227,7 @@ private fun LazyListScope.packageRows(
                 if (index > 0) {
                     Rule(
                         Modifier.padding(
-                            start = PracelySpacing.screen + PracelySpacing.leadingColumn + PracelySpacing.xs,
+                            start = PracelySpacing.screen + PracelySpacing.leadingColumn,
                             end = PracelySpacing.screen,
                         ),
                     )
@@ -236,6 +236,7 @@ private fun LazyListScope.packageRows(
                     PackageRow(
                         shipment = shipment,
                         courierName = packages.courierName(shipment.courierId),
+                        websiteOnly = packages.isWebsiteOnly(shipment.courierId),
                         onClick = onClick,
                         onLongClick = onHold,
                         modifier = row,

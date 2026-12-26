@@ -91,7 +91,7 @@ Courier-specific extra:
 | APK size (download) | Track in CI; justify jumps > **10%** |
 | Periodic work | ≥ **15 min** floor; batched |
 
-**Rules:** Baseline Profiles before public launch; R8 on release; no Coil decode storms (prefer vectors for courier marks).
+**Rules:** Baseline Profiles before public launch; R8 on release; no image loader; keep bundled courier icons small.
 
 ---
 

@@ -59,6 +59,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Stable
 class PackageListState(
     val courierName: (CourierId) -> String,
+    val isWebsiteOnly: (CourierId) -> Boolean,
     val perform: (suspend PackageActions.() -> Unit) -> Unit,
 ) {
     var openRow by mutableStateOf<ShipmentId?>(null)
@@ -247,5 +248,6 @@ private fun PackageMenuSheet(shipment: Shipment, state: PackageListState) {
 @Composable
 fun rememberPackageListState(
     courierName: (CourierId) -> String,
+    isWebsiteOnly: (CourierId) -> Boolean,
     perform: (suspend PackageActions.() -> Unit) -> Unit,
-): PackageListState = remember { PackageListState(courierName, perform) }
+): PackageListState = remember { PackageListState(courierName, isWebsiteOnly, perform) }

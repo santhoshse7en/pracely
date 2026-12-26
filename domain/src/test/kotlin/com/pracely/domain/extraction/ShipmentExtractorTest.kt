@@ -50,6 +50,7 @@ class ShipmentExtractorTest {
             fakeProvider(CourierId.Gati) { n ->
                 if (n.matches(Regex("^\\d{9}$"))) DetectionConfidence.MEDIUM else DetectionConfidence.NONE
             },
+            fakeProvider(CourierId.Zopoxo) { DetectionConfidence.NONE },
         )
 
         override fun all(): List<CourierProvider> = providers
@@ -63,6 +64,20 @@ class ShipmentExtractorTest {
     }
 
     private val extractor = ShipmentExtractor(registry)
+
+    @Test
+    fun ekartUpdateFromMyntra_ignoresTheAgentsPhoneAndPin() {
+        val candidate = extractor.extract(
+            "Ekart Update : Sample Cotton Shirt:B... with tracking ID MYEP0000000001 from Myntra, " +
+                "will be delivered by 11pm today by agent (08000000000, PIN 000)",
+        )
+
+        assertThat(candidate.trackingNumber).isEqualTo(TrackingNumber("MYEP0000000001"))
+        assertThat(candidate.courierId).isEqualTo(CourierId.Ekart)
+        assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
+        assertThat(candidate.merchant?.id).isEqualTo(MerchantId("myntra"))
+        assertThat(candidate.statusHint).isNotEqualTo(CanonicalStatus.DELIVERED)
+    }
 
     @Test
     fun ajioSms_extractsMerchantOrderAwbAndStatus() {
@@ -216,6 +231,33 @@ class ShipmentExtractorTest {
         ).forEach { (text, courier) ->
             val candidate = extractor.extract(text)
             assertThat(candidate.courierId).isEqualTo(courier)
+            assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
+        }
+    }
+
+    @Test
+    fun zopoxoLink_goesToTheCourierCarryingTheParcel() {
+        listOf(
+            "https://trackorder.zopoxo.com/#/tracking/order?awbnumber=D1000000001&guid=0000-01" to CourierId.Dtdc,
+            "Track your order: https://trackorder.zopoxo.com/#/tracking/order?awbnumber=D1000000001" to CourierId.Dtdc,
+            "Zopoxo update: AWB D1000000001 is on the way" to CourierId.Dtdc,
+            "Zopoxo update: 1234567890 was sent with Blue Dart" to CourierId.BlueDart,
+        ).forEach { (text, courier) ->
+            val candidate = extractor.extract(text)
+            assertThat(candidate.courierId).isEqualTo(courier)
+            assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
+        }
+    }
+
+    @Test
+    fun zopoxoLink_staysWithZopoxoWhenTheNumberDoesNotSettleTheCourier() {
+        listOf(
+            "https://trackorder.zopoxo.com/#/tracking/order?awbnumber=1234567890&guid=0000-01",
+            "Zopoxo update: AWB 1234567890 is on the way",
+        ).forEach { text ->
+            val candidate = extractor.extract(text)
+            assertThat(candidate.trackingNumber).isEqualTo(TrackingNumber("1234567890"))
+            assertThat(candidate.courierId).isEqualTo(CourierId.Zopoxo)
             assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
         }
     }

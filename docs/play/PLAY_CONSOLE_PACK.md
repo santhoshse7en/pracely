@@ -1,4 +1,4 @@
-# Play Console paste pack (v1.0.6)
+# Play Console paste pack
 
 Use this while creating the Play listing. Privacy pages are live.
 

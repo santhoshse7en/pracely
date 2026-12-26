@@ -32,11 +32,13 @@ object BlueDartStatusMapper {
 
             s.contains("out for delivery") -> CanonicalStatus.OUT_FOR_DELIVERY
 
-            // "Consignee Not Available", "Premises Closed", "Delivery Attempted".
+            // "Consignee Not Available", "Premises Closed", "Delivery Attempted",
+            // "Prohibited Area-Entry Restricted For Delivery".
             s.contains("consignee not available") || s.contains("premises closed") ||
                 s.contains("office closed") || s.contains("refused") ||
                 s.contains("undelivered") || s.contains("not delivered") ||
-                s.contains("attempt") ->
+                s.contains("attempt") || s.contains("prohibited area") ||
+                s.contains("entry restricted") ->
                 CanonicalStatus.FAILED
 
             // "Network Delay, Will Impact Timely Delivery".

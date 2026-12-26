@@ -180,6 +180,16 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun trackCopied_keepsTheArrivalTheMessagePromises() = runTest {
+        val vm = viewModel()
+        vm.checkClipboard(copied("Your Myntra order, tracking ID 123456789012, will be delivered tomorrow"))
+
+        vm.trackCopied()
+
+        assertEquals(1, writeRepository.addedArrivals.filterNotNull().size)
+    }
+
+    @Test
     fun trackCopied_withoutACertainCourier_asksOnAdd() = runTest {
         val message = "Your Nykaa order has been shipped. AWB: AB12345678"
         val vm = viewModel()

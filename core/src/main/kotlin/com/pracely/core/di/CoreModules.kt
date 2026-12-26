@@ -32,6 +32,7 @@ import com.pracely.courier.stcourier.StCourierCourierProvider
 import com.pracely.courier.trackon.TrackonCourierProvider
 import com.pracely.courier.valmo.ValmoCourierProvider
 import com.pracely.courier.xpressbees.XpressbeesCourierProvider
+import com.pracely.courier.zopoxo.ZopoxoCourierProvider
 import com.pracely.domain.courier.CourierRegistry
 import com.pracely.domain.extraction.ShipmentExtractor
 import com.pracely.domain.repository.RefreshCoordinator
@@ -164,6 +165,7 @@ object CourierBindingModule {
                 StCourierCourierProvider(),
                 TrackonCourierProvider(httpClient = okHttpClient, ioDispatcher = dispatchers.io),
                 IndiaPostCourierProvider(),
+                ZopoxoCourierProvider(httpClient = okHttpClient, ioDispatcher = dispatchers.io),
             ),
         )
     }

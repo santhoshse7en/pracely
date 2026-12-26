@@ -19,6 +19,7 @@ data class ClipboardSuggestion(
     val title: String? = null,
     val merchantId: MerchantId? = null,
     val orderId: String? = null,
+    val promisedArrivalEpochMillis: Long? = null,
 )
 
 /** Decides whether copied text is worth a suggestion. Works on the device only. */
@@ -32,7 +33,7 @@ class ClipboardSuggester @Inject constructor(
         val text = copied.trim()
         val candidate = extractor.extract(text)
         val number = candidate.trackingNumber.takeIf { text.length > SHORT_TEXT_LENGTH }
-            ?: text.takeIf { it.matches(TRACKING_LIKE) }?.let(::TrackingNumber)
+            ?: text.takeIf { it.matches(TRACKING_LIKE) }?.let(TrackingNumber::of)
             ?: return null
         return suggestion(text, candidate, number)
     }
@@ -41,10 +42,15 @@ class ClipboardSuggester @Inject constructor(
      * For Home: nobody asked, so only a number we are sure about or a real delivery message
      * counts. Passwords, codes and phone numbers must never look like a package, and a number
      * that could be a government ID needs a delivery message around it.
+     *
+     * "Today" in the message counts from when it was copied.
      */
-    fun suggestUnprompted(copied: String): ClipboardSuggestion? {
+    fun suggestUnprompted(
+        copied: String,
+        copiedAtEpochMillis: Long = System.currentTimeMillis(),
+    ): ClipboardSuggestion? {
         val text = copied.trim()
-        val candidate = extractor.extract(text)
+        val candidate = extractor.extract(text, copiedAtEpochMillis)
         val number = candidate.trackingNumber ?: return null
         val isDeliveryMessage = candidate.merchant != null || candidate.statusHint != null
         val isCertain = candidate.courierConfidence == DetectionConfidence.HIGH &&
@@ -62,6 +68,7 @@ class ClipboardSuggester @Inject constructor(
         title = candidate.suggestedTitle,
         merchantId = candidate.merchant?.id,
         orderId = candidate.orderId,
+        promisedArrivalEpochMillis = candidate.promisedArrivalEpochMillis,
     )
 
     /** Names the shop or courier when known, so the offer reads as intentional. */

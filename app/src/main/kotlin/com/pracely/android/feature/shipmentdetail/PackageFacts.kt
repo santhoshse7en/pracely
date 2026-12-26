@@ -3,6 +3,7 @@ package com.pracely.android.feature.shipmentdetail
 import com.pracely.domain.journey.JourneyPath
 import com.pracely.domain.journey.JourneyPathBuilder
 import com.pracely.domain.model.CanonicalStatus
+import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.ShipmentDetail
 import com.pracely.domain.model.TrackingEvent
@@ -10,6 +11,9 @@ import com.pracely.domain.model.canUnmarkDelivered
 
 private const val MARK_DELIVERED_AFTER_MS = 48L * 60 * 60 * 1000
 internal const val ERROR_UNSUPPORTED = "unsupported"
+
+/** The courier answered, but has nothing for this number. */
+internal const val ERROR_NOT_FOUND = "not_found"
 
 /** Everything the package screen shows, worked out once per change. */
 internal data class PackageFacts(
@@ -26,6 +30,10 @@ internal data class PackageFacts(
 ) {
     val eventsNewestFirst: List<TrackingEvent> = eventsChronological.asReversed()
     val onlyOnWebsite: Boolean = websiteOnly && eventsChronological.isEmpty()
+
+    /** Ekart's page comes up blank for a number its lookup doesn't know, so it isn't offered then. */
+    val websiteHasNothing: Boolean =
+        shipment.courierId == CourierId.Ekart && shipment.lastErrorCode == ERROR_NOT_FOUND
 
     /** Between two numbers, the old journey would be misleading. */
     val isSwitchingNumber: Boolean = redirectPhase != RedirectHandoffPhase.None

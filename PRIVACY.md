@@ -221,7 +221,7 @@ Generated on-device from diffs. May include courier + status + tracking # when n
 
 - Clipboard read only as a **user-visible assist on Add and Home**, while that screen is in front; comply with Android clipboard access expectations  
 - Home first checks what Android says about the copied item without opening it. It skips anything that isn't text, is marked sensitive or was copied over an hour ago, and reads each copied text once. It offers only a number it is sure about or a delivery message, and does nothing until the user taps "Track"  
-- Text shared via the system Share sheet (e.g. a delivery message from Messages) is parsed **entirely on-device** by the extraction engine; the raw text is processed in memory only — never transmitted, logged, or persisted. Only the fields the user confirms (tracking number, courier, merchant, order ID, title) are saved  
+- Text shared via the system Share sheet (e.g. a delivery message from Messages) is parsed **entirely on-device** by the extraction engine; the raw text is processed in memory only — never transmitted, logged, or persisted. Only the fields the user confirms (tracking number, courier, merchant, order ID, title) and the arrival date the message promises are saved  
 - **No SMS permissions. No inbox scanning.** Pracely does not request `READ_SMS`/`RECEIVE_SMS`. Discovery is Share sheet → clipboard assist on Add and Home → (future) opt-in notification listener  
 - Store / marketing must **not** say “SMS intelligence”; prefer **smart shipment detection** / **share or paste** so users and Play reviewers do not infer background SMS access  
 

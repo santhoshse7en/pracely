@@ -1,6 +1,6 @@
 # Checks to run on Windows before 2.0.0
 
-These couldn't be done on the Mac, either because its network inspects secure traffic (Zscaler) or because no phone is connected to it. Everything here is for the `develop` branch, commit `168442b` or later.
+These couldn't be done on the Mac, either because its network inspects secure traffic (Zscaler) or because they need a phone and real packages. Everything here is for the `develop` branch, after [pull request 6](https://github.com/santhoshse7en/pracely/pull/6) is merged into it.
 
 **Use a network without Zscaler or a company VPN.** Otherwise the same certificate errors appear and the results mean nothing.
 
@@ -15,7 +15,7 @@ These couldn't be done on the Mac, either because its network inspects secure tr
 | 5. Update and phone checks | Updating from 1.0.6 keeps everything, and the app behaves on a phone | PC, phone | Yes |
 | 6. Internal testing | The real Google Play update works | Phone, 2.0.0 uploaded | Yes, before Production |
 
-Parts 1 to 5 can be done now. Only part 6 has to wait until 2.0.0 is on Internal testing.
+Parts 1 to 5 can be done once that pull request is merged. Only part 6 has to wait until 2.0.0 is on Internal testing.
 
 ## Set up (once)
 
@@ -52,7 +52,7 @@ You can skip this part if [CI](https://github.com/santhoshse7en/pracely/actions/
 
 ## 2. Courier formats
 
-This asks 9 couriers about made-up numbers. No real number is needed.
+This asks 10 couriers about made-up numbers. No real number is needed.
 
 ```powershell
 $env:PRACELY_LIVE_COURIER_CHECK = "true"
@@ -82,14 +82,17 @@ Use the phone's mobile data. Add a current package for each courier, refresh it,
 
 | Courier | Courier detected or offered | Status matches website | Timeline matches website | Priority |
 |---|---|---|---|---|
-| Ekart | [ ] | [ ] | [ ] | **Must**: moved to a new address, never confirmed |
+| Ekart | [ ] | [ ] | [ ] | **Must**: moved to a new address, no real package found yet |
 | Trackon | [ ] | [ ] | [ ] | **Must**: never confirmed with a real package |
-| Shadowfax | [ ] | [ ] | [ ] | Should: no recorded test |
-| Delhivery | [ ] | [ ] | [ ] | Should: last tested in July, on an emulator |
-| Blue Dart | [ ] | [ ] | [ ] | Should: last tested in July, on an emulator |
+| Shadowfax | [ ] | [ ] | [ ] | Should: worked on a phone in December; repeat on the final version |
+| Delhivery | [ ] | [ ] | [ ] | Should: worked on a phone in December; repeat on the final version |
+| Blue Dart | [ ] | [ ] | [ ] | Should: worked on a phone in December; repeat on the final version |
+| Zopoxo | [ ] | [ ] | [ ] | Should: paste its tracking link. Pracely picks the courier carrying the parcel, or Zopoxo when the number doesn't show it |
 
 If you have no current Ekart or Trackon package, mark it "not tested". Its claim then has to come out of the [store listing](STORE_LISTING.md) before release.
 
+- [ ] A pasted Myntra delivery message adds the package with the arrival date it promises
+- [ ] A number typed in small letters shows in capitals, and adding it again says it's already there
 - [ ] DTDC, India Post, ST Courier and Xpressbees open the courier's website instead of claiming to update in the app
 
 ## 4. Journey map

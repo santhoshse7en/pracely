@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pracely.android.feature.packages.packageBoardLine
+import com.pracely.android.feature.packages.packageHeadline
 import com.pracely.android.feature.packages.packageRowTitle
 import com.pracely.android.feature.packages.packageStatusColor
 import com.pracely.android.ui.format.formatShortRelativeAgo
@@ -32,13 +33,11 @@ import com.pracely.core.ui.component.RouteLine
 import com.pracely.core.ui.theme.PracelySpacing
 import com.pracely.core.ui.theme.PracelyThemeTokens
 import com.pracely.domain.arrivals.ArrivalBoard
-import com.pracely.domain.arrivals.ArrivalBoardCopy
 import com.pracely.domain.arrivals.ArrivalGroup
 import com.pracely.domain.arrivals.DeliveryStep
 import com.pracely.domain.arrivals.showsRoute
 import com.pracely.domain.copy.ArrivalCopy
 import com.pracely.domain.insights.DeliveryInsightsBuilder
-import com.pracely.domain.journey.FacilityCatalog
 import com.pracely.domain.model.Shipment
 
 /** When, how far, what, who. [typicalHours] fills in when the courier gives no date. */
@@ -46,14 +45,8 @@ import com.pracely.domain.model.Shipment
 internal fun PackageBoard(facts: PackageFacts, typicalHours: Double?, modifier: Modifier = Modifier) {
     val shipment = facts.shipment
     val board = PracelyThemeTokens.board
-    val place = shipment.lastKnownLocation?.takeIf { it.isNotBlank() }?.let(FacilityCatalog::displayLabel)
     val words = remember(shipment) {
-        ArrivalBoardCopy.headline(
-            shipment.status,
-            shipment.etaEpochMillis,
-            place,
-            deliveredAtEpochMillis = shipment.deliveredAtEpochMillis,
-        )
+        packageHeadline(shipment, facts.courierName, facts.websiteOnly, shipment.deliveredAtEpochMillis)
     }
     val overline = remember(shipment) {
         ArrivalBoard.groupOf(shipment.status, shipment.etaEpochMillis)
@@ -70,7 +63,7 @@ internal fun PackageBoard(facts: PackageFacts, typicalHours: Double?, modifier: 
             }
             BoardHeadlineText(words.headline, words.detail ?: noDateDetail(facts, typicalHours))
         }
-        if (shipment.status.showsRoute) {
+        if (shipment.status.showsRoute && !facts.onlyOnWebsite) {
             RouteLine(
                 reached = DeliveryStep.reached(shipment.status),
                 color = packageStatusColor(shipment, plain = board.ink),
@@ -91,7 +84,7 @@ internal fun PackageBoard(facts: PackageFacts, typicalHours: Double?, modifier: 
                     if (facts.onlyOnWebsite) {
                         facts.courierName
                     } else {
-                        packageBoardLine(shipment, words.headline, facts.courierName)
+                        packageBoardLine(shipment, words.headline, facts.courierName, facts.websiteOnly)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = board.quiet,

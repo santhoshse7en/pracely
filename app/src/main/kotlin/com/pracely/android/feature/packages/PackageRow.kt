@@ -3,6 +3,7 @@ package com.pracely.android.feature.packages
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,16 +41,19 @@ import com.pracely.core.ui.theme.withEvenFigures
 import com.pracely.domain.arrivals.ArrivalBoardCopy
 import com.pracely.domain.arrivals.ArrivalDate
 import com.pracely.domain.arrivals.ArrivalGroup
+import com.pracely.domain.arrivals.BoardHeadline
 import com.pracely.domain.copy.HomeCardCopy
+import com.pracely.domain.journey.FacilityCatalog
 import com.pracely.domain.merchant.MerchantRegistry
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.Shipment
 
-/** One package as a line on the board: when, what, where, who. */
+/** One package as a line on the board: who carries it, what, where, when. */
 @Composable
 fun PackageRow(
     shipment: Shipment,
     courierName: String,
+    websiteOnly: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -70,41 +74,33 @@ fun PackageRow(
         .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
         .semantics(mergeDescendants = true) { if (selected) this.selected = true }
         .padding(horizontal = PracelySpacing.screen, vertical = PracelySpacing.sm)
-    if (isLargeText()) {
-        // A narrow column can't hold a date at this size, so it goes above.
-        Column(clickable, verticalArrangement = Arrangement.spacedBy(PracelySpacing.xxs)) {
-            if (date != null) {
+    val largeText = isLargeText()
+    Row(clickable, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(PracelySpacing.leadingColumn)) {
+            CourierLogo(courierId = shipment.courierId, size = 36.dp)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PracelySpacing.xxs)) {
+            // A narrow column can't hold a date at this size, so it goes above.
+            if (date != null && largeText) {
                 Text(
                     listOfNotNull(date.label, date.value).joinToString(" ").replaceFirstChar(Char::uppercase),
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
-            PackageRowText(shipment, courierName, highlight)
+            PackageRowText(shipment, courierName, websiteOnly, highlight)
         }
-    } else {
-        Row(clickable, verticalAlignment = Alignment.CenterVertically) {
-            LeadingColumn(shipment, date)
-            PackageRowText(shipment, courierName, highlight, Modifier.weight(1f))
-        }
+        if (date != null && !largeText) DateText(date, Modifier.padding(start = PracelySpacing.sm))
     }
 }
 
-/** When it arrives; when it arrived, for finished packages; the courier when nobody knows. */
+/** When it arrives, or when it arrived for finished packages. */
 @Composable
-private fun LeadingColumn(shipment: Shipment, date: ArrivalDate?) {
-    Column(Modifier.width(PracelySpacing.leadingColumn + PracelySpacing.xs)) {
-        if (date == null) {
-            CourierLogo(courierId = shipment.courierId, size = 36.dp)
-        } else {
-            DateText(date)
-        }
-    }
-}
-
-@Composable
-private fun DateText(date: ArrivalDate) {
+private fun DateText(date: ArrivalDate, modifier: Modifier = Modifier) {
     val spoken = listOfNotNull(date.label, date.value).joinToString(" ")
-    Column(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+    Column(
+        modifier.clearAndSetSemantics { contentDescription = spoken },
+        horizontalAlignment = Alignment.End,
+    ) {
         date.label?.let {
             Text(
                 it,
@@ -130,6 +126,7 @@ private fun DateText(date: ArrivalDate) {
 private fun PackageRowText(
     shipment: Shipment,
     courierName: String,
+    websiteOnly: Boolean,
     highlight: String,
     modifier: Modifier = Modifier,
 ) {
@@ -147,7 +144,7 @@ private fun PackageRowText(
             if (shipment.isFavorite) FavoriteMark()
         }
         Text(
-            packageStatusLine(shipment),
+            packageStatusLine(shipment, courierName, websiteOnly),
             style = MaterialTheme.typography.bodyMedium,
             color = packageStatusColor(shipment),
             maxLines = 2,
@@ -193,12 +190,28 @@ fun packageRowTitle(shipment: Shipment, courierName: String): String {
     return if (title.contains(shop, ignoreCase = true)) title else "$title · $shop"
 }
 
+/** Where to look, or what Pracely is waiting for, until the courier gives a status. Null once it has. */
+internal fun beforeFirstStatus(shipment: Shipment, courierName: String, websiteOnly: Boolean): String? = when {
+    shipment.status != CanonicalStatus.UNKNOWN || shipment.manualDelivered -> null
+    !shipment.lastKnownLocation.isNullOrBlank() -> null
+    websiteOnly -> "Track on $courierName's website"
+    else -> "Waiting for $courierName's first update"
+}
+
 /** What is happening and where; for a late package, the date it missed unless [withMissedDate] is off. */
-fun packageStatusLine(shipment: Shipment, withMissedDate: Boolean = true): String {
+fun packageStatusLine(
+    shipment: Shipment,
+    courierName: String,
+    websiteOnly: Boolean,
+    withMissedDate: Boolean = true,
+): String {
     val snapshot = HomeCardCopy.snapshot(shipment.status, shipment.lastKnownLocation)
     val overdue = HomeCardCopy.overdueLine(shipment.status, shipment.etaEpochMillis)
         .takeIf { withMissedDate && shipment.archivedAtEpochMillis == null && !shipment.manualDelivered }
-    val status = if (shipment.manualDelivered) "Delivered" else snapshot.statusLine
+    val status = when {
+        shipment.manualDelivered -> "Delivered"
+        else -> beforeFirstStatus(shipment, courierName, websiteOnly) ?: snapshot.statusLine
+    }
     return listOfNotNull(status, overdue ?: snapshot.locationLine).joinToString(" · ")
 }
 
@@ -233,9 +246,33 @@ private val quietStatuses = setOf(
     CanonicalStatus.CANCELLED,
 )
 
+/** The board's words, which say where to look while there is neither a date nor a status. */
+internal fun packageHeadline(
+    shipment: Shipment,
+    courierName: String,
+    websiteOnly: Boolean,
+    deliveredAtEpochMillis: Long? = null,
+): BoardHeadline {
+    val place = shipment.lastKnownLocation?.takeIf { it.isNotBlank() }?.let(FacilityCatalog::displayLabel)
+    return beforeFirstStatus(shipment, courierName, websiteOnly)
+        ?.takeIf { shipment.etaEpochMillis == null }
+        ?.let { BoardHeadline(it, null) }
+        ?: ArrivalBoardCopy.headline(
+            shipment.status,
+            shipment.etaEpochMillis,
+            place,
+            deliveredAtEpochMillis = deliveredAtEpochMillis,
+        )
+}
+
 /** Where and with whom, under a headline or label that may already have said the status. */
-internal fun packageBoardLine(shipment: Shipment, headline: String, courierName: String): String {
-    val status = packageStatusLine(shipment, withMissedDate = false)
+internal fun packageBoardLine(
+    shipment: Shipment,
+    headline: String,
+    courierName: String,
+    websiteOnly: Boolean,
+): String {
+    val status = packageStatusLine(shipment, courierName, websiteOnly, withMissedDate = false)
         .removePrefix(headline)
         .removePrefix(ArrivalGroup.OUT_FOR_DELIVERY.title)
         .removePrefix(" · ")

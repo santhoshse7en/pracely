@@ -185,16 +185,16 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
         title: String?,
         merchantId: MerchantId?,
         orderId: String?,
+        promisedArrivalEpochMillis: Long?,
     ): Outcome<ShipmentId> {
-        val normalized = TrackingNumber(trackingNumber.value.trim())
-        if (normalized.value.isBlank()) {
+        if (trackingNumber.value.isBlank()) {
             return Outcome.Failure(DomainError.Validation("Enter a tracking number"))
         }
         val now = System.currentTimeMillis()
         val id = ShipmentId(UUID.randomUUID().toString())
         val entity = Shipment(
             id = id,
-            trackingNumber = normalized,
+            trackingNumber = trackingNumber,
             courierId = courierId,
             title = title?.trim()?.ifBlank { null },
             merchantId = merchantId,
@@ -202,7 +202,7 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
             successorTrackingNumber = null,
             previousTrackingNumber = null,
             status = CanonicalStatus.UNKNOWN,
-            etaEpochMillis = null,
+            etaEpochMillis = promisedArrivalEpochMillis,
             isFavorite = false,
             notes = null,
             lastRefreshedAtEpochMillis = null,
@@ -220,22 +220,32 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
 
         // A replacement AWB must never spawn a second card: if another shipment
         // already owns this number as successor or previous, fold into it.
-        shipmentDao.findBySuccessor(courierId.value, normalized.value)?.let {
-            return Outcome.Success(ShipmentId(it.id))
+        shipmentDao.findBySuccessor(courierId.value, trackingNumber.value)?.let {
+            return alreadyTracked(it.id, promisedArrivalEpochMillis)
         }
-        shipmentDao.findByPrevious(courierId.value, normalized.value)?.let {
-            return Outcome.Success(ShipmentId(it.id))
+        shipmentDao.findByPrevious(courierId.value, trackingNumber.value)?.let {
+            return alreadyTracked(it.id, promisedArrivalEpochMillis)
+        }
+
+        // The unique index is case-sensitive, so it misses numbers older versions saved in small letters.
+        shipmentDao.findByTracking(trackingNumber.value, courierId.value)?.let {
+            return alreadyTracked(it.id, promisedArrivalEpochMillis)
         }
 
         // IGNORE + unique (courier_id, tracking_number) index resolves duplicate races
         // atomically: -1 means the shipment already exists, so return the existing id.
         val rowId = shipmentDao.insert(entity)
         if (rowId == -1L) {
-            val existing = shipmentDao.findByTracking(normalized.value, courierId.value)
+            val existing = shipmentDao.findByTracking(trackingNumber.value, courierId.value)
                 ?: return Outcome.Failure(DomainError.Unknown("Couldn't save shipment"))
-            return Outcome.Success(ShipmentId(existing.id))
+            return alreadyTracked(existing.id, promisedArrivalEpochMillis)
         }
         return Outcome.Success(id)
+    }
+
+    private suspend fun alreadyTracked(id: String, promisedArrivalEpochMillis: Long?): Outcome<ShipmentId> {
+        promisedArrivalEpochMillis?.let { shipmentDao.setPromisedArrival(id, it) }
+        return Outcome.Success(ShipmentId(id))
     }
 
     override suspend fun updateNotes(id: ShipmentId, notes: String?): Outcome<Unit> =

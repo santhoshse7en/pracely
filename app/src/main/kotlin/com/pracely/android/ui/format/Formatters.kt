@@ -118,6 +118,7 @@ fun highlightQueryMatch(
 
 /**
  * How old the shown status is once a refresh has failed: "Last updated 2 days ago".
+ * A number the courier has never found says so instead.
  * Null while refreshes work, for finished packages, and for couriers that only
  * update on their own website.
  */
@@ -125,7 +126,9 @@ fun failedRefreshLine(shipment: Shipment, now: Long = System.currentTimeMillis()
     val stillTracking = !shipment.status.isTerminal && shipment.archivedAtEpochMillis == null
     val refreshFailed = shipment.lastErrorMessage != null && shipment.lastErrorCode != "unsupported"
     if (!stillTracking || !refreshFailed) return null
-    val updatedAt = shipment.lastRefreshedAtEpochMillis ?: return "Not updated yet"
+    val updatedAt =
+        shipment.lastRefreshedAtEpochMillis
+            ?: return if (shipment.lastErrorCode == "not_found") "Not found yet" else "Not updated yet"
     val ago = when (val days = (now - updatedAt) / 86_400_000L) {
         0L -> formatRelativeAgo(updatedAt, now)
         1L -> "1 day ago"

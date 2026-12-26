@@ -10,8 +10,8 @@ import com.pracely.core.datastore.UserPreferencesRepository
 import com.pracely.core.notification.NotificationAccess
 import com.pracely.core.notification.SystemNotifications
 import com.pracely.domain.courier.CourierRegistry
+import com.pracely.domain.courier.isWebsiteOnly
 import com.pracely.domain.model.CanonicalStatus
-import com.pracely.domain.model.CourierAccess
 import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.ShipmentDetail
 import com.pracely.domain.model.ShipmentId
@@ -224,7 +224,7 @@ class ShipmentDetailViewModel @Inject constructor(
     fun continueTrackingSuccessor() {
         val shipment = detail.value?.shipment ?: return
         val successor = shipment.successorTrackingNumber
-            ?: _uiState.value.redirectTrackingNumber?.let(::TrackingNumber)
+            ?: _uiState.value.redirectTrackingNumber?.let(TrackingNumber::of)
             ?: return
         handoffJob?.cancel()
         handoffJob = viewModelScope.launch {
@@ -330,8 +330,7 @@ class ShipmentDetailViewModel @Inject constructor(
     /** True when live timelines aren't fetched in-app (DTDC / India Post today). */
     fun isWebsiteOnlyCourier(): Boolean {
         val shipment = detail.value?.shipment ?: return false
-        val access = courierRegistry.find(shipment.courierId)?.access ?: return false
-        return access != CourierAccess.DIRECT
+        return courierRegistry.isWebsiteOnly(shipment.courierId)
     }
 
     fun websiteUrl(): String? {

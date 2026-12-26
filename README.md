@@ -38,7 +38,7 @@ It is designed, built and maintained by one independent developer, with AI codin
 
 ## Features
 
-- **Paste or share to track.** Drop in a tracking number, a link or a whole delivery message. Pracely finds the courier, merchant and order ID on the device.
+- **Paste or share to track.** Drop in a tracking number, a link or a whole delivery message. Pracely finds the courier, merchant and order ID on the device, and the arrival date when the message promises one.
 - **A timeline you can read.** Raw courier scans become plain language, with a journey replay and a map of the facilities your package passed through.
 - **Quiet notifications.** Updates when a delivery moves, with details hidden on the lock screen by default.
 - **Arrivals first.** Home answers "when?" without a tap: today, tomorrow, later, and anything that needs attention.
@@ -59,11 +59,11 @@ The full contract is in [`PRIVACY.md`](PRIVACY.md).
 
 ## Supported couriers
 
-Pracely recognises 13 couriers and tracks 9 of them inside the app.
+Pracely recognises 14 couriers and tracks 10 of them inside the app.
 
 | Support | Couriers |
 |---|---|
-| **Tracks in the app** | Delhivery, Ekart, Blue Dart, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti, Trackon |
+| **Tracks in the app** | Delhivery, Ekart, Blue Dart, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti, Trackon, Zopoxo |
 | **Opens the courier's website** | DTDC, India Post, ST Courier, Xpressbees |
 
 DTDC can also track in the app through the optional [proxy](proxy/README.md), which keeps merchant credentials on the server and out of the APK.

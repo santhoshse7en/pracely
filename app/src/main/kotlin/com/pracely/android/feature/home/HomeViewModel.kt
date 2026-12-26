@@ -13,6 +13,7 @@ import com.pracely.domain.arrivals.ArrivalBoard
 import com.pracely.domain.arrivals.ArrivalGroup
 import com.pracely.domain.arrivals.ArrivalSection
 import com.pracely.domain.courier.CourierRegistry
+import com.pracely.domain.courier.isWebsiteOnly
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.Shipment
@@ -99,6 +100,8 @@ class HomeViewModel @Inject constructor(
 
     fun courierName(id: CourierId): String = courierRegistry.find(id)?.displayName ?: id.value
 
+    fun isWebsiteOnly(id: CourierId): Boolean = courierRegistry.isWebsiteOnly(id)
+
     /** "Today" turns into "Tomorrow" at midnight even if nothing else changes. */
     fun onTimePassed(nowEpochMillis: Long = System.currentTimeMillis()) {
         now.value = nowEpochMillis
@@ -135,6 +138,7 @@ class HomeViewModel @Inject constructor(
             title = offer.title?.trim()?.ifBlank { null },
             merchantId = offer.merchantId,
             orderId = offer.orderId,
+            promisedArrivalEpochMillis = offer.promisedArrivalEpochMillis,
         )
         when (result) {
             is Outcome.Failure -> _effects.emit(HomeEffect.Message(result.error.userMessage()))

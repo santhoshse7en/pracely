@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag such as v1.0.7 to build, sign and draft a GitHub release.
+# Push a tag such as v2.0.0 to build, sign and draft a GitHub release.
 # The draft stays private until someone publishes it. Play Store upload is manual.
 on:
   push:

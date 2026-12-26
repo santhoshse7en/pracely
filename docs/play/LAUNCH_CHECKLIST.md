@@ -1,4 +1,6 @@
-# Launch checklist (MVP 1.0.0)
+# Launch checklist (2.0.0)
+
+Pracely is already live on Google Play as 1.0.6. In section A, an unticked box means: check in Play Console that it is still right for 2.0.0. The phone checks are written out step by step in [`WINDOWS_CHECKS.md`](./WINDOWS_CHECKS.md).
 
 **Ship bar:** trust · reliability · polish — not feature count.  
 Full product criteria: [`SHIP_CRITERIA.md`](./SHIP_CRITERIA.md).  
@@ -32,7 +34,9 @@ Close these gates before promoting Internal testing → Production.
 - [x] Add local `keystore.properties` (gitignored)
 - [x] `./gradlew :app:bundleRelease` succeeds → `app/build/outputs/bundle/release/app-release.aab`
 - [ ] Upload signed `app-release.aab` to **Internal testing** first
-- [x] `versionName` is `1.0.0` (or higher); bump `versionCode` on every upload
+- [ ] `versionName` is `2.0.0` and `versionCode` is higher than 6 (1.0.6 used 6)
+- [ ] Startup profile recorded again (`./gradlew :app:generateReleaseBaselineProfile`); the current one is from before the redesign
+- [ ] `CHANGELOG.md` has a `2.0.0` heading with the date
 - [ ] Note AAB size for regression tracking (~20 MB)
 
 ## C. Reliability (real device) — quality over breadth
@@ -44,10 +48,17 @@ Fixtures cover mappers. On a **physical phone** with network:
 | Delhivery | [ ] | [ ] | [ ] | [ ] | Must be production quality |
 | Ekart | [ ] | [ ] | [ ] | [ ] | Must be production quality |
 | Blue Dart | [ ] | [ ] | [ ] | [ ] | Must be production quality |
+| Trackon | [ ] | [ ] | [ ] | [ ] | Never confirmed with a real package |
+| Zopoxo | [ ] | [ ] | [ ] | [ ] | Fallback when the number doesn't show the courier |
+| Valmo | [ ] | [ ] | [ ] | [ ] | |
+| Gati | [ ] | [ ] | [ ] | [ ] | |
+| Allcargo | [ ] | [ ] | [ ] | [ ] | |
+| Shree Maruti | [ ] | [ ] | [ ] | [ ] | |
 | DTDC | [ ] | N/A — website | — | — | Do not claim in-app |
 | Xpressbees | [ ] | N/A — website | — | — | Do not claim in-app |
 | Shadowfax | [ ] | [ ] | [ ] | [ ] | Must be production quality |
 | India Post | [ ] | N/A — website | — | — | Do not claim in-app |
+| ST Courier | [ ] | N/A — website | — | — | Do not claim in-app |
 
 Also:
 
@@ -83,20 +94,20 @@ Also:
 
 ## F. Honesty / non-goals
 
-- [ ] Store listing does **not** claim in-app tracking for DTDC / India Post / Xpressbees
-- [ ] About roadmap marks website-only couriers correctly
+- [ ] Store listing does **not** claim in-app tracking for DTDC / India Post / ST Courier / Xpressbees
+- [ ] About lists website-only couriers correctly
 - [ ] Privacy policy matches shipped behavior
 - [ ] Did **not** sneak in: mandatory accounts, default cloud sync, ads, AI gimmicks, vanity courier count
 
 ---
 
-## Exit criteria (v1.0)
+## Exit criteria
 
 | Criterion | Bar |
 |-----------|-----|
 | Trust | Policy live + Data Safety accurate + export/delete |
 | Reliability | 3 DIRECT couriers production-quality on device |
-| Website fallback | DTDC + India Post + Xpressbees detect + deep-link |
+| Website fallback | DTDC + India Post + ST Courier + Xpressbees detect + deep-link |
 | Offline | Prior history readable |
 | Privacy architecture | No central user delivery history; backup excluded |
 | Android polish | M3 + a11y smoke + cold start measured |

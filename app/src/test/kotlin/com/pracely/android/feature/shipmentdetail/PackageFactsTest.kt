@@ -3,6 +3,7 @@ package com.pracely.android.feature.shipmentdetail
 import com.pracely.android.testing.sampleEvent
 import com.pracely.android.testing.sampleShipment
 import com.pracely.domain.model.CanonicalStatus
+import com.pracely.domain.model.CourierId
 import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.ShipmentDetail
 import com.pracely.domain.model.TrackingEvent
@@ -76,6 +77,45 @@ class PackageFactsTest {
         )
 
         assertEquals(listOf(PackageNotice.ONLY_ON_WEBSITE), facts(shipment, websiteOnly = true).notices())
+    }
+
+    @Test
+    fun notices_anUnknownNumberIsNotShownAsAConnectionProblem() {
+        val failed = sampleShipment("a").copy(lastErrorMessage = "No answer", lastAttemptAtEpochMillis = now)
+
+        assertEquals(
+            listOf(PackageNotice.NUMBER_NOT_FOUND),
+            facts(failed.copy(lastErrorCode = ERROR_NOT_FOUND)).notices(),
+        )
+        assertEquals(listOf(PackageNotice.REFRESH_FAILED), facts(failed.copy(lastErrorCode = "network")).notices())
+    }
+
+    @Test
+    fun numberNotFound_asksToCheckTheNumberOnlyIfItNeverWorked() {
+        assertTrue(numberNotFoundMessage(updatedBefore = false).startsWith("Check that the number"))
+        assertFalse(numberNotFoundMessage(updatedBefore = true).contains("Check"))
+        assertTrue(
+            numberNotFoundMessage(updatedBefore = false, dateFromMessage = true).contains("your delivery message"),
+        )
+    }
+
+    @Test
+    fun numberNotFound_ekartPointsToTheShopInsteadOfItsBlankPage() {
+        val message = numberNotFoundMessage(updatedBefore = false, dateFromMessage = true, askTheShop = "Ekart")
+
+        assertTrue(message.startsWith("Ekart isn't sharing updates for this number. Check the app you ordered from."))
+        assertTrue(message.contains("your delivery message"))
+    }
+
+    @Test
+    fun website_hasNothingOnlyForNumbersEkartCannotFind() {
+        val ekart = sampleShipment("a").copy(courierId = CourierId.Ekart)
+
+        assertTrue(facts(ekart.copy(lastErrorCode = ERROR_NOT_FOUND)).websiteHasNothing)
+        assertFalse(facts(ekart.copy(lastErrorCode = "network")).websiteHasNothing)
+        assertFalse(facts(ekart).websiteHasNothing)
+        val other = sampleShipment("a").copy(courierId = CourierId.Delhivery, lastErrorCode = ERROR_NOT_FOUND)
+        assertFalse(facts(other).websiteHasNothing)
     }
 
     @Test

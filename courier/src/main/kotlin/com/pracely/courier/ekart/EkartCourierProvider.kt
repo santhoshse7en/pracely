@@ -135,8 +135,9 @@ class EkartCourierProvider(
         const val DEFAULT_BASE_URL = "https://ekartlogistics.com"
         private const val TRACK_PATH = "/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
 
-        /** Flipkart-family prefixes seen in the wild. */
-        private val KNOWN_PREFIXES = listOf("FMPC", "FMPP", "FMPR", "MYNT", "SRTP", "CNTD", "WSRC")
+        /** Flipkart-family prefixes seen in the wild. The ones starting with MY are Myntra orders. */
+        private val KNOWN_PREFIXES =
+            listOf("FMPC", "FMPP", "FMPR", "MYNT", "MYEP", "MYSP", "SRTP", "CNTD", "WSRC")
 
         /** Four letters + 10–13 digits, e.g. FMPC0000000001. */
         private val TRACKING_STRICT = Regex("^[A-Z]{4}\\d{10,13}$")

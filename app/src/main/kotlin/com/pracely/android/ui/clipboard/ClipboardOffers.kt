@@ -36,7 +36,8 @@ class ClipboardOffers @Inject constructor(
             nowEpochMillis - copied.copiedAtEpochMillis > MAX_AGE_MS -> null
             else -> {
                 lastReadCopyAt = copied.copiedAtEpochMillis
-                copied.read()?.takeIf { it.length <= MAX_LENGTH }?.let(suggester::suggestUnprompted)
+                copied.read()?.takeIf { it.length <= MAX_LENGTH }
+                    ?.let { suggester.suggestUnprompted(it, copied.copiedAtEpochMillis) }
             }
         }
         val isTracked = pending?.let {

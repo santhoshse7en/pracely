@@ -55,6 +55,7 @@ fun courierBrand(courierId: CourierId): CourierBrand = when (courierId.value) {
     CourierId.Allcargo.value -> brand("Allcargo", "Ac", 0xFFE31C23, Color.White)
     CourierId.ShreeMaruti.value -> brand("Shree Maruti", "SM", 0xFF003366, Color.White)
     CourierId.StCourier.value -> brand("ST Courier", "ST", 0xFF1B7A3A, Color.White)
+    CourierId.Zopoxo.value -> brand("Zopoxo", "Zo", 0xFF0A0F3C, Color.White)
     else -> CourierBrand(
         displayName = courierId.value.replaceFirstChar { it.uppercase() },
         monogram = courierId.value.take(2).replaceFirstChar { it.uppercase() },
@@ -81,6 +82,7 @@ private fun courierLogoDrawable(courierId: CourierId): Int? = when (courierId.va
     CourierId.ShreeMaruti.value -> R.drawable.courier_shreemaruti
     CourierId.StCourier.value -> R.drawable.courier_stcourier
     CourierId.IndiaPost.value -> R.drawable.courier_indiapost
+    CourierId.Zopoxo.value -> R.drawable.courier_zopoxo
     else -> null
 }
 

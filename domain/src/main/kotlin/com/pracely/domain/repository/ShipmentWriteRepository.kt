@@ -13,12 +13,18 @@ import com.pracely.domain.result.Outcome
  */
 @Suppress("TooManyFunctions") // Write surface mirrors every user-owned mutation.
 interface ShipmentWriteRepository {
+    /**
+     * [promisedArrivalEpochMillis] is the arrival a pasted delivery message states. A package already
+     * tracked takes it too, unless its courier has given a status: then the courier knows better.
+     */
+    @Suppress("LongParameterList") // Everything one delivery message can say about a package.
     suspend fun addShipment(
         trackingNumber: TrackingNumber,
         courierId: CourierId,
         title: String? = null,
         merchantId: MerchantId? = null,
         orderId: String? = null,
+        promisedArrivalEpochMillis: Long? = null,
     ): Outcome<ShipmentId>
 
     suspend fun updateNotes(id: ShipmentId, notes: String?): Outcome<Unit>

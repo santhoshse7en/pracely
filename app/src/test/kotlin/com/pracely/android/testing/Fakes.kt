@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.flowOf
 class FakeShipmentWriteRepository : ShipmentWriteRepository {
     var addResult: Outcome<ShipmentId> = Outcome.Success(ShipmentId("new-id"))
     val added = mutableListOf<Pair<TrackingNumber, CourierId>>()
+    val addedArrivals = mutableListOf<Long?>()
     val favoriteChanges = mutableListOf<Pair<ShipmentId, Boolean>>()
     val titleChanges = mutableListOf<Pair<ShipmentId, String?>>()
     val noteChanges = mutableListOf<Pair<ShipmentId, String?>>()
@@ -46,7 +47,9 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
         title: String?,
         merchantId: com.pracely.domain.merchant.MerchantId?,
         orderId: String?,
+        promisedArrivalEpochMillis: Long?,
     ): Outcome<ShipmentId> {
+        addedArrivals += promisedArrivalEpochMillis
         added += trackingNumber to courierId
         return addResult
     }

@@ -32,7 +32,7 @@ TRACK IN SECONDS
 • Name each package so it is easy to recognise
 
 FOLLOW EVERY STEP
-• See the current status, latest location and expected delivery date when the courier provides one
+• See the current status, latest location and expected delivery date when the courier or your delivery message gives one
 • Read a clear timeline of every facility scan
 • View the journey on a map, based on courier scans (not live GPS)
 • Get notified when a delivery moves, with an option to hide details on the lock screen
@@ -53,7 +53,7 @@ PRIVATE BY DESIGN
 To fetch updates, Pracely sends the tracking number to the courier. Opening the map loads map images from OpenFreeMap.
 
 SUPPORTED COURIERS
-Track in the app: Delhivery, Ekart, Blue Dart, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti and Trackon.
+Track in the app: Delhivery, Ekart, Blue Dart, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti, Trackon and Zopoxo.
 Save in the app and check on the courier's website: DTDC, India Post, ST Courier and Xpressbees.
 
 Pracely is an independent app and is not affiliated with any courier. Courier names belong to their owners.
@@ -111,7 +111,25 @@ Answer the IARC questionnaire honestly:
 | Feature graphic | 1024×500 | `store/feature_graphic.png` |
 | Phone screenshots, in this order | 1080×1920 | `store/01_home.png` to `store/06_privacy.png` |
 
-## What’s new (1.0.6, ≤500 characters)
+## What’s new (2.0.0 draft, ≤500 characters)
+
+Use this when 2.0.0 is uploaded, not before. If Trackon still hasn't updated with a real package, leave it out here and in the description above.
+
+```text
+A new Pracely, built around one question: when does it arrive?
+
+• Home shows what comes today, tomorrow and later
+• Paste a delivery message to add a package with its arrival date
+• Track a number you just copied with one tap
+• The full journey on one clear line
+• Add notes and choose which updates you get
+• More couriers: Trackon and Zopoxo in the app
+• New logo and design, with two panes on tablets
+
+Xpressbees packages now open on their website. Your saved packages stay.
+```
+
+## What’s new (1.0.6, live now)
 
 ```text
 • Refreshing several deliveries is faster

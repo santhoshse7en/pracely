@@ -17,8 +17,8 @@ object PracelySpacing {
     /** Space between a screen's edge and its content. */
     val screen = 20.dp
 
-    /** The date column on the board and the line on a package, so both start text at the same place. */
-    val leadingColumn = 64.dp
+    /** The courier mark at the start of a package row; the lines between rows start after it. */
+    val leadingColumn = 48.dp
 
     /** Text stays readable on wide screens: nothing in a single column grows past this. */
     val readableWidth = 640.dp

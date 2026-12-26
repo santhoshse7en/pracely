@@ -7,6 +7,7 @@ import com.pracely.domain.merchant.Merchant
 import com.pracely.domain.merchant.MerchantRegistry
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.TrackingNumber
+import java.time.ZoneId
 
 /**
  * Universal input → [ShipmentCandidate] pipeline. Clipboard pastes, shared SMS,
@@ -24,7 +25,12 @@ class ShipmentExtractor(
     private val courierRegistry: CourierRegistry,
 ) {
 
-    fun extract(rawText: String): ShipmentCandidate {
+    /** [nowEpochMillis] and [zone] give "today" in the message its date. */
+    fun extract(
+        rawText: String,
+        nowEpochMillis: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): ShipmentCandidate {
         val text = rawText.trim()
         if (text.isBlank()) return ShipmentCandidate.EMPTY
 
@@ -47,6 +53,7 @@ class ShipmentExtractor(
             orderId = orderId?.takeIf { it != tracking?.number?.value },
             suggestedTitle = suggestTitle(text, merchant),
             statusHint = statusHint,
+            promisedArrivalEpochMillis = PromisedArrival.find(text, nowEpochMillis, zone),
         )
     }
 
@@ -62,15 +69,21 @@ class ShipmentExtractor(
             val url = match.value
             for ((pattern, courierKey) in COURIER_URL_PATTERNS) {
                 val awb = pattern.find(url)?.groupValues?.get(1) ?: continue
-                val courier = courierRegistry.all().firstOrNull { it.id.value == courierKey }
-                return TrackingHit(
-                    number = TrackingNumber(awb),
-                    courierId = courier?.id,
-                    confidence = if (courier != null) DetectionConfidence.HIGH else DetectionConfidence.MEDIUM,
-                )
+                return urlHit(awb, courierKey)
             }
         }
         return null
+    }
+
+    private fun urlHit(awb: String, courierKey: String): TrackingHit {
+        val courier = courierRegistry.all().firstOrNull { it.id.value == courierKey }
+        val carrier = resolveToken(awb)
+            ?.takeIf { courier?.id == BOOKING_SERVICE && it.confidence == DetectionConfidence.HIGH }
+        return carrier ?: TrackingHit(
+            number = TrackingNumber(awb),
+            courierId = courier?.id,
+            confidence = if (courier != null) DetectionConfidence.HIGH else DetectionConfidence.MEDIUM,
+        )
     }
 
     /** "AWB: 100000000000001", "Tracking ID FMPC…", "consignment no D1000000001". */
@@ -114,6 +127,7 @@ class ShipmentExtractor(
     private fun applyCourierNameHint(hit: TrackingHit?, text: String): TrackingHit? {
         if (hit == null) return null
         val namedId = detectCourierNameInText(text) ?: return hit
+        if (namedId == BOOKING_SERVICE && hit.confidence == DetectionConfidence.HIGH) return hit
         if (hit.courierId == namedId && hit.confidence == DetectionConfidence.HIGH) return hit
         val named = courierRegistry.find(namedId)?.detect(hit.number) ?: return hit
         if (named.confidence == DetectionConfidence.NONE) {
@@ -140,7 +154,8 @@ class ShipmentExtractor(
                     .minOrNull() ?: return@mapNotNull null
                 index to provider.id
             }
-            .minByOrNull { it.first }
+            // The courier carrying the parcel beats the service it was booked through.
+            .minWithOrNull(compareBy({ it.second == BOOKING_SERVICE }, { it.first }))
         return ranked?.second
     }
 
@@ -281,6 +296,12 @@ class ShipmentExtractor(
         }
 
     companion object {
+        /**
+         * Zopoxo books parcels with other couriers and keeps their numbers, so a number that
+         * clearly belongs to a courier is tracked there. Zopoxo is only the fallback.
+         */
+        private val BOOKING_SERVICE = com.pracely.domain.model.CourierId.Zopoxo
+
         private const val MIN_TRACKING_LENGTH = 8
         private const val MIN_TRACKING_DIGITS = 6
 
@@ -312,6 +333,7 @@ class ShipmentExtractor(
             Regex("""bluedart\.com/[^\s]*trackNo=([A-Za-z0-9]+)""") to "bluedart",
             Regex("""dtdc\.(?:com|in)/[^\s]*awb=([A-Za-z0-9]+)""") to "dtdc",
             Regex("""xpressbees\.com/[^\s]*awbNo=([A-Za-z0-9]+)""") to "xpressbees",
+            Regex("""zopoxo\.com/[^\s]*awbnumber=([A-Za-z0-9]+)""", RegexOption.IGNORE_CASE) to "zopoxo",
         )
 
         // The lookahead requires at least two digits so prose words after the

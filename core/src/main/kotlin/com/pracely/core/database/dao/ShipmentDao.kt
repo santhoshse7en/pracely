@@ -44,10 +44,11 @@ interface ShipmentDao {
     @Query("SELECT * FROM shipments WHERE id = :id")
     suspend fun getById(id: String): ShipmentEntity?
 
+    /** Ignores case: versions before 2.0.0 saved numbers the way they were typed. */
     @Query(
         """
         SELECT * FROM shipments
-        WHERE tracking_number = :trackingNumber
+        WHERE tracking_number = :trackingNumber COLLATE NOCASE
           AND (:courierId IS NULL OR courier_id = :courierId)
         LIMIT 1
         """,
@@ -60,6 +61,10 @@ interface ShipmentDao {
 
     @Query("UPDATE shipments SET is_favorite = :favorite WHERE id = :id")
     suspend fun setFavorite(id: String, favorite: Boolean): Int
+
+    /** The date from a delivery message, only while the courier itself has said nothing. */
+    @Query("UPDATE shipments SET eta_at = :etaAt WHERE id = :id AND canonical_status = 'UNKNOWN'")
+    suspend fun setPromisedArrival(id: String, etaAt: Long): Int
 
     @Query("UPDATE shipments SET notes = :notes WHERE id = :id")
     suspend fun setNotes(id: String, notes: String?): Int
@@ -172,7 +177,7 @@ interface ShipmentDao {
         """
         SELECT * FROM shipments
         WHERE courier_id = :courierId
-          AND successor_tracking_number = :successor
+          AND successor_tracking_number = :successor COLLATE NOCASE
         LIMIT 1
         """,
     )
@@ -182,7 +187,7 @@ interface ShipmentDao {
         """
         SELECT * FROM shipments
         WHERE courier_id = :courierId
-          AND previous_tracking_number = :previous
+          AND previous_tracking_number = :previous COLLATE NOCASE
         LIMIT 1
         """,
     )

@@ -76,7 +76,7 @@ internal fun PackageRows(facts: PackageFacts, notificationBlock: NotificationBlo
         NumberRow(shipment, actions.onCopied)
         // The notice above already offers it when the website is the only source.
         facts.websiteUrl?.takeIf {
-            PackageNotice.ONLY_ON_WEBSITE !in facts.notices()
+            PackageNotice.ONLY_ON_WEBSITE !in facts.notices() && !facts.websiteHasNothing
         }?.let { WebsiteRow(facts.courierName, it) }
     }
 }
