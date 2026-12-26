@@ -71,6 +71,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - The journey map credits OpenFreeMap and OpenMapTiles as well as OpenStreetMap
 - The journey map says when it couldn't load and offers to try again, instead of staying blank
 - "Contact" no longer crashes the app on phones without an email app
+- "Hide lock screen details" works on phones set to show all notification content. There, updates wait until you unlock
 
 ## [1.0.6] - 2026-12-24
 

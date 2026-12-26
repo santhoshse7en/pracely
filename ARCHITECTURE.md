@@ -110,7 +110,7 @@ The background job is one unique periodic WorkManager job: every 15, 30 (default
 | `delivery_updates` | Normal progress |
 | `exceptions` (high importance) | Problems |
 
-They are grouped, can be turned off per package, by kind (`NotificationTopic`) or altogether, and hide details on the lock screen by default.
+They are grouped, can be turned off per package, by kind (`NotificationTopic`) or altogether, and hide details on the lock screen by default. Android shows the plain "Package update" version only on phones set to hide sensitive notifications. On phones set to show everything, the notification stays off the lock screen until you unlock.
 
 ## 9. Security
 
