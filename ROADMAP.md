@@ -4,8 +4,8 @@
 
 **Build the trust standard for delivery tracking in India—phase by phase.**
 
-**Current release:** `1.0.6`, live on [Google Play](https://play.google.com/store/apps/details?id=com.pracely.android).  
-**Now:** finish the phone checks in [`docs/play/WINDOWS_CHECKS.md`](./docs/play/WINDOWS_CHECKS.md), release `2.0.0`, then start V1.  
+**Current release:** `2.0.0`, live on [Google Play](https://play.google.com/store/apps/details?id=com.pracely.android).  
+**Now:** finish the remaining phone checks in [`docs/play/WINDOWS_CHECKS.md`](./docs/play/WINDOWS_CHECKS.md), then start V1.  
 See `README.md` for a feature overview.
 
 Quality and privacy beat feature count. Relative sequencing until a launch calendar is set.
@@ -277,7 +277,7 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 - [x] [Consumer privacy policy](https://santhoshse7en.github.io/pracely-pages/privacy/) deployed  
 - [x] Release signing + AAB runbook (`docs/play/RELEASE_SIGNING.md`)  
 - [x] `versionName` `1.0.0` or later  
-- [ ] `2.0.0` on Google Play  
+- [x] `2.0.0` on Google Play  
 - [ ] Baseline profile pass on mid-range  
 - [ ] Cold-start measurement
 
