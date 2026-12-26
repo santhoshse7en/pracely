@@ -50,7 +50,7 @@ internal fun UpdateSettings(viewModel: SettingsViewModel, onChooseUpdates: () ->
     }
     ToggleRow(
         title = "Hide lock screen details",
-        supporting = "Shows \"Package update\" instead of package names",
+        supporting = "Package names only show once you unlock",
         checked = prefs.lockScreenNotificationMode == LockScreenNotificationMode.REDACT,
         onToggle = viewModel::setLockScreenRedaction,
     )

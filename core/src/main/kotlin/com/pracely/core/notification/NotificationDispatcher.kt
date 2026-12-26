@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.pracely.core.R
@@ -108,10 +109,13 @@ class NotificationDispatcherImpl @Inject constructor(
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .apply {
                 when (prefs.lockScreenNotificationMode) {
-                    LockScreenNotificationMode.REDACT -> {
-                        setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                        setPublicVersion(publicVersion)
-                    }
+                    LockScreenNotificationMode.REDACT ->
+                        if (phoneHidesPrivateNotifications()) {
+                            setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                            setPublicVersion(publicVersion)
+                        } else {
+                            setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                        }
                     LockScreenNotificationMode.SHOW_DETAILS ->
                         setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 }
@@ -134,6 +138,19 @@ class NotificationDispatcherImpl @Inject constructor(
         } catch (e: SecurityException) {
             Timber.d(e, "Notification permission revoked")
         }
+    }
+
+    /**
+     * Android swaps in the public version only when the phone itself hides sensitive notifications.
+     * On a phone that shows everything, a private notification appears in full, so the only way to
+     * keep the details off the lock screen is to keep the notification off it. If the phone doesn't
+     * say, assume it shows everything.
+     */
+    private fun phoneHidesPrivateNotifications(): Boolean = try {
+        Settings.Secure.getInt(context.contentResolver, ALLOW_PRIVATE_ON_LOCK_SCREEN, 1) == 0
+    } catch (e: SecurityException) {
+        Timber.d(e, "Lock screen setting not readable")
+        false
     }
 
     /**
@@ -163,6 +180,9 @@ class NotificationDispatcherImpl @Inject constructor(
         const val CHANNEL_EXCEPTIONS = "exceptions"
         const val GROUP_SHIPMENTS = "com.pracely.SHIPMENT_UPDATES"
         const val SUMMARY_ID = 1_000_000
+
+        /** Settings.Secure key; Android has no public constant for it. */
+        private const val ALLOW_PRIVATE_ON_LOCK_SCREEN = "lock_screen_allow_private_notifications"
 
         private val EXCEPTION_STATUSES = setOf(
             CanonicalStatus.FAILED,
