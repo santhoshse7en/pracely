@@ -34,10 +34,10 @@ Close these gates before promoting Internal testing → Production.
 - [x] Add local `keystore.properties` (gitignored)
 - [x] `./gradlew :app:bundleRelease` succeeds → `app/build/outputs/bundle/release/app-release.aab`
 - [ ] Upload signed `app-release.aab` to **Internal testing** first
-- [ ] `versionName` is `2.0.0` and `versionCode` is higher than 6 (1.0.6 used 6)
+- [x] `versionName` is `2.0.0` and `versionCode` is higher than 6 (1.0.6 used 6)
 - [x] Startup profile recorded again after the redesign (`./gradlew :app:generateReleaseBaselineProfile`), 26 December 2026
-- [ ] `CHANGELOG.md` has a `2.0.0` heading with the date
-- [ ] Note AAB size for regression tracking (~20 MB)
+- [x] `CHANGELOG.md` has a `2.0.0` heading with the date
+- [x] Note AAB size for regression tracking: 22.9 MB for 2.0.0 (1.0.6 was 23.2 MB)
 
 ## C. Reliability (real device) — quality over breadth
 

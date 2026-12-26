@@ -4,6 +4,8 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-26
+
 ### Added
 
 - Home shows when each package arrives without opening it: out for delivery, needs attention, today, tomorrow, later. The next arrival is on a board at the top
@@ -96,4 +98,5 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - Clearer wording about what tracking and map requests send
 
 [Unreleased]: https://github.com/santhoshse7en/pracely/commits/develop
+[2.0.0]: https://github.com/santhoshse7en/pracely/releases/tag/v2.0.0
 [1.0.6]: https://github.com/santhoshse7en/pracely/commit/76a3cae
