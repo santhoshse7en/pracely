@@ -53,7 +53,7 @@ PRIVATE BY DESIGN
 To fetch updates, Pracely sends the tracking number to the courier. Opening the map loads map images from OpenFreeMap.
 
 SUPPORTED COURIERS
-Track in the app: Delhivery, Ekart, Blue Dart, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti, Trackon and Zopoxo.
+Track in the app: Delhivery, Blue Dart, Shadowfax, Valmo, Gati, Allcargo, Shree Maruti and Zopoxo.
 Save in the app and check on the courier's website: DTDC, India Post, ST Courier and Xpressbees.
 
 Pracely is an independent app and is not affiliated with any courier. Courier names belong to their owners.
@@ -113,7 +113,7 @@ Answer the IARC questionnaire honestly:
 
 ## What’s new (2.0.0 draft, ≤500 characters)
 
-Use this when 2.0.0 is uploaded, not before. If Trackon still hasn't updated with a real package, leave it out here and in the description above.
+Use this when 2.0.0 is uploaded, not before. Ekart and Trackon are left out here and in the description above until each has updated with a real package.
 
 ```text
 A new Pracely, built around one question: when does it arrive?
@@ -123,7 +123,7 @@ A new Pracely, built around one question: when does it arrive?
 • Track a number you just copied with one tap
 • The full journey on one clear line
 • Add notes and choose which updates you get
-• More couriers: Trackon and Zopoxo in the app
+• Zopoxo packages now update in the app
 • New logo and design, with two panes on tablets
 
 Xpressbees packages now open on their website. Your saved packages stay.
