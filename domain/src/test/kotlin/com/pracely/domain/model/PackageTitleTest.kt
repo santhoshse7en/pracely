@@ -10,7 +10,7 @@ class PackageTitleTest {
         val plain = shipment
         val noted = plain.copy(notes = "Call my phone, the laptop is a gift")
 
-        assertEquals("Delhivery Shipment", noted.packageDisplayTitle("Delhivery"))
+        assertEquals("Delhivery package", noted.packageDisplayTitle("Delhivery"))
         assertEquals(plain.packageKind(), noted.packageKind())
         assertEquals(plain.packageEmoji(), noted.packageEmoji())
     }

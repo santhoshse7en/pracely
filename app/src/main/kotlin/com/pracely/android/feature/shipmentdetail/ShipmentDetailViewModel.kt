@@ -90,6 +90,21 @@ class ShipmentDetailViewModel @Inject constructor(
         .onEach { it?.shipment?.let(reviewPrompter::onShipmentViewed) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    private var isLeaving = false
+
+    /** An old notification or link can point at a package the user has deleted. */
+    val isMissing: StateFlow<Boolean> = readRepository
+        .observeShipmentDetail(shipmentId)
+        .map { it == null && !isLeaving }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** How long this package's courier usually takes this user. Null until enough have arrived. */
+    val typicalHours: StateFlow<Double?> = combine(
+        readRepository.observeShipmentDetail(shipmentId),
+        readRepository.observeDeliveryInsights(),
+    ) { detail, insights -> insights.typicalHours(detail?.shipment?.courierId) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val refreshPolicy: StateFlow<RefreshPolicy> = preferencesRepository.preferences
         .map { it.refreshPolicy }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RefreshPolicy.EVERY_30_MIN)
@@ -128,9 +143,8 @@ class ShipmentDetailViewModel @Inject constructor(
                 it.copy(
                     isRefreshing = false,
                     message = when {
-                        !userInitiated -> (outcome as? RefreshOutcome.Failed)?.error?.userMessage()
-                        outcome is RefreshOutcome.Failed -> outcome.error.userMessage()
-                        // Success stays quiet — the journey panel already updated.
+                        // The screen already says when a check fails, so only a tap gets an answer.
+                        userInitiated && outcome is RefreshOutcome.Failed -> outcome.error.userMessage()
                         else -> null
                     },
                 )
@@ -331,6 +345,7 @@ class ShipmentDetailViewModel @Inject constructor(
     }
 
     fun deleteShipment(onDeleted: () -> Unit) {
+        isLeaving = true
         viewModelScope.launch {
             writeRepository.deleteShipment(shipmentId)
             onDeleted()

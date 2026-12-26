@@ -120,7 +120,7 @@ class NotificationDispatcherImpl @Inject constructor(
 
         val summary = NotificationCompat.Builder(context, CHANNEL_DELIVERY)
             .setSmallIcon(R.drawable.ic_pracely_mark)
-            .setContentTitle("Shipment updates")
+            .setContentTitle("Package update")
             .setGroup(GROUP_SHIPMENTS)
             .setGroupSummary(true)
             .setAutoCancel(true)

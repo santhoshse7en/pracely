@@ -7,12 +7,12 @@ Capture guide + upload order: [`../play/SCREENSHOTS.md`](../play/SCREENSHOTS.md)
 
 | File | Screen |
 |------|--------|
-| `home.png` | Deliveries home |
-| `detail.png` | Shipment detail (status hero + journey summary) |
-| `detail_timeline.png` | Timeline / Latest facility / Tracking history |
+| `home.png` | Home, by arrival day |
+| `detail.png` | A package: the board and its journey |
+| `detail_timeline.png` | The journey and this package's settings |
 | `journey_map.png` | Facility journey map |
-| `add.png` | Follow a package |
-| `insights.png` | Insights |
+| `add.png` | Track a package |
+| `insights.png` | Delivery times |
 | `settings.png` | Settings |
 
 Regenerate with `python3 docs/play/capture_screenshots.py` (see SCREENSHOTS.md).

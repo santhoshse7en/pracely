@@ -14,10 +14,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import com.pracely.android.BuildConfig
 import com.pracely.android.ui.share.emailSupport
 import com.pracely.android.ui.share.problemReportDetails
+import com.pracely.core.ui.theme.PracelySpacing
 import com.pracely.domain.model.Shipment
 
 /** Shows exactly what a problem report contains before the user's email app opens with it. */
@@ -41,7 +41,7 @@ internal fun ProblemReportDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(PracelySpacing.sm),
             ) {
                 Text(
                     "Your email app opens with these details. You can add to them, " +
@@ -54,7 +54,7 @@ internal fun ProblemReportDialog(
                     Text(
                         text = details,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(PracelySpacing.sm),
                     )
                 }
                 Text("Your tracking number, package name and notes are left out.")

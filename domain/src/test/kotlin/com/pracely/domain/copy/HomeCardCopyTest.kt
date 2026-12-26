@@ -34,7 +34,7 @@ class HomeCardCopyTest {
     @Test
     fun outForDelivery_usesPartnerLanguage() {
         assertEquals(
-            "Out with delivery partner",
+            "Out for delivery",
             HomeCardCopy.statusLine(CanonicalStatus.OUT_FOR_DELIVERY),
         )
     }

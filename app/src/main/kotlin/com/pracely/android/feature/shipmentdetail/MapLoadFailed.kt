@@ -14,7 +14,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import com.pracely.core.ui.theme.PracelySpacing
 
 /** Covers a map that has nothing to show, because its style has not arrived. */
 @Composable
@@ -22,14 +22,14 @@ internal fun MapLoadFailed(retrying: Boolean, onRetry: () -> Unit, modifier: Mod
     Column(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(24.dp),
+            .padding(PracelySpacing.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Column(
             modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(PracelySpacing.xxs),
         ) {
             Text(
                 text = if (retrying) "Loading the map…" else "The map couldn't load",

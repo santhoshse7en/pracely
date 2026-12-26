@@ -138,7 +138,7 @@ def ensure_home() -> str:
     sleep(2)
     xml = dismiss_notification_prompt()
     for _ in range(4):
-        if 'text="Deliveries"' in xml or "No deliveries yet" in xml:
+        if 'content-desc="Search packages"' in xml:
             return xml
         adb("shell", "input", "keyevent", "4")
         sleep(1)
@@ -204,7 +204,7 @@ def add_and_open(case: dict) -> CourierResult:
     tap(cta["cx"], cta["cy"], wait=2)
     xml = dismiss_notification_prompt()
     # Permission can appear after tapping Track — dismiss and tap CTA again if still on Add
-    if "Follow a package" in xml or "Tracking number" in xml:
+    if "Tracking number" in xml:
         cta2 = find(xml, "Track package", prefer_lowest=True)
         if cta2:
             tap(cta2["cx"], cta2["cy"], wait=8)
@@ -216,7 +216,7 @@ def add_and_open(case: dict) -> CourierResult:
     xml = dismiss_notification_prompt()
     # Wait extra if still loading
     for _ in range(6):
-        if "How it travels" in xml or "Tracking ID" in xml or "In transit" in xml or "Delivered" in xml:
+        if "Tap to copy the tracking number" in xml or 'text="Journey"' in xml or "In transit" in xml or "Delivered" in xml:
             break
         if "couldn't" in xml.lower() or "not found" in xml.lower() or "Try again" in xml:
             break
@@ -226,8 +226,8 @@ def add_and_open(case: dict) -> CourierResult:
     lower = xml.lower()
     detect_ok = courier.lower() in lower or tracking[-4:] in xml or tracking.upper() in xml
     detail_ok = (
-        "How it travels" in xml
-        or "Tracking ID" in xml
+        "Tap to copy the tracking number" in xml
+        or 'text="Journey"' in xml
         or "Timeline" in xml
         or "scans" in lower
     )

@@ -67,6 +67,11 @@ class ShipmentDetailViewModelTest {
     }
 
     @Test
+    fun aPackageThatNoLongerExists_isReportedMissing() = runTest {
+        assertTrue(viewModel().isMissing.first { it })
+    }
+
+    @Test
     fun manualRefresh_alwaysForcesNetwork() = runTest {
         val vm = viewModel()
         vm.refresh()
@@ -81,6 +86,12 @@ class ShipmentDetailViewModelTest {
         assertNotNull(vm.uiState.value.message)
         vm.consumeMessage()
         assertEquals(null, vm.uiState.value.message)
+    }
+
+    @Test
+    fun failedCheckOnOpening_leavesItToTheNotice() = runTest {
+        coordinator.nextOutcome = RefreshOutcome.Failed(DomainError.Network("offline"))
+        assertEquals(null, viewModel().uiState.value.message)
     }
 
     @Test

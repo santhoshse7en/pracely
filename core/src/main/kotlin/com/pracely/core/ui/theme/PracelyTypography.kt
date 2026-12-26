@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.pracely.core.R
 
 /**
@@ -32,7 +33,7 @@ private fun TextStyle.inQuicksand(weight: FontWeight? = fontWeight) =
 
 /**
  * Material's sizes, with headings in the rounded font that matches the logo's lettering.
- * Top bars use titleLarge and dialogs use headlineSmall, so those two are SemiBold from the start.
+ * Titles name packages and sections, so they are SemiBold from the start.
  */
 internal val PracelyTypography = Typography().run {
     copy(
@@ -43,8 +44,10 @@ internal val PracelyTypography = Typography().run {
         headlineMedium = headlineMedium.inQuicksand(),
         headlineSmall = headlineSmall.inQuicksand(FontWeight.SemiBold),
         titleLarge = titleLarge.inQuicksand(FontWeight.SemiBold),
-        titleMedium = titleMedium.inQuicksand(),
-        titleSmall = titleSmall.inQuicksand(),
+        titleMedium = titleMedium.inQuicksand(FontWeight.SemiBold),
+        titleSmall = titleSmall.inQuicksand(FontWeight.SemiBold),
+        // Material spaces this one out for long reading; here it names rows and scans.
+        bodyLarge = bodyLarge.copy(letterSpacing = 0.1.sp),
     )
 }
 
@@ -53,3 +56,6 @@ internal val PracelyTypography = Typography().run {
  * statuses, scans, places in a list, choices, controls and tracking numbers.
  */
 fun TextStyle.inPhoneFont(): TextStyle = copy(fontFamily = FontFamily.Default)
+
+/** Figures of equal width, so times and numbers line up and don't move as they change. */
+fun TextStyle.withEvenFigures(): TextStyle = copy(fontFeatureSettings = "tnum")

@@ -30,10 +30,10 @@ Shop online in India and your packages end up spread across half a dozen courier
 It is designed, built and maintained by one independent developer, with AI coding tools doing a lot of the typing. [More on that below](#how-its-built).
 
 <p align="center">
-  <img src="docs/play/store/01_home.png" alt="Home screen listing active deliveries" width="24%">
-  <img src="docs/play/store/02_detail.png" alt="Shipment detail screen" width="24%">
+  <img src="docs/play/store/01_home.png" alt="Home screen with today's arrival first" width="24%">
+  <img src="docs/play/store/02_detail.png" alt="A package, with its arrival day and journey" width="24%">
   <img src="docs/play/store/03_timeline.png" alt="Tracking timeline" width="24%">
-  <img src="docs/play/store/05_insights.png" alt="Delivery insights screen" width="24%">
+  <img src="docs/play/store/05_insights.png" alt="Delivery times by courier" width="24%">
 </p>
 
 ## Features
@@ -41,8 +41,9 @@ It is designed, built and maintained by one independent developer, with AI codin
 - **Paste or share to track.** Drop in a tracking number, a link or a whole delivery message. Pracely finds the courier, merchant and order ID on the device.
 - **A timeline you can read.** Raw courier scans become plain language, with a journey replay and a map of the facilities your package passed through.
 - **Quiet notifications.** Updates when a delivery moves, with details hidden on the lock screen by default.
-- **Easy to organise.** Active, completed, favourite and archived views, search, and swipe actions.
-- **On-device insights.** Typical delivery time and the couriers you use most.
+- **Arrivals first.** Home answers "when?" without a tap: today, tomorrow, later, and anything that needs attention.
+- **Easy to organise.** Everything finished, favourite or archived is in one searchable list, with swipe actions.
+- **Delivery times.** How long each courier usually takes to reach you, worked out on the phone.
 - **Your data, portable.** Export and import as JSON, or delete everything from Settings.
 
 ## Privacy by architecture

@@ -148,7 +148,7 @@ class SettingsViewModel @Inject constructor(
             }
             val message = saved.fold(
                 onSuccess = { count ->
-                    if (count == 1) "Backup saved with 1 shipment." else "Backup saved with $count shipments."
+                    if (count == 1) "Backup saved with 1 package." else "Backup saved with $count packages."
                 },
                 onFailure = { "Couldn't save backup. Try another location." },
             )
@@ -198,11 +198,11 @@ class SettingsViewModel @Inject constructor(
                     val skipped = result.value.skippedDuplicates
                     val message = when {
                         imported == 0 && skipped > 0 ->
-                            "All $skipped shipments were already on this device."
+                            "All $skipped packages were already on this phone."
                         skipped > 0 ->
                             "Imported $imported · skipped $skipped duplicates."
-                        imported == 1 -> "Imported 1 shipment."
-                        else -> "Imported $imported shipments."
+                        imported == 1 -> "Imported 1 package."
+                        else -> "Imported $imported packages."
                     }
                     _messages.send(SettingsUiMessage(message))
                 }

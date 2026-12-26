@@ -84,6 +84,13 @@ class ShipmentExtractorTest {
     }
 
     @Test
+    fun `a message that names nothing suggests no name`() {
+        val candidate = extractor.extract("Your order is shipped via Delhivery AWB 100200300400888")
+        assertThat(candidate.trackingNumber).isEqualTo(TrackingNumber("100200300400888"))
+        assertThat(candidate.suggestedTitle).isNull()
+    }
+
+    @Test
     fun bareTrackingNumber_detectsCourier() {
         val candidate = extractor.extract("100000000000001")
         assertThat(candidate.trackingNumber?.value).isEqualTo("100000000000001")

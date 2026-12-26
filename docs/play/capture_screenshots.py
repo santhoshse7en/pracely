@@ -8,7 +8,9 @@ Needs a 1080x2400 emulator with the debug app installed. The debug app's data is
 erased first, so this refuses to run on a phone. Airplane mode is on except for
 the map, so the made-up numbers are never looked up with a courier.
 
-Usage: [ANDROID_SERIAL=emulator-5554] capture_screenshots.py
+With --no-map the emulator stays in airplane mode, also afterwards, and keeps the old map picture.
+
+Usage: [ANDROID_SERIAL=emulator-5554] capture_screenshots.py [--no-map]
 """
 
 from __future__ import annotations
@@ -132,39 +134,54 @@ def load_demo_data() -> None:
     wait_for(PACKAGE)
 
 
-def capture() -> None:
-    shot(DOCS / "home.png", COPIES / "play_01_home.png", RAW / "home.png")
+def scroll_until(label: str) -> None:
+    for _ in range(6):
+        # Stay above the button at the bottom, which covers the end of the list.
+        if any(text == label and y < 2050 for text, _, y in labels()):
+            return
+        shell("input swipe 1040 1600 1040 900 600", 1.5)
+    raise RuntimeError(f"Not in the list: {label!r}")
 
-    tap(PACKAGE, 3)
-    wait_for("Journey summary")
-    shot(DOCS / "detail.png", COPIES / "play_02_detail.png", RAW / "detail.png")
-    scroll_to_top_of_screen("How it travels", 450)
-    shot(DOCS / "detail_timeline.png", COPIES / "play_03_timeline.png", RAW / "timeline.png")
 
+def capture_map() -> None:
     airplane(False)
     time.sleep(5)
-    tap("Map", 2)
-    tap("Open facility journey", 12)  # time for the map to load
+    tap("See on map", 12)  # time for the map to load
     if any(text == "The map couldn't load" for text, *_ in labels()):
         print("  The map didn't load, so its old picture stays. Try a network that doesn't inspect traffic.")
     else:
         shot(DOCS / "journey_map.png", COPIES / "play_07_map.png")
     airplane(True)
     back()
+
+
+def capture(with_map: bool) -> None:
+    # A number copied earlier would change the button at the bottom.
+    if any(text == "Dismiss" for text, *_ in labels()):
+        tap("Dismiss")
+    shot(DOCS / "home.png", COPIES / "play_01_home.png", RAW / "home.png")
+
+    tap(PACKAGE, 3)
+    wait_for("Journey")
+    shot(DOCS / "detail.png", COPIES / "play_02_detail.png", RAW / "detail.png")
+    scroll_to_top_of_screen("Journey", 380)
+    shot(DOCS / "detail_timeline.png", COPIES / "play_03_timeline.png", RAW / "timeline.png")
+
+    if with_map:
+        capture_map()
     back()
 
     tap("Settings")
     shot(DOCS / "settings.png", COPIES / "play_05_settings.png")
-    back()
-
-    tap("More options")
-    tap("Insights", 2)
-    shot(DOCS / "insights.png", COPIES / "play_04_insights.png", RAW / "insights.png")
-    back()
-
-    tap("More options")
-    tap("Privacy", 2)
+    scroll_until("On this phone only")
+    tap("On this phone only", 2)
     shot(RAW / "privacy.png")
+    back()
+    back()
+
+    scroll_until("Delivery times")
+    tap("Delivery times", 2)
+    shot(DOCS / "insights.png", COPIES / "play_04_insights.png", RAW / "insights.png")
     back()
 
     tap("Track package", 2)
@@ -177,14 +194,16 @@ def capture() -> None:
 def main() -> None:
     if not SERIAL.startswith("emulator-"):
         sys.exit(f"{SERIAL} is not an emulator, and this erases the debug app's data.")
+    with_map = "--no-map" not in sys.argv[1:]
     airplane(True)
     clean_status_bar(True)
     try:
         load_demo_data()
-        capture()
+        capture(with_map)
     finally:
         clean_status_bar(False)
-        airplane(False)
+        if with_map:
+            airplane(False)
 
 
 if __name__ == "__main__":

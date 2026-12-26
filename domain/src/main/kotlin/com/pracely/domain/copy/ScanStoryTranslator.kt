@@ -56,7 +56,7 @@ object ScanStoryTranslator {
                 },
             )
             CanonicalStatus.OUT_FOR_DELIVERY -> ScanStory(
-                title = "Out with delivery partner",
+                title = "Out for delivery",
                 subtitle = place?.let { "Near $it" } ?: "Almost home",
             )
             CanonicalStatus.DELIVERED -> ScanStory(
@@ -135,7 +135,7 @@ object ScanStoryTranslator {
             },
         )
         "out for delivery" in lower -> ScanStory(
-            title = "Out with delivery partner",
+            title = "Out for delivery",
             subtitle = place?.let { "Near $it" } ?: "Almost home",
         )
         "returned" in lower ||

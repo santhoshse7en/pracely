@@ -36,7 +36,12 @@ data class DeliveryInsights(
     val airportsVisited: Int,
     /** Labels from the most recent delivered package's journey — powers the route preview. */
     val recentJourneyLabels: List<String>,
-)
+) {
+    /** How long this courier usually takes. Null until enough of its packages have arrived. */
+    fun typicalHours(courierId: CourierId?): Double? = courierStats
+        .firstOrNull { it.courierId == courierId && it.deliveredCount >= TYPICAL_DELIVERY_MIN_SAMPLES }
+        ?.averageDeliveryHours
+}
 
 data class CourierInsight(
     val courierId: CourierId,
@@ -188,9 +193,16 @@ object DeliveryInsightsBuilder {
         }
     }
 
-    fun formatHours(hours: Double): String = when {
-        hours < 24 -> "${hours.roundToLong()}h"
-        hours < 48 -> "1 day"
-        else -> "${(hours / 24.0).roundToLong()} days"
+    /** Days to one decimal place, so two couriers that differ by half a day don't read the same. */
+    fun formatHours(hours: Double): String {
+        val wholeHours = hours.roundToLong()
+        val tenthsOfADay = (hours / 2.4).roundToLong()
+        return when {
+            wholeHours == 1L -> "1 hour"
+            wholeHours < 24 -> "$wholeHours hours"
+            tenthsOfADay == 10L -> "1 day"
+            tenthsOfADay % 10 == 0L -> "${tenthsOfADay / 10} days"
+            else -> "${tenthsOfADay / 10}.${tenthsOfADay % 10} days"
+        }
     }
 }

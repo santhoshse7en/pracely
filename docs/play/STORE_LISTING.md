@@ -38,9 +38,10 @@ FOLLOW EVERY STEP
 • Get notified when a delivery moves, with an option to hide details on the lock screen
 
 STAY ORGANISED
-• Separate views for active, completed, favourite and archived packages
+• See what arrives today, tomorrow and later as soon as you open the app
+• Find finished, favourite and archived packages in one list
 • Search across all your deliveries
-• See your average delivery time and the couriers you use most
+• See how long each courier usually takes to reach you
 • Light, dark and system themes
 
 PRIVATE BY DESIGN

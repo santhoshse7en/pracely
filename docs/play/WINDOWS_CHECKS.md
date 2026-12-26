@@ -96,8 +96,7 @@ If you have no current Ekart or Trackon package, mark it "not tested". Its claim
 
 On the same phone, open a package that has scans from at least two places.
 
-- [ ] The small map loads with its streets and place names
-- [ ] The full-screen map loads, and the clock and battery stay readable
+- [ ] **See on map** opens the map with its streets and place names, and the clock and battery stay readable
 - [ ] In airplane mode, a map that can't load says so and offers to try again
 
 ## 5. Update from 1.0.6 and phone checks
