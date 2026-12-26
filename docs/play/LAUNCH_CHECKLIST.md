@@ -35,7 +35,7 @@ Close these gates before promoting Internal testing → Production.
 - [x] `./gradlew :app:bundleRelease` succeeds → `app/build/outputs/bundle/release/app-release.aab`
 - [ ] Upload signed `app-release.aab` to **Internal testing** first
 - [ ] `versionName` is `2.0.0` and `versionCode` is higher than 6 (1.0.6 used 6)
-- [ ] Startup profile recorded again (`./gradlew :app:generateReleaseBaselineProfile`); the current one is from before the redesign
+- [x] Startup profile recorded again after the redesign (`./gradlew :app:generateReleaseBaselineProfile`), 26 December 2026
 - [ ] `CHANGELOG.md` has a `2.0.0` heading with the date
 - [ ] Note AAB size for regression tracking (~20 MB)
 
