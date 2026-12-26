@@ -60,25 +60,22 @@ box-shadow:0 40px 90px rgba(6,40,38,.32)}}.phone img{{border-radius:70px}}</styl
 
 
 def feature_html():
-    """The tagline, with the logo's pin on a delivery route that leads to the app."""
-    top, bottom, ink, soft = LIGHT
-    teal = "#0F6E6A"
+    """The tagline on the app's arrivals board, with a route line: solid behind, hollow ahead."""
+    board, soft, amber = "#0D3B39", "#A9CFC9", "#FFB74D"
     return f"""<meta charset=utf-8><style>{BASE}
-body{{width:1024px;height:500px;background:linear-gradient(120deg,{top},{bottom})}}
-svg{{position:absolute;left:0;top:0}}.logo{{position:absolute;left:105px;top:26px;height:132px}}
-.name{{position:absolute;left:236px;top:58px;height:62px}}
-h1{{position:absolute;left:72px;top:216px;font-size:70px;line-height:1.06;font-weight:700;
-letter-spacing:-1.5px;color:{ink}}}h1 b{{color:{teal};font-weight:inherit}}
-p{{position:absolute;left:74px;top:388px;font-size:25px;font-weight:500;color:{soft}}}
-.phone{{padding:7px;border-radius:40px;box-shadow:0 24px 50px rgba(6,40,38,.28)}}
+body{{width:1024px;height:500px;background:{board}}}
+svg{{position:absolute;left:0;top:0}}.logo{{position:absolute;left:72px;top:52px;height:64px}}
+h1{{position:absolute;left:72px;top:158px;font-size:70px;line-height:1.06;font-weight:700;
+letter-spacing:-1.5px;color:#fff}}
+p{{position:absolute;left:74px;top:322px;font-size:25px;font-weight:500;color:{soft}}}
+.phone{{padding:7px;border-radius:40px;background:#061F1E}}
 .phone img{{border-radius:33px}}.a{{width:250px;left:738px;top:62px}}.b{{width:220px;left:608px;top:150px}}</style>
-<svg width=1024 height=500 fill=none stroke="{teal}" stroke-width=4 stroke-linecap=round>
-<path d="M-10 118C40 118 70 172 132 151"/>
-<path d="M132 151C240 116 290 200 420 170S540 40 700 70S900 60 1040 20" stroke-dasharray="9 12" opacity=.6 />
-<g fill="{top}"><circle cx=420 cy=170 r=8 /><circle cx=572 cy=88 r=8 /></g></svg>
-<img class=logo src="{(BRAND / 'pracely_mark.svg').as_uri()}">
-<img class=name src="{(BRAND / 'pracely_wordmark.svg').as_uri()}">
-<h1>Track simply.<br><b>Stay private.</b></h1><p>Every delivery in one place, across India</p>
+<svg width=1024 height=500 fill=none stroke-width=5 stroke-linecap=round>
+<path d="M80 420H380" stroke="{amber}"/><path d="M380 420H530" stroke="{soft}" opacity=.5 />
+<g fill="{amber}"><circle cx=80 cy=420 r=7 /><circle cx=230 cy=420 r=7 /><circle cx=380 cy=420 r=12 /></g>
+<circle cx=530 cy=420 r=8 fill="{board}" stroke="{soft}" stroke-width=4 /></svg>
+<img class=logo src="{(BRAND / 'pracely_logo_white.svg').as_uri()}">
+<h1>Track simply.<br>Stay private.</h1><p>Every delivery in one place, across India</p>
 <div class="phone b"><img src="{(RAW / 'detail').as_uri()}.png"></div>
 <div class="phone a"><img src="{(RAW / 'home').as_uri()}.png"></div>"""
 
