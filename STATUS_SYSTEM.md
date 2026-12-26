@@ -40,7 +40,7 @@ CANCELLED
 
 | Status | Meaning | Typical user copy |
 |--------|---------|-------------------|
-| `UNKNOWN` | Unmapped or insufficient data | “Status unavailable” |
+| `UNKNOWN` | Unmapped or insufficient data | “Waiting for the first update”; “Track on *courier*'s website” when it is website only |
 | `CREATED` | Label/info registered; not yet picked up | “Shipment created” |
 | `PICKED_UP` | Carrier has the package | “Picked up” |
 | `IN_TRANSIT` | Moving between facilities | “In transit” |

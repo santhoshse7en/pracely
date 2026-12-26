@@ -31,8 +31,8 @@ android {
         applicationId = "com.pracely.android"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.0.6"
+        versionCode = 8
+        versionName = "2.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
@@ -156,6 +156,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
+    testImplementation(libs.okhttp)
     testImplementation(libs.androidx.paging.testing)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))

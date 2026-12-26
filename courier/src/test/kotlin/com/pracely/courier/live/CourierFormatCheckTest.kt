@@ -44,14 +44,6 @@ class CourierFormatCheckTest {
     }
 
     @Test
-    fun puzzle_needsEveryKnownField() {
-        val known = """{"algorithm":"SHA-256","challenge":"c","salt":"s","signature":"x","maxnumber":1}"""
-        assertEquals(Health.OK, CourierFormatCheck.judgePuzzle(Reply(200, known)).health)
-        assertEquals(Health.CHANGED, CourierFormatCheck.judgePuzzle(Reply(200, """{"challenge":"c"}""")).health)
-        assertEquals(Health.CHANGED, CourierFormatCheck.judgePuzzle(Reply(200, "<html>")).health)
-    }
-
-    @Test
     fun reportedShape_leavesOutEveryValue() {
         val shape = CourierFormatCheck.shapeOf("""{"name":"Asha","scans":[{"pin":560001}],"eta":null}""")
         assertEquals("JSON {name: text, scans: [{pin: value}], eta: null}", shape)

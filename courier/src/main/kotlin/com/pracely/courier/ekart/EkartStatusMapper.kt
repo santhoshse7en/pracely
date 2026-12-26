@@ -53,7 +53,8 @@ object EkartStatusMapper {
                 s.contains("at hub") || s.contains("facility") ->
                 CanonicalStatus.AT_HUB
 
-            s.contains("picked") || s.contains("pick up from seller") || s.contains("pickup complete") ->
+            s.contains("picked") || s.contains("pick up from seller") ||
+                s.contains("pickup from seller") || s.contains("pickup complete") ->
                 CanonicalStatus.PICKED_UP
 
             // "Shipment Created", "Out For Pickup", "Pending".

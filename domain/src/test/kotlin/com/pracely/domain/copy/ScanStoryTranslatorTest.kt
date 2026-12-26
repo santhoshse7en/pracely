@@ -40,6 +40,20 @@ class ScanStoryTranslatorTest {
     }
 
     @Test
+    fun prohibitedArea_saysWhyItWasNotDelivered() {
+        // Scans saved before the status was recognized are still UNKNOWN.
+        listOf(CanonicalStatus.FAILED, CanonicalStatus.UNKNOWN).forEach { status ->
+            val story = ScanStoryTranslator.translate(
+                status = status,
+                description = "Prohibited Area-Entry Restricted For Delivery",
+                location = "Pune",
+            )
+            assertEquals("Couldn't deliver", story.title)
+            assertEquals("The courier wasn't allowed into the area.", story.subtitle)
+        }
+    }
+
+    @Test
     fun wrongPincode_isAddressIssue() {
         val story = ScanStoryTranslator.translate(
             status = CanonicalStatus.EXCEPTION,

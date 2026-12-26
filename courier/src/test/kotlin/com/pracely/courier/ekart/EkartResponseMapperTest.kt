@@ -5,7 +5,6 @@ import com.pracely.domain.model.TrackingNumber
 import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.Outcome
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -13,19 +12,52 @@ class EkartResponseMapperTest {
     private val mapper = EkartResponseMapper()
 
     @Test
-    fun inTransitFixture_prefersProviderRollupOverLastScan() {
-        // Rollup IN_TRANSIT wins over the last scan ("Dispatched to MotherHub"),
-        // per STATUS_SYSTEM.md §5. Here both map to IN_TRANSIT; assert the pipeline.
-        val outcome = mapper.map(TrackingNumber("FMPC0000000001"), fixture("success_in_transit.json"), 1_000L)
-        val snapshot = (outcome as Outcome.Success).value
+    fun inTransitFixture_mapsScansStatusAndArrivalDate() {
+        val snapshot = success("FMPC0000000001", fixture("success_in_transit.json"))
         assertEquals(CanonicalStatus.IN_TRANSIT, snapshot.status)
-        assertEquals(4, snapshot.events.size)
-        assertEquals(CanonicalStatus.CREATED, snapshot.events.first().status)
-        assertEquals(CanonicalStatus.AT_HUB, snapshot.events[2].status)
-        assertNotNull("expectedDeliveryDate must parse into an ETA", snapshot.etaEpochMillis)
-        // Events must be chronological.
-        val times = snapshot.events.mapNotNull { it.eventTimeEpochMillis }
-        assertEquals(times, times.sorted())
+        assertEquals(
+            listOf(
+                CanonicalStatus.CREATED,
+                CanonicalStatus.PICKED_UP,
+                CanonicalStatus.AT_HUB,
+                CanonicalStatus.IN_TRANSIT,
+            ),
+            snapshot.events.map { it.status },
+        )
+        assertEquals(1_784_466_600_000L, snapshot.events.first().eventTimeEpochMillis)
+        assertEquals("MUMBAI", snapshot.events.first().location)
+        assertEquals(1_784_917_799_000L, snapshot.etaEpochMillis)
+    }
+
+    @Test
+    fun scanTimesOutOfOrder_statusComesFromEkartsLastScan() {
+        // Ekart can stamp a scan earlier than the one before it. Its own page keeps the list order.
+        val body = shipment(
+            """{"date": 1784522700000, "statusDetails": "Pickup From Seller"}""",
+            """{"date": 1784466660000, "statusDetails": "Dispatched to MotherHub BLR"}""",
+        )
+        assertEquals(CanonicalStatus.IN_TRANSIT, success("FMPC0000000001", body).status)
+    }
+
+    @Test
+    fun unknownLastScan_keepsTheLastKnownStatus() {
+        val body = shipment(
+            """{"date": 1784254440000, "statusDetails": "Out For Delivery"}""",
+            """{"date": 1784275140000, "statusDetails": "Some future scan"}""",
+        )
+        assertEquals(CanonicalStatus.OUT_FOR_DELIVERY, success("FMPC0000000001", body).status)
+    }
+
+    @Test
+    fun replyWithoutTheTrackingNumber_isAFormatErrorNotAMissingPackage() {
+        val replies = listOf(
+            """{"csrfError":{"message":"invalid csrf token","code":"EBADCSRFTOKEN"}}""",
+            """{"FMPC0000000001":{"trackingEvents":[]}}""",
+        )
+        replies.forEach { body ->
+            val outcome = mapper.map(TrackingNumber("FMPC0000000001"), body, 1_000L)
+            assertTrue(body, (outcome as Outcome.Failure).error is DomainError.Parse)
+        }
     }
 
     @Test
@@ -63,21 +95,6 @@ class EkartResponseMapperTest {
     }
 
     @Test
-    fun unmappableRollup_fallsBackToLastScan() {
-        val body = """
-            {
-              "shipmentStatus": "SOME_FUTURE_STATE",
-              "shipmentTrackingDetails": [
-                {"date": "2026-07-17", "time": "13:29", "statusDetails": "Delivered", "city": "Bengaluru"}
-              ]
-            }
-        """.trimIndent()
-        val outcome = mapper.map(TrackingNumber("FMPC0000000001"), body, 1_000L)
-        val snapshot = (outcome as Outcome.Success).value
-        assertEquals(CanonicalStatus.DELIVERED, snapshot.status)
-    }
-
-    @Test
     fun fingerprint_isStableAcrossIdenticalPayloads() {
         val a = mapper.map(TrackingNumber("FMPC0000000001"), fixture("success_in_transit.json"), 1_000L)
         val b = mapper.map(TrackingNumber("FMPC0000000001"), fixture("success_in_transit.json"), 2_000L)
@@ -86,6 +103,12 @@ class EkartResponseMapperTest {
             (b as Outcome.Success).value.contentFingerprint,
         )
     }
+
+    private fun success(number: String, body: String) =
+        (mapper.map(TrackingNumber(number), body, 1_000L) as Outcome.Success).value
+
+    private fun shipment(vararg scans: String) =
+        """{"FMPC0000000001": {"shipmentTrackingDetails": [${scans.joinToString()}]}}"""
 
     private fun fixture(name: String): String =
         checkNotNull(javaClass.classLoader?.getResourceAsStream("ekart/$name")) {
@@ -108,6 +131,7 @@ class EkartStatusMapperTest {
         assertEquals(CanonicalStatus.CREATED, EkartStatusMapper.map("Shipment Created"))
         assertEquals(CanonicalStatus.CREATED, EkartStatusMapper.map("Out For Pickup"))
         assertEquals(CanonicalStatus.PICKED_UP, EkartStatusMapper.map("Pick Up From Seller"))
+        assertEquals(CanonicalStatus.PICKED_UP, EkartStatusMapper.map("Pickup From Seller"))
         assertEquals(CanonicalStatus.AT_HUB, EkartStatusMapper.map("Received at MotherHub BLR"))
         assertEquals(CanonicalStatus.IN_TRANSIT, EkartStatusMapper.map("Dispatched to MotherHub DEL"))
         assertEquals(CanonicalStatus.OUT_FOR_DELIVERY, EkartStatusMapper.map("Out For Delivery"))

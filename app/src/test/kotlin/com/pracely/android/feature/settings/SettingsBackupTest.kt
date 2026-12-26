@@ -81,7 +81,7 @@ class SettingsBackupTest {
         val vm = viewModel()
         vm.messages.test {
             vm.exportBackup(uri)
-            assertEquals("Backup saved with 1 shipment.", awaitItem().text)
+            assertEquals("Backup saved with 1 package.", awaitItem().text)
         }
         assertEquals(1, parsePracelyBackup(disk.decodeToString()).getOrThrow().shipmentCount)
     }

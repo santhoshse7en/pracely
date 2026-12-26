@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.pracely.android.testing.FakeShipmentWriteRepository
 import com.pracely.android.testing.MainDispatcherRule
+import com.pracely.android.ui.clipboard.ClipboardSuggester
 import com.pracely.courier.delhivery.DelhiveryCourierProvider
 import com.pracely.courier.registry.DefaultCourierRegistry
 import com.pracely.courier.stcourier.StCourierCourierProvider
@@ -46,6 +47,7 @@ class AddShipmentViewModelTest {
         writeRepository,
         registry,
         extractor,
+        ClipboardSuggester(extractor, registry),
         SavedStateHandle(sharedText?.let { mapOf("sharedText" to it) } ?: emptyMap()),
     )
 
@@ -65,6 +67,15 @@ class AddShipmentViewModelTest {
         assertEquals(DetectionConfidence.HIGH, state.suggestionConfidence)
         assertEquals("Delhivery", state.selectedCourierName)
         assertNull(state.error)
+    }
+
+    @Test
+    fun smallLetters_becomeCapitals_whileTyping_andWhenShared() = runTest {
+        val vm = viewModel()
+        vm.onTrackingNumberChanged("abcd0000000001")
+        assertEquals("ABCD0000000001", vm.uiState.value.trackingNumber)
+
+        assertEquals("ABCD0000000001", viewModel(sharedText = "abcd0000000001").uiState.value.trackingNumber)
     }
 
     @Test
@@ -223,7 +234,29 @@ class AddShipmentViewModelTest {
         assertEquals("NYK-8837", state.orderId)
     }
 
+    @Test
+    fun arrivalInAMessage_isSavedWithItsPackage() = runTest {
+        val vm = viewModel()
+        vm.onUniversalInput(ARRIVING_MESSAGE)
+        vm.selectCourier(CourierId.Delhivery)
+        val arrival = vm.uiState.value.promisedArrivalEpochMillis
+        assertNotNull(arrival)
+
+        vm.save()
+
+        assertEquals(listOf(arrival), writeRepository.addedArrivals)
+    }
+
+    @Test
+    fun arrivalInAMessage_isDroppedForAnotherNumber() = runTest {
+        val vm = viewModel()
+        vm.onUniversalInput(ARRIVING_MESSAGE)
+        vm.onTrackingNumberChanged("123456789013")
+        assertNull(vm.uiState.value.promisedArrivalEpochMillis)
+    }
+
     private companion object {
+        const val ARRIVING_MESSAGE = "Your Myntra order, tracking ID 123456789012, will be delivered tomorrow"
         const val AMBIGUOUS_NUMBER = "12345678901"
     }
 }

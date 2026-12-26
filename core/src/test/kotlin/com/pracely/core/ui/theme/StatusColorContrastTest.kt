@@ -19,6 +19,17 @@ class StatusColorContrastTest {
         assertEquals(emptyList<String>(), unreadable(DarkStatusColors, card = Color(0xFF2B2B2B)))
     }
 
+    @Test
+    fun everythingWrittenOnTheBoard_isReadable() {
+        val unreadable = mapOf("light" to LightBoardColors, "dark" to DarkBoardColors).flatMap { (theme, board) ->
+            (board.status.named() + ("ink" to board.ink) + ("quiet" to board.quiet)).mapNotNull { (name, color) ->
+                val ratio = contrast(color, board.surface)
+                if (ratio < MIN_CONTRAST) "$name on the $theme board: %.2f".format(ratio) else null
+            }
+        }
+        assertEquals(emptyList<String>(), unreadable)
+    }
+
     /**
      * [card] is surfaceContainerHigh in gray: wallpaper colors change its hue but keep its
      * tone. Chips tint that card with up to 18% of the status color.

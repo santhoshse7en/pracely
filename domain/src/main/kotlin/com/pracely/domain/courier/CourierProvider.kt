@@ -47,3 +47,7 @@ interface CourierRegistry {
 
     fun detect(trackingNumber: TrackingNumber): List<DetectionResult>
 }
+
+/** This courier's updates can't be read in the app, so its own page shows them. */
+fun CourierRegistry.isWebsiteOnly(id: CourierId): Boolean =
+    find(id)?.let { it.access != CourierAccess.DIRECT } ?: false

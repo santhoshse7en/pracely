@@ -1,32 +1,13 @@
 {
-  "trackingId": "FMPC0000000001",
-  "shipmentStatus": "IN_TRANSIT",
-  "expectedDeliveryDate": "2026-07-24",
-  "merchantName": "Flipkart",
-  "shipmentTrackingDetails": [
-    {
-      "date": "2026-07-19",
-      "time": "18:40",
-      "statusDetails": "Shipment Created",
-      "city": "Mumbai"
-    },
-    {
-      "date": "2026-07-20",
-      "time": "10:15",
-      "statusDetails": "Pick Up From Seller",
-      "city": "Mumbai"
-    },
-    {
-      "date": "2026-07-20",
-      "time": "22:31",
-      "statusDetails": "Received at MotherHub BOM",
-      "city": "Bhiwandi"
-    },
-    {
-      "date": "2026-07-21",
-      "time": "06:05",
-      "statusDetails": "Dispatched to MotherHub BLR",
-      "city": "Bhiwandi"
-    }
-  ]
+  "FMPC0000000001": {
+    "expectedDeliveryDate": 1784917799000,
+    "sourceCity": "MUMBAI",
+    "destinationCity": "BENGALURU",
+    "shipmentTrackingDetails": [
+      { "date": 1784466600000, "city": "MUMBAI", "statusDetails": "Shipment Created" },
+      { "date": 1784522700000, "city": "MUMBAI", "statusDetails": "Pickup From Seller" },
+      { "date": 1784566860000, "city": "BHIWANDI", "statusDetails": "Received at MotherHub BOM" },
+      { "date": 1784594100000, "city": "BHIWANDI", "statusDetails": "Dispatched to MotherHub BLR" }
+    ]
+  }
 }

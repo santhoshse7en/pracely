@@ -3,6 +3,8 @@ package com.pracely.android.feature.addshipment
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pracely.android.ui.clipboard.ClipboardSuggester
+import com.pracely.android.ui.clipboard.ClipboardSuggestion
 import com.pracely.android.ui.component.CourierOption
 import com.pracely.domain.courier.CourierRegistry
 import com.pracely.domain.courier.DetectionConfidence
@@ -38,6 +40,8 @@ data class AddShipmentUiState(
     val merchant: Merchant? = null,
     /** Merchant order number recognized from pasted/shared text. */
     val orderId: String? = null,
+    /** The arrival the pasted message promises. Belongs to its number, so another number drops it. */
+    val promisedArrivalEpochMillis: Long? = null,
     val isSaving: Boolean = false,
     val error: String? = null,
 ) {
@@ -65,6 +69,7 @@ class AddShipmentViewModel @Inject constructor(
     private val writeRepository: ShipmentWriteRepository,
     private val courierRegistry: CourierRegistry,
     private val extractor: ShipmentExtractor,
+    private val clipboardSuggester: ClipboardSuggester,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -90,9 +95,9 @@ class AddShipmentViewModel @Inject constructor(
             onUniversalInput(value)
             return
         }
-        val best = courierRegistry.detect(TrackingNumber(value.trim())).firstOrNull()
+        val best = courierRegistry.detect(TrackingNumber(value)).firstOrNull()
         _uiState.update {
-            it.copy(trackingNumber = value, error = null)
+            it.withNumber(value.uppercase()).copy(error = null)
                 .withDetection(best?.courierId, best?.confidence ?: DetectionConfidence.NONE)
         }
     }
@@ -103,20 +108,27 @@ class AddShipmentViewModel @Inject constructor(
         if (candidate.trackingNumber == null && candidate.isEmpty) {
             // Nothing recognizable: fall back to treating it as a raw number.
             _uiState.update {
-                it.copy(trackingNumber = text.trim()).withDetection(null, DetectionConfidence.NONE)
+                it.withNumber(text.trim().uppercase()).withDetection(null, DetectionConfidence.NONE)
             }
             return
         }
         _uiState.update { state ->
-            state.copy(
-                trackingNumber = candidate.trackingNumber?.value ?: state.trackingNumber,
+            val numbered = state.withNumber(candidate.trackingNumber?.value ?: state.trackingNumber)
+            numbered.copy(
                 packageName = state.packageName.ifBlank { candidate.suggestedTitle.orEmpty() },
                 merchant = candidate.merchant ?: state.merchant,
                 orderId = candidate.orderId ?: state.orderId,
+                promisedArrivalEpochMillis = candidate.promisedArrivalEpochMillis
+                    ?: numbered.promisedArrivalEpochMillis,
                 error = null,
             ).withDetection(candidate.courierId, candidate.courierConfidence)
         }
     }
+
+    private fun AddShipmentUiState.withNumber(number: String) = copy(
+        trackingNumber = number,
+        promisedArrivalEpochMillis = promisedArrivalEpochMillis.takeIf { number == trackingNumber },
+    )
 
     /**
      * Only a certain match selects a courier. Otherwise the user's own pick stays, and
@@ -140,7 +152,7 @@ class AddShipmentViewModel @Inject constructor(
 
     /** [hint] goes first: the message text or merchant pointed at it. */
     private fun likelyCouriers(number: String, hint: CourierId?): List<CourierOption> {
-        val matches = courierRegistry.detect(TrackingNumber(number.trim()))
+        val matches = courierRegistry.detect(TrackingNumber(number))
             .filter { it.confidence == DetectionConfidence.MEDIUM }
             .map { it.courierId }
         return (listOfNotNull(hint.takeIf { it in matches }) + matches)
@@ -148,31 +160,8 @@ class AddShipmentViewModel @Inject constructor(
             .map { CourierOption(it, courierName(it)) }
     }
 
-    /** True when [text] would produce a trackable candidate — used by paste suggestions. */
-    fun looksTrackable(text: String): Boolean =
-        extractor.extract(text).trackingNumber != null
-
-    /**
-     * Smart clipboard cue — prefer merchant/courier names so Paste feels intentional.
-     * e.g. "Found Xpressbees tracking number" / "Found Meesho delivery".
-     */
-    fun clipboardSmartLabel(text: String): String {
-        val candidate = extractor.extract(text)
-        candidate.merchant?.let { return "Found ${it.displayName} delivery" }
-        candidate.courierId
-            ?.takeIf { candidate.courierConfidence == DetectionConfidence.HIGH }
-            ?.let { return "Found ${courierName(it)} tracking number" }
-        val trimmed = text.trim()
-        val best = courierRegistry.detect(TrackingNumber(trimmed)).firstOrNull()
-        if (best != null && best.confidence == DetectionConfidence.HIGH) {
-            return "Found ${courierName(best.courierId)} tracking number"
-        }
-        return if (trimmed.matches(TRACKING_LIKE)) {
-            "Found tracking number in clipboard"
-        } else {
-            "Tracking details found in clipboard"
-        }
-    }
+    /** What to offer for text the user copied, or null when it isn't trackable. */
+    fun clipboardSuggestion(copied: String): ClipboardSuggestion? = clipboardSuggester.suggest(copied)
 
     fun onPackageNameChanged(value: String) {
         _uiState.update { it.copy(packageName = value) }
@@ -192,7 +181,7 @@ class AddShipmentViewModel @Inject constructor(
     fun save() {
         viewModelScope.launch {
             val state = _uiState.value
-            val number = TrackingNumber(state.trackingNumber.trim())
+            val number = TrackingNumber(state.trackingNumber)
             if (number.value.isBlank()) {
                 _uiState.update { it.copy(error = "Enter a tracking number") }
                 return@launch
@@ -210,6 +199,7 @@ class AddShipmentViewModel @Inject constructor(
                     title = state.packageName.trim().ifBlank { null },
                     merchantId = state.merchant?.id,
                     orderId = state.orderId,
+                    promisedArrivalEpochMillis = state.promisedArrivalEpochMillis,
                 )
             ) {
                 is Outcome.Failure -> {
@@ -232,6 +222,5 @@ class AddShipmentViewModel @Inject constructor(
 
     private companion object {
         const val RICH_TEXT_MIN_LENGTH = 24
-        val TRACKING_LIKE = Regex("^[A-Za-z0-9]{8,25}$")
     }
 }

@@ -1,27 +1,31 @@
 package com.pracely.android.feature.home
 
-import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
+import com.pracely.android.feature.packages.PackageActions
 import com.pracely.android.feature.review.ReviewPrompter
 import com.pracely.android.testing.FakeShipmentReadRepository
 import com.pracely.android.testing.FakeShipmentWriteRepository
 import com.pracely.android.testing.FakeUserPreferencesRepository
 import com.pracely.android.testing.MainDispatcherRule
 import com.pracely.android.testing.RecordingRefreshCoordinator
+import com.pracely.android.testing.sampleShipment
+import com.pracely.android.ui.clipboard.ClipboardOffers
+import com.pracely.android.ui.clipboard.ClipboardSuggester
+import com.pracely.android.ui.clipboard.CopiedItem
 import com.pracely.courier.delhivery.DelhiveryCourierProvider
 import com.pracely.courier.registry.DefaultCourierRegistry
-import com.pracely.domain.merchant.ShoppingCategory
+import com.pracely.domain.arrivals.ArrivalGroup
+import com.pracely.domain.extraction.ShipmentExtractor
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.CourierId
-import com.pracely.domain.model.Shipment
-import com.pracely.domain.model.ShipmentDetail
 import com.pracely.domain.model.ShipmentId
-import com.pracely.domain.model.TrackingEvent
 import com.pracely.domain.model.TrackingNumber
 import com.pracely.domain.repository.ShipmentFilter
 import com.pracely.domain.result.DomainError
 import com.pracely.domain.result.Outcome
 import com.pracely.domain.result.RefreshOutcome
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -36,135 +40,29 @@ class HomeViewModelTest {
     private val writeRepository = FakeShipmentWriteRepository()
 
     private val coordinator = RecordingRefreshCoordinator()
+    private val registry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider()))
+
+    private val clipboardOffers =
+        ClipboardOffers(ClipboardSuggester(ShipmentExtractor(registry), registry), readRepository)
 
     private fun viewModel() = HomeViewModel(
         readRepository = readRepository,
         writeRepository = writeRepository,
         refreshCoordinator = coordinator,
-        courierRegistry = DefaultCourierRegistry(listOf(DelhiveryCourierProvider())),
+        courierRegistry = registry,
         reviewPrompter = ReviewPrompter(readRepository, FakeUserPreferencesRepository()),
+        clipboardOffers = clipboardOffers,
+        actions = PackageActions(readRepository, writeRepository),
     ).let(mainDispatcherRule::finishAfterTest)
-
-    @Test
-    fun search_findsShipmentsOutsideTheSelectedTab() = runTest {
-        seedTabs()
-        val vm = viewModel()
-        vm.setFilter(ShipmentFilter.ACTIVE)
-        vm.openSearch()
-        vm.setSearchQuery("shoes")
-
-        assertEquals(listOf("delivered-shoes", "archived-shoes"), vm.visibleIds())
-    }
-
-    @Test
-    fun search_ignoresTheCategoryChipHiddenBehindIt() = runTest {
-        seedTabs()
-        val vm = viewModel()
-        vm.setCategoryFilter(ShoppingCategory.entries.first())
-        vm.openSearch()
-        vm.setSearchQuery("shoes")
-
-        assertEquals(listOf("delivered-shoes", "archived-shoes"), vm.visibleIds())
-    }
-
-    @Test
-    fun searchResultCount_coversEveryPackageNotOnlyTheLoadedPage() = runTest {
-        val shoes = (1..45).map { shipment("shoes-$it", "Shoes") }
-        val laptop = shipment("laptop", "Laptop")
-        readRepository.shipmentsByFilter[ShipmentFilter.ALL] = shoes + laptop
-        val vm = viewModel()
-
-        vm.searchResultCount.test {
-            assertEquals(null, awaitItem())
-            vm.setSearchQuery("shoes")
-            assertEquals(45, awaitItem())
-            vm.closeSearch()
-            assertEquals(null, awaitItem())
-        }
-    }
-
-    @Test
-    fun search_findsAPackageByItsNote() = runTest {
-        readRepository.shipmentsByFilter[ShipmentFilter.ALL] =
-            listOf(shipment("a", "Shoes").copy(notes = "Gift for Asha"), shipment("b", "Laptop"))
-        val vm = viewModel()
-        vm.openSearch()
-        vm.setSearchQuery("asha")
-
-        assertEquals(listOf("a"), vm.visibleIds())
-    }
-
-    @Test
-    fun closingSearch_returnsToTheSelectedTab() = runTest {
-        seedTabs()
-        val vm = viewModel()
-        vm.openSearch()
-        vm.setSearchQuery("shoes")
-        vm.closeSearch()
-
-        assertEquals(listOf("active-laptop"), vm.visibleIds())
-    }
-
-    @Test
-    fun delete_canBeUndoneWithItsTimeline() = runTest {
-        val detail = ShipmentDetail(shipment("s1", "Shoes"), listOf(event("s1")))
-        readRepository.detailFlow.value = detail
-        val vm = viewModel()
-
-        vm.undoOffers.test {
-            vm.deleteShipment(detail.shipment)
-            assertEquals(listOf(ShipmentId("s1")), writeRepository.deleted)
-
-            vm.undo(awaitItem())
-            assertEquals(listOf(detail), writeRepository.imported)
-        }
-    }
-
-    @Test
-    fun markDelivered_canBeUndoneBackToHowItWas() = runTest {
-        val before = shipment("s1", "Shoes")
-        val vm = viewModel()
-
-        vm.undoOffers.test {
-            vm.markDelivered(before)
-            vm.undo(awaitItem())
-        }
-
-        assertEquals(listOf(ShipmentId("s1") to before), writeRepository.unmarkedDelivered)
-    }
-
-    @Test
-    fun archive_canBeUndoneBackToHowItWas() = runTest {
-        val before = shipment("s1", "Shoes")
-        val vm = viewModel()
-
-        vm.undoOffers.test {
-            vm.archiveShipment(before)
-            vm.undo(awaitItem())
-        }
-
-        assertEquals(listOf(ShipmentId("s1") to before), writeRepository.unarchived)
-    }
-
-    @Test
-    fun markDelivered_thatFailed_offersNoUndo() = runTest {
-        writeRepository.markDeliveredResult = Outcome.Failure(DomainError.NotFound("gone"))
-        val vm = viewModel()
-
-        vm.undoOffers.test {
-            vm.markDelivered(shipment("s1", "Shoes"))
-            expectNoEvents()
-        }
-    }
 
     @Test
     fun refresh_withOnlyWebsiteCouriers_doesNotBlameTheConnection() = runTest {
         coordinator.batchResults = listOf(ShipmentId("a") to websiteOnly)
         val vm = viewModel()
 
-        vm.refreshError.test {
+        vm.effects.test {
             vm.refreshAll()
-            assertEquals("These packages update on the courier's website", awaitItem())
+            assertEquals(HomeEffect.Message("These packages update on the courier's website"), awaitItem())
         }
     }
 
@@ -176,9 +74,9 @@ class HomeViewModelTest {
         )
         val vm = viewModel()
 
-        vm.refreshError.test {
+        vm.effects.test {
             vm.refreshAll()
-            assertEquals("Couldn't reach couriers — try again soon", awaitItem())
+            assertEquals(HomeEffect.Message("Couldn't reach couriers — try again soon"), awaitItem())
         }
     }
 
@@ -193,11 +91,9 @@ class HomeViewModelTest {
         )
         val vm = viewModel()
 
-        vm.refreshPulse.test {
-            vm.refreshError.test {
-                vm.refreshAll()
-                assertEquals("3 updated, 2 failed", awaitItem())
-            }
+        vm.effects.test {
+            vm.refreshAll()
+            assertEquals(HomeEffect.Message("3 updated, 2 failed"), awaitItem())
             expectNoEvents()
         }
     }
@@ -210,9 +106,9 @@ class HomeViewModelTest {
         )
         val vm = viewModel()
 
-        vm.refreshError.test {
+        vm.effects.test {
             vm.refreshAll()
-            assertEquals("1 failed, 1 skipped", awaitItem())
+            assertEquals(HomeEffect.Message("1 failed, 1 skipped"), awaitItem())
         }
     }
 
@@ -224,11 +120,9 @@ class HomeViewModelTest {
         )
         val vm = viewModel()
 
-        vm.refreshPulse.test {
-            vm.refreshError.test {
-                vm.refreshAll()
-                assertEquals("Already checked recently — try again in a few minutes", awaitItem())
-            }
+        vm.effects.test {
+            vm.refreshAll()
+            assertEquals(HomeEffect.Message("Already checked recently — try again in a few minutes"), awaitItem())
             expectNoEvents()
         }
     }
@@ -241,11 +135,9 @@ class HomeViewModelTest {
         )
         val vm = viewModel()
 
-        vm.refreshError.test {
-            vm.refreshPulse.test {
-                vm.refreshAll()
-                awaitItem()
-            }
+        vm.effects.test {
+            vm.refreshAll()
+            assertEquals(HomeEffect.Refreshed, awaitItem())
             expectNoEvents()
         }
     }
@@ -254,54 +146,76 @@ class HomeViewModelTest {
 
     private val websiteOnly = RefreshOutcome.Failed(DomainError.Unsupported("Opens on their website"))
 
-    private suspend fun HomeViewModel.visibleIds(): List<String> =
-        shipments.asSnapshot().map { it.id.value }
+    @Test
+    fun board_leadsWithThePackageThatMattersMost_andListsItOnlyOnce() = runTest {
+        val now = System.currentTimeMillis()
+        val out = sampleShipment("out", status = CanonicalStatus.OUT_FOR_DELIVERY)
+        val moving = sampleShipment("moving")
+        val arrived = sampleShipment("arrived", status = CanonicalStatus.DELIVERED)
+            .copy(deliveredAtEpochMillis = now)
+        readRepository.shipmentsByFilter[ShipmentFilter.ALL] = listOf(moving, arrived, out)
 
-    private fun seedTabs() {
-        val active = shipment("active-laptop", "Laptop")
-        val delivered = shipment("delivered-shoes", "Shoes", CanonicalStatus.DELIVERED)
-        val archived = shipment("archived-shoes", "Shoes", CanonicalStatus.DELIVERED, archivedAt = 5L)
-        readRepository.shipmentsByFilter[ShipmentFilter.ACTIVE] = listOf(active)
-        readRepository.shipmentsByFilter[ShipmentFilter.ALL] = listOf(active, delivered, archived)
+        val board = viewModel().board.filterNotNull().first()
+
+        assertEquals(out, board.lead)
+        assertEquals(ArrivalGroup.OUT_FOR_DELIVERY, board.leadGroup)
+        assertEquals(listOf(moving), board.sections.flatMap { it.shipments })
+        assertEquals(2, board.onTheWay)
+        assertEquals(listOf(arrived), board.justArrived)
+        assertEquals(true, board.hasDelivered)
     }
 
-    private fun event(shipmentId: String) = TrackingEvent(
-        id = "e1",
-        shipmentId = ShipmentId(shipmentId),
-        eventTimeEpochMillis = 10L,
-        receivedAtEpochMillis = 10L,
-        status = CanonicalStatus.IN_TRANSIT,
-        rawStatus = null,
-        description = "In transit",
-        location = null,
-        sortKey = 0L,
-        fingerprint = "fp",
-    )
+    @Test
+    fun trackCopied_withACertainCourier_goesStraightToThePackage() = runTest {
+        val vm = viewModel()
+        vm.checkClipboard(copied("123456789012"))
 
-    private fun shipment(
-        id: String,
-        title: String,
-        status: CanonicalStatus = CanonicalStatus.IN_TRANSIT,
-        archivedAt: Long? = null,
-    ) = Shipment(
-        id = ShipmentId(id),
-        trackingNumber = TrackingNumber("awb-$id"),
-        courierId = CourierId.Delhivery,
-        title = title,
-        status = status,
-        etaEpochMillis = null,
-        isFavorite = false,
-        notes = null,
-        lastRefreshedAtEpochMillis = null,
-        lastAttemptAtEpochMillis = null,
-        lastErrorCode = null,
-        lastErrorMessage = null,
-        contentFingerprint = null,
-        createdAtEpochMillis = 1L,
-        updatedAtEpochMillis = 1L,
-        deliveredAtEpochMillis = null,
-        notificationEnabled = true,
-        manualDelivered = false,
-        archivedAtEpochMillis = archivedAt,
-    )
+        vm.effects.test {
+            vm.trackCopied()
+            assertEquals(HomeEffect.OpenPackage("new-id"), awaitItem())
+        }
+
+        assertEquals(listOf(TrackingNumber("123456789012") to CourierId.Delhivery), writeRepository.added)
+        assertEquals(null, vm.clipboardOffer.value)
+    }
+
+    @Test
+    fun trackCopied_keepsTheArrivalTheMessagePromises() = runTest {
+        val vm = viewModel()
+        vm.checkClipboard(copied("Your Myntra order, tracking ID 123456789012, will be delivered tomorrow"))
+
+        vm.trackCopied()
+
+        assertEquals(1, writeRepository.addedArrivals.filterNotNull().size)
+    }
+
+    @Test
+    fun trackCopied_withoutACertainCourier_asksOnAdd() = runTest {
+        val message = "Your Nykaa order has been shipped. AWB: AB12345678"
+        val vm = viewModel()
+        vm.checkClipboard(copied(message))
+
+        vm.effects.test {
+            vm.trackCopied()
+            assertEquals(HomeEffect.OpenAdd(message), awaitItem())
+        }
+
+        assertEquals(emptyList<Any>(), writeRepository.added)
+    }
+
+    @Test
+    fun trackCopied_thatFailed_saysWhyAndKeepsTheOffer() = runTest {
+        writeRepository.addResult = Outcome.Failure(DomainError.Validation("Couldn't save"))
+        val vm = viewModel()
+        vm.checkClipboard(copied("123456789012"))
+
+        vm.effects.test {
+            vm.trackCopied()
+            assertEquals(HomeEffect.Message("Couldn't save"), awaitItem())
+        }
+
+        assertEquals("123456789012", vm.clipboardOffer.value?.trackingNumber?.value)
+    }
+
+    private fun copied(text: String) = CopiedItem(copiedAtEpochMillis = System.currentTimeMillis()) { text }
 }

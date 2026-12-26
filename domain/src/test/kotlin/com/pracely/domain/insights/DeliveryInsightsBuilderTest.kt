@@ -138,4 +138,38 @@ class DeliveryInsightsBuilderTest {
         assertTrue(insights.hubsVisited > 0)
         assertTrue(insights.recentJourneyLabels.isNotEmpty())
     }
+
+    @Test
+    fun typicalHours_isUnknownUntilEnoughPackagesArrived() {
+        val hour = 3_600_000L
+        fun insights(delivered: Int) = DeliveryInsightsBuilder.build(
+            shipments = List(delivered) {
+                InsightShipmentInput(
+                    courierId = CourierId.Delhivery,
+                    status = CanonicalStatus.DELIVERED,
+                    createdAtEpochMillis = 0,
+                    deliveredAtEpochMillis = 48 * hour,
+                    archived = false,
+                    manualDelivered = false,
+                    lastActivityEpochMillis = 48 * hour,
+                    eventLocations = emptyList(),
+                )
+            },
+            courierNames = mapOf(CourierId.Delhivery to "Delhivery"),
+        )
+
+        assertNull(insights(TYPICAL_DELIVERY_MIN_SAMPLES - 1).typicalHours(CourierId.Delhivery))
+        assertEquals(48.0, insights(TYPICAL_DELIVERY_MIN_SAMPLES).typicalHours(CourierId.Delhivery)!!, 0.01)
+        assertNull(insights(TYPICAL_DELIVERY_MIN_SAMPLES).typicalHours(CourierId.Ekart))
+        assertNull(insights(TYPICAL_DELIVERY_MIN_SAMPLES).typicalHours(null))
+    }
+
+    @Test
+    fun formatHours_keepsHalfDaysApart() {
+        assertEquals("1 hour", DeliveryInsightsBuilder.formatHours(1.2))
+        assertEquals("23 hours", DeliveryInsightsBuilder.formatHours(23.4))
+        assertEquals("1 day", DeliveryInsightsBuilder.formatHours(23.6))
+        assertEquals("1.5 days", DeliveryInsightsBuilder.formatHours(36.0))
+        assertEquals("2 days", DeliveryInsightsBuilder.formatHours(48.0))
+    }
 }

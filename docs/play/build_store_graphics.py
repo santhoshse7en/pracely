@@ -1,42 +1,50 @@
 #!/usr/bin/env python3
 """Build the Play Store icon and captioned graphics in docs/play/store.
 
-Needs macOS (Avenir Next), Google Chrome and Pillow. Refresh store/raw first,
-using store_demo_data.py for the shipments.
+Headlines use the app's Quicksand. Needs macOS (Avenir Next), Google Chrome and Pillow. Refresh store/raw first,
+using store_demo_data.py for the shipments. With --icon it builds only the icon,
+which has no text and so also works on Windows with Edge.
 """
 
 from __future__ import annotations
 
 import subprocess
+import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import Image
 
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+BROWSERS = (
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+)
+BROWSER = next((path for path in BROWSERS if Path(path).exists()), BROWSERS[0])
 PLAY = Path(__file__).resolve().parent
 OUT = PLAY / "store"
 RAW = OUT / "raw"
-BRAND = PLAY.parent.parent / "brand/icon"
-LOGO = BRAND / "pracely_symbol_light.png"
+BRAND = PLAY.parent.parent / "brand"
+QUICKSAND = PLAY.parent.parent / "core/src/main/res/font/quicksand.ttf"
 
-LIGHT = ("#E9F7F3", "#CFEAE3", "#14306A", "#3F5478")
-NAVY = ("#1B3B7D", "#10264F", "#FFFFFF", "#C9D6F0")
+LIGHT = ("#E9F7F3", "#CFEAE3", "#0B3937", "#3E5F5C")
+TEAL = ("#0F6E6A", "#0A4643", "#FFFFFF", "#CFEAE3")
 
 # file, capture, headline, supporting line, palette
 SCREENS = [
-    ("01_home", "home", "Every delivery<br>in one place", "Built for couriers across India", NAVY),
+    ("01_home", "home", "Every delivery<br>in one place", "Built for couriers across India", TEAL),
     ("02_detail", "detail", "See where your<br>package is", "Status, location and expected delivery", LIGHT),
-    ("03_timeline", "timeline", "Follow the<br>whole journey", "Every facility scan, in plain language", LIGHT),
+    ("03_timeline", "timeline", "Follow the<br>whole journey", "Every scan, in plain language", LIGHT),
     ("04_add", "add", "Paste or share<br>to track", "Pracely finds the courier for you", LIGHT),
-    ("05_insights", "insights", "Know how long<br>deliveries take", "Insights worked out on your phone", LIGHT),
-    ("06_privacy", "privacy", "Your history stays<br>on your phone", "No account. No ads. No analytics.", NAVY),
+    ("05_insights", "insights", "Know how long<br>deliveries take", "For each courier, worked out on your phone", LIGHT),
+    ("06_privacy", "privacy", "Your history stays<br>on your phone", "No account. No ads. No analytics.", TEAL),
 ]
 
-BASE = """*{margin:0;box-sizing:border-box}body{overflow:hidden;position:relative;
-font-family:'Avenir Next',sans-serif;-webkit-font-smoothing:antialiased}
-.phone{position:absolute;background:#0B1220;overflow:hidden}.phone img{display:block;width:100%}"""
+BASE = "@font-face{font-family:Quicksand;font-weight:300 700;src:url(%s)}" % QUICKSAND.as_uri() + """
+*{margin:0;box-sizing:border-box}body{overflow:hidden;position:relative;
+font-family:'Avenir Next',sans-serif;-webkit-font-smoothing:antialiased}h1{font-family:Quicksand}
+.phone{position:absolute;background:#0A1716;overflow:hidden}.phone img{display:block;width:100%}"""
 
 
 def screen_html(capture, headline, line, colours):
@@ -46,30 +54,28 @@ body{{width:1080px;height:1920px;background:linear-gradient(170deg,{top},{bottom
 h1{{padding-top:104px;font-size:92px;line-height:1.08;font-weight:700;letter-spacing:-2px;color:{ink}}}
 p{{margin-top:26px;font-size:40px;font-weight:500;color:{soft}}}
 .phone{{left:130px;top:470px;width:820px;padding:14px;border-radius:84px;
-box-shadow:0 40px 90px rgba(10,28,64,.32)}}.phone img{{border-radius:70px}}</style>
+box-shadow:0 40px 90px rgba(6,40,38,.32)}}.phone img{{border-radius:70px}}</style>
 <h1>{headline}</h1><p>{line}</p>
 <div class=phone><img src="{(RAW / capture).as_uri()}.png"></div>"""
 
 
 def feature_html():
-    """The tagline, with the logo's pin on a delivery route that leads to the app."""
-    top, bottom, ink, soft = LIGHT
-    teal = "#0F7F78"
+    """The tagline on the app's arrivals board, with a route line: solid behind, hollow ahead."""
+    board, soft, amber = "#0D3B39", "#A9CFC9", "#FFB74D"
     return f"""<meta charset=utf-8><style>{BASE}
-body{{width:1024px;height:500px;background:linear-gradient(120deg,{top},{bottom})}}
-svg{{position:absolute;left:0;top:0}}.logo{{position:absolute;left:66px;top:28px;height:132px}}
-.name{{position:absolute;left:212px;top:66px;font-size:50px;font-weight:700;color:{ink}}}
-h1{{position:absolute;left:72px;top:216px;font-size:70px;line-height:1.06;font-weight:700;
-letter-spacing:-1.5px;color:{ink}}}h1 b{{color:{teal};font-weight:inherit}}
-p{{position:absolute;left:74px;top:388px;font-size:25px;font-weight:500;color:{soft}}}
-.phone{{padding:7px;border-radius:40px;box-shadow:0 24px 50px rgba(10,28,64,.28)}}
+body{{width:1024px;height:500px;background:{board}}}
+svg{{position:absolute;left:0;top:0}}.logo{{position:absolute;left:72px;top:52px;height:64px}}
+h1{{position:absolute;left:72px;top:158px;font-size:70px;line-height:1.06;font-weight:700;
+letter-spacing:-1.5px;color:#fff}}
+p{{position:absolute;left:74px;top:322px;font-size:25px;font-weight:500;color:{soft}}}
+.phone{{padding:7px;border-radius:40px;background:#061F1E}}
 .phone img{{border-radius:33px}}.a{{width:250px;left:738px;top:62px}}.b{{width:220px;left:608px;top:150px}}</style>
-<svg width=1024 height=500 fill=none stroke="{teal}" stroke-width=4 stroke-linecap=round>
-<path d="M-10 118C40 118 70 172 132 151"/>
-<path d="M132 151C240 116 290 200 420 170S540 40 700 70S900 60 1040 20" stroke-dasharray="9 12" opacity=.6 />
-<g fill="{top}"><circle cx=420 cy=170 r=8 /><circle cx=572 cy=88 r=8 /></g></svg>
-<img class=logo src="{LOGO.as_uri()}"><div class=name>Pracely</div>
-<h1>Track simply.<br><b>Stay private.</b></h1><p>Every delivery in one place, across India</p>
+<svg width=1024 height=500 fill=none stroke-width=5 stroke-linecap=round>
+<path d="M80 420H380" stroke="{amber}"/><path d="M380 420H530" stroke="{soft}" opacity=.5 />
+<g fill="{amber}"><circle cx=80 cy=420 r=7 /><circle cx=230 cy=420 r=7 /><circle cx=380 cy=420 r=12 /></g>
+<circle cx=530 cy=420 r=8 fill="{board}" stroke="{soft}" stroke-width=4 /></svg>
+<img class=logo src="{(BRAND / 'pracely_logo_white.svg').as_uri()}">
+<h1>Track simply.<br>Stay private.</h1><p>Every delivery in one place, across India</p>
 <div class="phone b"><img src="{(RAW / 'detail').as_uri()}.png"></div>
 <div class="phone a"><img src="{(RAW / 'home').as_uri()}.png"></div>"""
 
@@ -79,7 +85,7 @@ def render(name, html, width, height):
         page, shot = Path(tmp) / "page.html", Path(tmp) / "shot.png"
         page.write_text(html, encoding="utf-8")
         subprocess.run(
-            [CHROME, "--headless=new", f"--user-data-dir={tmp}/profile", "--no-first-run",
+            [BROWSER, "--headless=new", f"--user-data-dir={tmp}/profile", "--no-first-run",
              "--allow-file-access-from-files", "--hide-scrollbars", "--force-device-scale-factor=1",
              f"--window-size={width},{height + 200}", f"--screenshot={shot}", page.as_uri()],
             check=True, capture_output=True, timeout=50,
@@ -88,21 +94,23 @@ def render(name, html, width, height):
         Image.open(shot).convert("RGB").crop((0, 0, width, height)).save(OUT / f"{name}.png", optimize=True)
 
 
-def build_icon():
-    """Put the mark on a plain full square: Play adds its own rounded corners and shadow."""
-    mark = Image.open(LOGO).convert("RGBA")
-    mark = mark.crop(mark.getchannel("A").getbbox())
-    height = round(512 * 0.76)
-    mark = mark.resize((round(mark.width * height / mark.height), height), Image.LANCZOS)
-    icon = Image.new("RGB", (512, 512), "white")
-    icon.paste(mark, ((512 - mark.width) // 2, (512 - height) // 2), mark)
-    icon.save(OUT / "icon.png", optimize=True)
+def icon_html():
+    """The white mark on a plain full square: Play adds its own rounded corners and shadow."""
+    mark = (BRAND / "pracely_mark_white.svg").as_uri()
+    return f"""<meta charset=utf-8><style>{BASE}
+body{{width:512px;height:512px;background:#0F6E6A}}img{{display:block;width:368px;margin:72px}}</style>
+<img src="{mark}">"""
+
+
+def main():
+    jobs = [("icon", icon_html(), 512, 512)]
+    if "--icon" not in sys.argv[1:]:
+        jobs += [(n, screen_html(c, h, p, k), 1080, 1920) for n, c, h, p, k in SCREENS]
+        jobs.append(("feature_graphic", feature_html(), 1024, 500))
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(lambda job: render(*job), jobs))
+    print(f"Wrote {len(jobs)} graphics to {OUT}")
 
 
 if __name__ == "__main__":
-    build_icon()
-    jobs = [(n, screen_html(c, h, p, k), 1080, 1920) for n, c, h, p, k in SCREENS]
-    jobs.append(("feature_graphic", feature_html(), 1024, 500))
-    with ThreadPoolExecutor(3) as pool:
-        list(pool.map(lambda job: render(*job), jobs))
-    print(f"Wrote the icon and {len(jobs)} graphics to {OUT}")
+    main()

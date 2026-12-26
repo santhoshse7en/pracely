@@ -56,7 +56,7 @@ object ScanStoryTranslator {
                 },
             )
             CanonicalStatus.OUT_FOR_DELIVERY -> ScanStory(
-                title = "Out with delivery partner",
+                title = "Out for delivery",
                 subtitle = place?.let { "Near $it" } ?: "Almost home",
             )
             CanonicalStatus.DELIVERED -> ScanStory(
@@ -100,6 +100,10 @@ object ScanStoryTranslator {
 
     @Suppress("CyclomaticComplexMethod", "LongMethod") // Ordered keyword table; first match wins.
     private fun smartExplanation(lower: String, place: String?, next: String?): ScanStory? = when {
+        "prohibited area" in lower || "entry restricted" in lower -> ScanStory(
+            title = "Couldn't deliver",
+            subtitle = "The courier wasn't allowed into the area.",
+        )
         ("shifted" in lower && "address" in lower) ||
             "address changed" in lower ||
             "address change" in lower ||
@@ -135,7 +139,7 @@ object ScanStoryTranslator {
             },
         )
         "out for delivery" in lower -> ScanStory(
-            title = "Out with delivery partner",
+            title = "Out for delivery",
             subtitle = place?.let { "Near $it" } ?: "Almost home",
         )
         "returned" in lower ||

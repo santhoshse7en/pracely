@@ -47,6 +47,10 @@ class ShipmentExtractorTest {
                     else -> DetectionConfidence.NONE
                 }
             },
+            fakeProvider(CourierId.Gati) { n ->
+                if (n.matches(Regex("^\\d{9}$"))) DetectionConfidence.MEDIUM else DetectionConfidence.NONE
+            },
+            fakeProvider(CourierId.Zopoxo) { DetectionConfidence.NONE },
         )
 
         override fun all(): List<CourierProvider> = providers
@@ -60,6 +64,20 @@ class ShipmentExtractorTest {
     }
 
     private val extractor = ShipmentExtractor(registry)
+
+    @Test
+    fun ekartUpdateFromMyntra_ignoresTheAgentsPhoneAndPin() {
+        val candidate = extractor.extract(
+            "Ekart Update : Sample Cotton Shirt:B... with tracking ID MYEP0000000001 from Myntra, " +
+                "will be delivered by 11pm today by agent (08000000000, PIN 000)",
+        )
+
+        assertThat(candidate.trackingNumber).isEqualTo(TrackingNumber("MYEP0000000001"))
+        assertThat(candidate.courierId).isEqualTo(CourierId.Ekart)
+        assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
+        assertThat(candidate.merchant?.id).isEqualTo(MerchantId("myntra"))
+        assertThat(candidate.statusHint).isNotEqualTo(CanonicalStatus.DELIVERED)
+    }
 
     @Test
     fun ajioSms_extractsMerchantOrderAwbAndStatus() {
@@ -78,6 +96,13 @@ class ShipmentExtractorTest {
         assertThat(candidate.statusHint).isEqualTo(CanonicalStatus.OUT_FOR_DELIVERY)
         assertThat(candidate.suggestedTitle).isEqualTo("AJIO order")
         assertThat(candidate.isTrackable).isTrue()
+    }
+
+    @Test
+    fun `a message that names nothing suggests no name`() {
+        val candidate = extractor.extract("Your order is shipped via Delhivery AWB 100200300400888")
+        assertThat(candidate.trackingNumber).isEqualTo(TrackingNumber("100200300400888"))
+        assertThat(candidate.suggestedTitle).isNull()
     }
 
     @Test
@@ -188,6 +213,53 @@ class ShipmentExtractorTest {
         // OTP / rider phone must not steal the AWB
         assertThat(candidate.trackingNumber?.value).isNotEqualTo("865787")
         assertThat(candidate.trackingNumber?.value).isNotEqualTo("9000000000")
+    }
+
+    @Test
+    fun courierNameInsideAnotherWord_isNotACourierName() {
+        val candidate = extractor.extract("Open navigation, reference 1234567890")
+        assertThat(candidate.courierId).isNotEqualTo(CourierId.Gati)
+        assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.MEDIUM)
+    }
+
+    @Test
+    fun courierNameAsAWordOrWebsite_namesTheCourier() {
+        listOf(
+            "Sent with GATI, reference 1234567890" to CourierId.Gati,
+            "See www.gati.com for 1234567890" to CourierId.Gati,
+            "See ekartlogistics.com for 1234567890" to CourierId.Ekart,
+        ).forEach { (text, courier) ->
+            val candidate = extractor.extract(text)
+            assertThat(candidate.courierId).isEqualTo(courier)
+            assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
+        }
+    }
+
+    @Test
+    fun zopoxoLink_goesToTheCourierCarryingTheParcel() {
+        listOf(
+            "https://trackorder.zopoxo.com/#/tracking/order?awbnumber=D1000000001&guid=0000-01" to CourierId.Dtdc,
+            "Track your order: https://trackorder.zopoxo.com/#/tracking/order?awbnumber=D1000000001" to CourierId.Dtdc,
+            "Zopoxo update: AWB D1000000001 is on the way" to CourierId.Dtdc,
+            "Zopoxo update: 1234567890 was sent with Blue Dart" to CourierId.BlueDart,
+        ).forEach { (text, courier) ->
+            val candidate = extractor.extract(text)
+            assertThat(candidate.courierId).isEqualTo(courier)
+            assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
+        }
+    }
+
+    @Test
+    fun zopoxoLink_staysWithZopoxoWhenTheNumberDoesNotSettleTheCourier() {
+        listOf(
+            "https://trackorder.zopoxo.com/#/tracking/order?awbnumber=1234567890&guid=0000-01",
+            "Zopoxo update: AWB 1234567890 is on the way",
+        ).forEach { text ->
+            val candidate = extractor.extract(text)
+            assertThat(candidate.trackingNumber).isEqualTo(TrackingNumber("1234567890"))
+            assertThat(candidate.courierId).isEqualTo(CourierId.Zopoxo)
+            assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
+        }
     }
 
     @Test

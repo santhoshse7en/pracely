@@ -1,4 +1,4 @@
-# Ship Criteria — Pracely v1.0
+# Ship Criteria — Pracely
 
 **Product lead bar:** trust · reliability · polish — **not** feature count.  
 The principles are in [`PRODUCT_PRINCIPLES.md`](../../PRODUCT_PRINCIPLES.md). Execution must **earn** that trust.
@@ -36,14 +36,15 @@ If users rarely manual-refresh or troubleshoot, the product feels reliable even 
 
 **Consistency over breadth.** Three excellent integrations beat fifteen unreliable ones.
 
-| Courier | Bar for v1.0 |
+| Courier | Bar |
 |---------|----------------|
 | Delhivery | Production quality (in-app) |
 | Blue Dart | Production quality (in-app) |
-| Ekart | Production quality (in-app) — **not met now**: updates fail since Ekart changed its site |
-| Xpressbees | Production quality (in-app) |
+| Ekart | Production quality (in-app) — **not confirmed**: moved to Ekart's new address, needs a check with a real package |
 | Shadowfax | Production quality (in-app) |
-| DTDC / India Post | Honest website fallback — not claimed as in-app |
+| Valmo / Gati / Allcargo / Shree Maruti / Zopoxo | Works in the app |
+| Trackon | Works in the app — **not confirmed**: needs a check with a real package |
+| DTDC / India Post / ST Courier / Xpressbees | Honest website fallback — not claimed as in-app |
 
 For each **in-app** courier:
 
@@ -107,7 +108,7 @@ If privacy is the brand, it gets its own test plan.
 
 ---
 
-## Explicitly **not** for v1.0
+## Explicitly **not** required
 
 Postpone if they dilute the core experience:
 

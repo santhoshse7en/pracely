@@ -1,19 +1,19 @@
 package com.pracely.android.ui.component
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -26,9 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pracely.core.ui.component.CourierLogo
+import com.pracely.core.ui.component.ReadableColumn
+import com.pracely.core.ui.component.SectionHeading
+import com.pracely.core.ui.theme.PracelySpacing
+import com.pracely.core.ui.theme.inPhoneFont
 import com.pracely.domain.model.CourierId
 
 /** Bottom sheet to pick a courier; [likely] matches for the number come first. */
@@ -51,104 +54,64 @@ fun CourierPickerSheet(
             .sortedBy { it.name.lowercase() }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-        ) {
-            Text(
-                text = "Choose courier",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() },
-            )
-            Spacer(Modifier.height(12.dp))
-            if (likely.isNotEmpty()) {
-                CourierSheetLabel("Likely matches")
-                CourierSheetRows(likely, selectedId, onSelect)
-                CourierSheetDivider()
-            }
-            CourierSheetRows(popular, selectedId, onSelect)
-            if (others.isNotEmpty()) {
-                CourierSheetDivider()
-                CourierSheetLabel("Others")
-                CourierSheetRows(others, selectedId, onSelect)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        ReadableColumn {
+            Column(
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .selectableGroup()
+                    .padding(bottom = PracelySpacing.lg),
+            ) {
+                Text(
+                    text = "Choose courier",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier
+                        .padding(horizontal = PracelySpacing.screen)
+                        .semantics { heading() },
+                )
+                CourierGroup("Fits this number", likely, selectedId, onSelect)
+                CourierGroup("Popular", popular, selectedId, onSelect)
+                CourierGroup("Others", others, selectedId, onSelect)
             }
         }
     }
 }
 
 @Composable
-private fun CourierSheetLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(bottom = 4.dp),
-    )
-}
-
-@Composable
-private fun CourierSheetDivider() {
-    Spacer(Modifier.height(8.dp))
-    HorizontalDivider()
-    Spacer(Modifier.height(8.dp))
-}
-
-@Composable
-private fun CourierSheetRows(
-    options: List<CourierOption>,
+private fun CourierGroup(
+    title: String,
+    couriers: List<CourierOption>,
     selectedId: CourierId?,
     onSelect: (CourierId) -> Unit,
 ) {
-    options.forEach { option ->
-        CourierSheetRow(
-            option = option,
-            selected = option.id == selectedId,
-            onSelect = onSelect,
-        )
-    }
+    if (couriers.isEmpty()) return
+    SectionHeading(
+        title,
+        Modifier.padding(horizontal = PracelySpacing.screen),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    couriers.forEach { CourierRow(it, selected = it.id == selectedId, onSelect = onSelect) }
 }
 
 @Composable
-private fun CourierSheetRow(
-    option: CourierOption,
-    selected: Boolean,
-    onSelect: (CourierId) -> Unit,
-) {
+private fun CourierRow(option: CourierOption, selected: Boolean, onSelect: (CourierId) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(
-                selected = selected,
-                role = Role.RadioButton,
-                onClick = { onSelect(option.id) },
-            )
-            .padding(vertical = 10.dp),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = { onSelect(option.id) })
+            .heightIn(min = 56.dp)
+            .padding(horizontal = PracelySpacing.screen, vertical = PracelySpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PracelySpacing.md),
     ) {
         CourierLogo(courierId = option.id, size = 36.dp)
-        Spacer(Modifier.size(12.dp))
         Text(
             text = option.name,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            style = MaterialTheme.typography.titleMedium.inPhoneFont(),
             modifier = Modifier.weight(1f),
         )
         if (selected) {
-            Icon(
-                imageVector = Icons.Filled.CheckCircle,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp),
-            )
+            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
     }
 }

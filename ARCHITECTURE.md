@@ -53,11 +53,11 @@ Kotlin, Compose with Material 3, Hilt, Room, Paging 3, DataStore, WorkManager, O
 
 `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37. `compileSdk` follows the libraries. Raising `targetSdk` changes how the app behaves, so do it on its own.
 
-Each screen has a view model that exposes immutable state as a `StateFlow`; there is no state-management framework. Search and filters on the home list run in memory, not in SQL.
+Each screen has a view model that exposes immutable state as a `StateFlow`; there is no state-management framework. Search and filters on the packages list run in memory, not in SQL.
 
 ### Navigation
 
-One activity. Routes: `home`, `add?sharedText=`, `shipment/{id}`, `insights`, `settings`, `about`. Notifications open `pracely://shipment/{shipmentId}`; other apps can't use that link. Text shared from another app opens `add`.
+One activity. Routes: `home`, `packages` (search and history), `add?sharedText=`, `shipment/{id}`, `insights`, `settings`, `about`. Notifications open `pracely://shipment/{shipmentId}`; other apps can't use that link. Text shared from another app opens `add`, and so does the "Track package" Quick Settings tile. From 840 dp wide, `TwoPanes` shows home and a package side by side.
 
 ## 5. Refreshing
 
@@ -110,11 +110,11 @@ The background job is one unique periodic WorkManager job: every 15, 30 (default
 | `delivery_updates` | Normal progress |
 | `exceptions` (high importance) | Problems |
 
-They are grouped, can be turned off per package or altogether, and hide details on the lock screen by default.
+They are grouped, can be turned off per package, by kind (`NotificationTopic`) or altogether, and hide details on the lock screen by default. Android shows the plain "Package update" version only on phones set to hide sensitive notifications. On phones set to show everything, the notification stays off the lock screen until you unlock.
 
 ## 9. Security
 
-- Data sits in app-private storage, protected by Android's own file encryption. It is excluded from cloud backup and device transfer.
+- Data sits in app-private storage, protected by Android's own file encryption. It is excluded from cloud backup and device transfer. [Why not SQLCipher](PRIVACY.md#encryption-at-rest).
 - Release logs go through a redacting Timber tree. Tracking numbers are never logged.
 - No crash reporter. Google Play's own vitals are the only crash data.
 
@@ -132,6 +132,6 @@ Targets on a mid-range phone: first list within 500 ms and usable within 1 secon
 | No accounts or server history | Privacy; nothing to leak |
 | WorkManager only | Battery, and Play's rules on background work |
 | Few modules, many packages | One developer; build time isn't a problem yet |
-| Kotlin Serialization, no image loader | Smaller app; courier marks are drawn in code |
+| Kotlin Serialization, no image loader | Smaller app; courier icons are bundled, with initials as the fallback |
 | No certificate pinning of couriers | A rotated certificate would break the app until an update |
 | English text lives in code, not in resources | Simple for now; must change before the app is translated |

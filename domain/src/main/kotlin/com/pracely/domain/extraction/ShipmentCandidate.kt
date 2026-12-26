@@ -20,6 +20,8 @@ data class ShipmentCandidate(
     val suggestedTitle: String?,
     /** Status the source text claims ("out for delivery today"); informational only. */
     val statusHint: CanonicalStatus?,
+    /** The arrival the message itself promises ("by 11pm today"); never worked out from anything else. */
+    val promisedArrivalEpochMillis: Long? = null,
 ) {
     val isTrackable: Boolean get() = trackingNumber != null && courierId != null
 

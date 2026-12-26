@@ -22,7 +22,7 @@ Preferences (DataStore)
 | Column | Type | Notes |
 |---|---|---|
 | `id` | TEXT, primary key | UUID |
-| `tracking_number` | TEXT | |
+| `tracking_number` | TEXT | Saved in capitals. Numbers from older versions are matched ignoring case |
 | `courier_id` | TEXT | For example `delhivery` |
 | `title` | TEXT, null | The user's name for it, up to 120 characters |
 | `merchant_id` | TEXT, null | Where it was bought; the category comes from code |
@@ -30,7 +30,7 @@ Preferences (DataStore)
 | `successor_tracking_number` | TEXT, null | Replacement number issued by the courier |
 | `previous_tracking_number` | TEXT, null | The number before that handover |
 | `canonical_status` | TEXT | A name from [STATUS_SYSTEM.md](STATUS_SYSTEM.md) |
-| `eta_at` | INTEGER, null | |
+| `eta_at` | INTEGER, null | The courier's date, or the one a pasted delivery message promises until the courier gives its own |
 | `is_favorite` | INTEGER | |
 | `notes` | TEXT, null | Never leaves the phone except in the user's own backup file |
 | `last_refreshed_at` | INTEGER, null | Last success |
@@ -85,6 +85,7 @@ To change the schema: raise the version, write a migration, add it to `PracelyDa
 | `refresh_policy` | `EVERY_15_MIN`, `EVERY_30_MIN`, `HOURLY`, `MANUAL` | `EVERY_30_MIN` |
 | `auto_delete_policy` | `NEVER`, `DAYS_30`, `DAYS_90`, `YEAR_1` | `NEVER` |
 | `notifications_enabled` | on or off | on |
+| `muted_notification_topics` | set of update types turned off | none |
 | `lock_screen_notification_mode` | `SHOW_DETAILS`, `REDACT` | `REDACT` |
 | `last_review_prompt_at` | time | none |
 

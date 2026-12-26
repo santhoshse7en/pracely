@@ -3,12 +3,13 @@
     <style name="Theme.Pracely" parent="Theme.AppCompat.DayNight.NoActionBar" />
 
     <!--
-      Brief Android 12+ system splash only. Matching DayNight colors + mark
-      avoid a light-on-dark flicker; no Compose overlay afterward.
+      Brief system splash only: the app icon in a circle. The DayNight page color
+      avoids a light-on-dark flicker; no Compose overlay afterward.
     -->
-    <style name="Theme.Pracely.Splash" parent="Theme.SplashScreen">
+    <style name="Theme.Pracely.Splash" parent="Theme.SplashScreen.IconBackground">
         <item name="windowSplashScreenBackground">@color/pracely_splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
         <item name="windowSplashScreenAnimationDuration">0</item>
         <item name="postSplashScreenTheme">@style/Theme.Pracely</item>
     </style>

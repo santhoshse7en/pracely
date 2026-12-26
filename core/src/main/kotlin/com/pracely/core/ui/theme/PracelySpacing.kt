@@ -11,11 +11,21 @@ object PracelySpacing {
     val sm = 12.dp
     val md = 16.dp
     val lg = 24.dp
+    val xl = 32.dp
     val xxl = 48.dp
+
+    /** Space between a screen's edge and its content. */
+    val screen = 20.dp
+
+    /** The courier mark at the start of a package row; the lines between rows start after it. */
+    val leadingColumn = 48.dp
+
+    /** Text stays readable on wide screens: nothing in a single column grows past this. */
+    val readableWidth = 640.dp
+
+    /** From this width the board and the open package sit side by side. */
+    val twoPaneWidth = 840.dp
 
     /** Minimum recommended touch target (Material accessibility). */
     val touchTarget = 48.dp
-
-    /** Home / detail shipment cards — compact Material padding. */
-    val cardPadding = sm
 }

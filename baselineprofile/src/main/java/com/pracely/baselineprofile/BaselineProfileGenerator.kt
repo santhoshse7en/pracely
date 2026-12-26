@@ -7,7 +7,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
-import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Rule
@@ -35,7 +34,8 @@ class BaselineProfileGenerator {
     ) {
         pressHome()
         startActivityAndWait()
-        find(By.desc("Track package"))
+        find(HOME)
+        find(TRACK)
     }
 
     @Test
@@ -44,19 +44,20 @@ class BaselineProfileGenerator {
         pressHome()
         startActivityAndWait()
 
-        find(By.desc("Track package")).click()
+        find(HOME)
+        find(TRACK).click()
         find(By.clazz("android.widget.EditText")).text = madeUpNumber()
         // The button moves when the courier is found, so press it once the screen has settled.
-        find(By.text("Ready to track"))
+        find(By.text("Recognized automatically"))
         device.waitForIdle()
-        find(By.text("Track package")).click()
+        find(TRACK).click()
 
         // The package screen opens by itself.
         find(By.desc("More options"))
         scrollDownAndUp()
         device.pressBack()
 
-        find(By.desc("Track package"))
+        find(HOME)
         scrollDownAndUp()
     }
 
@@ -70,12 +71,14 @@ class BaselineProfileGenerator {
     private fun MacrobenchmarkScope.find(selector: BySelector): UiObject2 =
         checkNotNull(device.wait(Until.findObject(selector), WAIT_MILLIS)) { "Not on screen: $selector" }
 
+    /** Swipes rather than looking for a list: a new package can fit on the screen, with nothing to scroll. */
     private fun MacrobenchmarkScope.scrollDownAndUp() {
-        val list = find(By.scrollable(true))
-        // Swipes from the very edge would go to Android instead of the app.
-        list.setGestureMargin(device.displayWidth / 5)
-        list.fling(Direction.DOWN)
-        list.fling(Direction.UP)
+        val middle = device.displayWidth / 2
+        val low = device.displayHeight * 2 / 3
+        val high = device.displayHeight / 3
+        device.swipe(middle, low, middle, high, SWIPE_STEPS)
+        device.waitForIdle()
+        device.swipe(middle, high, middle, low, SWIPE_STEPS)
         device.waitForIdle()
     }
 
@@ -85,5 +88,10 @@ class BaselineProfileGenerator {
     private companion object {
         const val PACKAGE = "com.pracely.android"
         const val WAIT_MILLIS = 10_000L
+        const val SWIPE_STEPS = 10
+
+        /** Only Home has it. The button below is on the Add screen too. */
+        val HOME: BySelector = By.desc("Search packages")
+        val TRACK: BySelector = By.text("Track package")
     }
 }

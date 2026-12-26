@@ -91,7 +91,7 @@ Courier-specific extra:
 | APK size (download) | Track in CI; justify jumps > **10%** |
 | Periodic work | ≥ **15 min** floor; batched |
 
-**Rules:** Baseline Profiles before public launch; R8 on release; no Coil decode storms (prefer vectors for courier marks).
+**Rules:** Baseline Profiles before public launch; R8 on release; no image loader; keep bundled courier icons small.
 
 ---
 
@@ -113,7 +113,7 @@ Courier-specific extra:
 - [ ] Still no central personal history DB  
 - [ ] Tracking # leaves device only for lookup  
 - [ ] Notes never egress  
-- [ ] Clipboard only on Add focus  
+- [ ] Clipboard only while Add or Home is in front  
 - [ ] Notification redaction default sane  
 - [ ] No analytics or crash SDK without new contract  
 - [ ] Data Safety form still accurate  

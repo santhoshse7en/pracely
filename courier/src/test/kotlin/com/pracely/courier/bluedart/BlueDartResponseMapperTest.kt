@@ -169,6 +169,10 @@ class BlueDartStatusMapperTest {
         )
         assertEquals(CanonicalStatus.OUT_FOR_DELIVERY, BlueDartStatusMapper.map("Shipment Out For Delivery"))
         assertEquals(CanonicalStatus.FAILED, BlueDartStatusMapper.map("Consignee Not Available"))
+        assertEquals(
+            CanonicalStatus.FAILED,
+            BlueDartStatusMapper.map("Prohibited Area-Entry Restricted For Delivery"),
+        )
         assertEquals(CanonicalStatus.PICKED_UP, BlueDartStatusMapper.map("Shipment Picked Up"))
         assertEquals(
             CanonicalStatus.RETURN_IN_PROGRESS,

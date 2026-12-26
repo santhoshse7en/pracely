@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.flowOf
 class FakeShipmentWriteRepository : ShipmentWriteRepository {
     var addResult: Outcome<ShipmentId> = Outcome.Success(ShipmentId("new-id"))
     val added = mutableListOf<Pair<TrackingNumber, CourierId>>()
+    val addedArrivals = mutableListOf<Long?>()
     val favoriteChanges = mutableListOf<Pair<ShipmentId, Boolean>>()
     val titleChanges = mutableListOf<Pair<ShipmentId, String?>>()
     val noteChanges = mutableListOf<Pair<ShipmentId, String?>>()
@@ -46,7 +47,9 @@ class FakeShipmentWriteRepository : ShipmentWriteRepository {
         title: String?,
         merchantId: com.pracely.domain.merchant.MerchantId?,
         orderId: String?,
+        promisedArrivalEpochMillis: Long?,
     ): Outcome<ShipmentId> {
+        addedArrivals += promisedArrivalEpochMillis
         added += trackingNumber to courierId
         return addResult
     }
@@ -144,7 +147,8 @@ class FakeShipmentReadRepository : ShipmentReadRepository {
     override suspend fun findByTrackingNumber(
         trackingNumber: TrackingNumber,
         courierId: CourierId?,
-    ): Shipment? = null
+    ): Shipment? = shipmentsByFilter[ShipmentFilter.ALL].orEmpty()
+        .firstOrNull { it.trackingNumber == trackingNumber && (courierId == null || it.courierId == courierId) }
 
     override fun observeCounts(): Flow<ShipmentCounts> = countsFlow
 
@@ -214,6 +218,10 @@ class FakeUserPreferencesRepository : com.pracely.core.datastore.UserPreferences
     override suspend fun setAutoDeletePolicy(policy: com.pracely.core.datastore.AutoDeletePolicy) =
         Unit
     override suspend fun setNotificationsEnabled(enabled: Boolean) = Unit
+    override suspend fun setNotificationTopicEnabled(
+        topic: com.pracely.core.notification.NotificationTopic,
+        enabled: Boolean,
+    ) = Unit
     override suspend fun setLockScreenNotificationMode(
         mode: com.pracely.core.datastore.LockScreenNotificationMode,
     ) = Unit

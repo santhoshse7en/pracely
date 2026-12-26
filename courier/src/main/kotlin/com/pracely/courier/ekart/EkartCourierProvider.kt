@@ -22,7 +22,7 @@ import java.io.IOException
 /**
  * Ekart (Flipkart logistics) end-to-end provider.
  *
- * Track surface: `POST /ws/getTrackingDetails` on ekartlogistics.com. The endpoint
+ * Track surface: `POST` to [TRACK_PATH] on ekartlogistics.com. The endpoint
  * is session-guarded: a GET of the public track page issues a session cookie and a
  * CSRF token (in a `<meta name="csrf-token">` tag) that the POST must echo back in
  * a `csrf-token` header. No account or client secret is involved — this is exactly
@@ -74,8 +74,8 @@ class EkartCourierProvider(
                     )
 
                 val request = Request.Builder()
-                    .url("$baseUrl/ws/getTrackingDetails")
-                    .post("""{"trackingId":"$trackingId"}""".toRequestBody(JSON_TYPE))
+                    .url("$baseUrl$TRACK_PATH")
+                    .post("""{"tracking_ids":"$trackingId"}""".toRequestBody(JSON_TYPE))
                     .header("Accept", "application/json")
                     .header("csrf-token", session.csrfToken)
                     .header("Cookie", session.cookieHeader)
@@ -133,9 +133,11 @@ class EkartCourierProvider(
 
     companion object {
         const val DEFAULT_BASE_URL = "https://ekartlogistics.com"
+        private const val TRACK_PATH = "/ekartlogistics-web-routes-api/ekartlogistics-web-proxy/trackings/v2"
 
-        /** Flipkart-family prefixes seen in the wild. */
-        private val KNOWN_PREFIXES = listOf("FMPC", "FMPP", "FMPR", "MYNT", "SRTP", "CNTD", "WSRC")
+        /** Flipkart-family prefixes seen in the wild. The ones starting with MY are Myntra orders. */
+        private val KNOWN_PREFIXES =
+            listOf("FMPC", "FMPP", "FMPR", "MYNT", "MYEP", "MYSP", "SRTP", "CNTD", "WSRC")
 
         /** Four letters + 10–13 digits, e.g. FMPC0000000001. */
         private val TRACKING_STRICT = Regex("^[A-Z]{4}\\d{10,13}$")

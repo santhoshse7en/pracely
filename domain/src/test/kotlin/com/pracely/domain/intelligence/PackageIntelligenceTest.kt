@@ -83,7 +83,7 @@ class PackageIntelligenceTest {
     @Test
     fun yourPackagePlaceholder_isReinferred() {
         assertEquals(
-            "Blue Dart Shipment",
+            "Blue Dart package",
             PackageIntelligence.displayTitle(
                 title = "Your package",
                 merchantId = null,
