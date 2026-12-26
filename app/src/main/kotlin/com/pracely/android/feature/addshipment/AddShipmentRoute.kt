@@ -75,6 +75,8 @@ import com.pracely.core.ui.theme.PracelySpacing
 import com.pracely.core.ui.theme.PracelyThemeTokens
 import com.pracely.core.ui.theme.inPhoneFont
 import com.pracely.core.ui.theme.withEvenFigures
+import com.pracely.domain.copy.ArrivalCopy
+import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.CourierId
 import kotlinx.coroutines.flow.collectLatest
 
@@ -249,7 +251,7 @@ private fun NumberBoard(
             else -> CourierLine(uiState, onCourier, onAllCouriers)
         }
         AnimatedVisibility(
-            visible = !isEmpty && uiState.merchant != null,
+            visible = !isEmpty && (uiState.merchant != null || uiState.promisedArrivalEpochMillis != null),
             enter = fadeIn(PracelyMotion.effects()) + expandVertically(PracelyMotion.spatial()),
             exit = fadeOut(PracelyMotion.effects()) + shrinkVertically(PracelyMotion.spatial()),
         ) {
@@ -257,6 +259,7 @@ private fun NumberBoard(
                 listOfNotNull(
                     uiState.merchant?.displayName?.let { "From $it" },
                     uiState.orderId?.let { "Order $it" },
+                    ArrivalCopy.forShipment(CanonicalStatus.UNKNOWN, uiState.promisedArrivalEpochMillis)?.sentence,
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
                 color = PracelyThemeTokens.board.quiet,

@@ -65,6 +65,20 @@ class ShipmentExtractorTest {
     private val extractor = ShipmentExtractor(registry)
 
     @Test
+    fun ekartUpdateFromMyntra_ignoresTheAgentsPhoneAndPin() {
+        val candidate = extractor.extract(
+            "Ekart Update : Sample Cotton Shirt:B... with tracking ID MYEP0000000001 from Myntra, " +
+                "will be delivered by 11pm today by agent (08000000000, PIN 000)",
+        )
+
+        assertThat(candidate.trackingNumber).isEqualTo(TrackingNumber("MYEP0000000001"))
+        assertThat(candidate.courierId).isEqualTo(CourierId.Ekart)
+        assertThat(candidate.courierConfidence).isEqualTo(DetectionConfidence.HIGH)
+        assertThat(candidate.merchant?.id).isEqualTo(MerchantId("myntra"))
+        assertThat(candidate.statusHint).isNotEqualTo(CanonicalStatus.DELIVERED)
+    }
+
+    @Test
     fun ajioSms_extractsMerchantOrderAwbAndStatus() {
         val candidate = extractor.extract(
             """

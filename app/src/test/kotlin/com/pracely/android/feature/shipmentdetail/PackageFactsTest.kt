@@ -93,6 +93,9 @@ class PackageFactsTest {
     fun numberNotFound_asksToCheckTheNumberOnlyIfItNeverWorked() {
         assertTrue(numberNotFoundMessage(updatedBefore = false).startsWith("Check that the number"))
         assertFalse(numberNotFoundMessage(updatedBefore = true).contains("Check"))
+        assertTrue(
+            numberNotFoundMessage(updatedBefore = false, dateFromMessage = true).contains("your delivery message"),
+        )
     }
 
     @Test

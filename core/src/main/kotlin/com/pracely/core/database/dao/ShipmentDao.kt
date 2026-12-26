@@ -62,6 +62,10 @@ interface ShipmentDao {
     @Query("UPDATE shipments SET is_favorite = :favorite WHERE id = :id")
     suspend fun setFavorite(id: String, favorite: Boolean): Int
 
+    /** The date from a delivery message, only while the courier itself has said nothing. */
+    @Query("UPDATE shipments SET eta_at = :etaAt WHERE id = :id AND canonical_status = 'UNKNOWN'")
+    suspend fun setPromisedArrival(id: String, etaAt: Long): Int
+
     @Query("UPDATE shipments SET notes = :notes WHERE id = :id")
     suspend fun setNotes(id: String, notes: String?): Int
 

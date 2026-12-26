@@ -6,6 +6,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
 import com.pracely.domain.courier.CourierRegistry
+import com.pracely.domain.courier.isWebsiteOnly
 import com.pracely.domain.merchant.MerchantRegistry
 import com.pracely.domain.merchant.ShoppingCategory
 import com.pracely.domain.merchant.displayLabel
@@ -108,6 +109,8 @@ class PackagesViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_AFTER_MS), emptyList())
 
     fun courierName(id: CourierId): String = courierRegistry.find(id)?.displayName ?: id.value
+
+    fun isWebsiteOnly(id: CourierId): Boolean = courierRegistry.isWebsiteOnly(id)
 
     fun setQuery(value: String) = _uiState.update { it.copy(query = value) }
 

@@ -91,7 +91,7 @@ fun HomeRoute(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val lastRefreshedAt by viewModel.lastRefreshedAt.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val packages = rememberPackageListState(viewModel::courierName, viewModel::perform)
+    val packages = rememberPackageListState(viewModel::courierName, viewModel::isWebsiteOnly, viewModel::perform)
 
     val isShort = isShortWindow()
 

@@ -29,6 +29,12 @@ class FailedRefreshLineTest {
     }
 
     @Test
+    fun neverFound_saysNotFoundYet() {
+        assertEquals("Not found yet", line(updatedAt = null, errorCode = "not_found"))
+        assertEquals("Last updated 1 day ago", line(updatedAt = now - day, errorCode = "not_found"))
+    }
+
+    @Test
     fun workingRefresh_staysQuiet() {
         assertNull(line(updatedAt = now - 2 * day, errorCode = null))
     }

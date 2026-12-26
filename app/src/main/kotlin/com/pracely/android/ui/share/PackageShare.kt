@@ -3,6 +3,7 @@ package com.pracely.android.ui.share
 import android.content.Context
 import android.content.Intent
 import com.pracely.domain.copy.ScanStoryTranslator
+import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.Shipment
 import com.pracely.domain.model.TrackingEvent
 import com.pracely.domain.model.displayLabel
@@ -23,7 +24,11 @@ fun shareText(context: Context, text: String, chooserTitle: String) {
 
 /** "Running shoes — In transit via Delhivery" */
 fun packageStatusText(shipment: Shipment, courierName: String): String =
-    "${shipment.packageDisplayTitle(courierName)} — ${shipment.status.displayLabel()} via $courierName"
+    listOfNotNull(
+        "${shipment.packageDisplayTitle(courierName)} —",
+        shipment.status.takeIf { it != CanonicalStatus.UNKNOWN }?.displayLabel(),
+        "via $courierName",
+    ).joinToString(" ")
 
 /**
  * Status, tracking number and every scan, newest first and worded as on the package screen.

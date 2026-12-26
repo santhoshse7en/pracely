@@ -1,5 +1,6 @@
 package com.pracely.courier.ekart
 
+import com.pracely.domain.courier.DetectionConfidence
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.TrackingNumber
 import com.pracely.domain.result.Outcome
@@ -16,6 +17,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class EkartCourierProviderTest {
+
+    @Test
+    fun detect_isCertainAboutMyntraNumbers() {
+        val provider = EkartCourierProvider(OkHttpClient())
+        listOf("MYEP0000000001", "mysp0000000001").forEach {
+            assertEquals(it, DetectionConfidence.HIGH, provider.detect(TrackingNumber(it)).confidence)
+        }
+    }
 
     @Test
     fun track_sendsTheSessionToEkartsTrackingAddress() {

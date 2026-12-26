@@ -7,6 +7,7 @@ import com.pracely.domain.merchant.Merchant
 import com.pracely.domain.merchant.MerchantRegistry
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.TrackingNumber
+import java.time.ZoneId
 
 /**
  * Universal input → [ShipmentCandidate] pipeline. Clipboard pastes, shared SMS,
@@ -24,7 +25,12 @@ class ShipmentExtractor(
     private val courierRegistry: CourierRegistry,
 ) {
 
-    fun extract(rawText: String): ShipmentCandidate {
+    /** [nowEpochMillis] and [zone] give "today" in the message its date. */
+    fun extract(
+        rawText: String,
+        nowEpochMillis: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): ShipmentCandidate {
         val text = rawText.trim()
         if (text.isBlank()) return ShipmentCandidate.EMPTY
 
@@ -47,6 +53,7 @@ class ShipmentExtractor(
             orderId = orderId?.takeIf { it != tracking?.number?.value },
             suggestedTitle = suggestTitle(text, merchant),
             statusHint = statusHint,
+            promisedArrivalEpochMillis = PromisedArrival.find(text, nowEpochMillis, zone),
         )
     }
 

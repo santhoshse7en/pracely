@@ -57,6 +57,7 @@ internal fun PackageNoticeCard(
     onReport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     when (notice) {
         PackageNotice.NEW_NUMBER -> NewNumberNotice(facts, onContinue, modifier)
         PackageNotice.ONLY_ON_WEBSITE -> WebsiteNotice(facts, modifier)
@@ -64,10 +65,20 @@ internal fun PackageNoticeCard(
         PackageNotice.NUMBER_NOT_FOUND -> Notice(
             icon = Icons.Outlined.SearchOff,
             title = "${facts.courierName} can't find this number",
-            message = numberNotFoundMessage(updatedBefore = facts.shipment.lastRefreshedAtEpochMillis != null),
+            message = numberNotFoundMessage(
+                updatedBefore = facts.shipment.lastRefreshedAtEpochMillis != null,
+                dateFromMessage = facts.shipment.etaEpochMillis != null,
+            ),
             modifier = modifier,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        ) { NoticeLink("Report a problem", onReport) }
+        ) {
+            facts.websiteUrl?.let { url ->
+                Button(onClick = {
+                    PracelyBrowser.openUrl(context, url)
+                }) { Text("Track on ${facts.courierName}'s website") }
+            }
+            NoticeLink("Report a problem", onReport)
+        }
         PackageNotice.REFRESH_FAILED -> Notice(
             icon = Icons.Outlined.CloudOff,
             title = "Couldn't get an update from ${facts.courierName}",
@@ -78,11 +89,14 @@ internal fun PackageNoticeCard(
     }
 }
 
-/** A number that worked before isn't mistyped, so only a new one is worth checking. */
-internal fun numberNotFoundMessage(updatedBefore: Boolean): String = if (updatedBefore) {
-    "It worked before, so what you see here is the last update Pracely got."
-} else {
-    "Check that the number and the courier are right. A new package can take a while to show up."
+/**
+ * A number that worked before isn't mistyped, so only a new one is worth checking. Before the
+ * courier's first answer, a date can only have come from the delivery message.
+ */
+internal fun numberNotFoundMessage(updatedBefore: Boolean, dateFromMessage: Boolean = false): String = when {
+    updatedBefore -> "It worked before, so what you see here is the last update Pracely got."
+    dateFromMessage -> "The arrival date is from your delivery message. Pracely keeps checking for updates."
+    else -> "Check that the number and the courier are right. A new package can take a while to show up."
 }
 
 @Composable
@@ -120,12 +134,12 @@ private fun WebsiteNotice(facts: PackageFacts, modifier: Modifier) {
     val url = facts.websiteUrl
     Notice(
         icon = Icons.AutoMirrored.Outlined.OpenInNew,
-        title = "Updates are on ${facts.courierName}'s website",
-        message = "Pracely keeps the number and opens the right page for you.",
+        title = "See where it is without leaving Pracely",
+        message = "${facts.courierName}'s page opens over Pracely. Close it to come back.",
         modifier = modifier,
         actions = url?.let {
             {
-                Button(onClick = { PracelyBrowser.openUrl(context, it) }) { Text("See live status") }
+                Button(onClick = { PracelyBrowser.openUrl(context, it) }) { Text("Track package") }
             }
         },
     )

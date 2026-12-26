@@ -24,6 +24,8 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - "Report a problem" on the package screen opens an email you can read first, without your tracking number
 - An occasional Google Play rating card after tracked deliveries
 - Trackon packages are tracked inside the app
+- Paste a delivery message, such as one about a Myntra order, and the package shows the arrival it promises, like "Today, by 11 PM", until the courier has news. Paste a newer message to move the date
+- Myntra numbers starting with MYEP or MYSP are recognized as Ekart as you type them
 
 ### Changed
 
@@ -36,8 +38,9 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - You can name a package while adding it without opening "Advanced"
 - Settings has plainer rows, and one page explains what stays on the phone, what couriers receive and what the map service receives
 - Xpressbees packages open on the Xpressbees website instead of updating in the app, because their site blocks automated lookups. Saved packages keep their timeline
+- A new package says where to track it, such as "Track on Xpressbees's website", or that it is waiting for the courier's first update, instead of "No status yet". The website opens over Pracely
 - Pracely asks which courier it is when a tracking number could belong to several, instead of assuming one
-- Arrival dates come only from the courier. Estimated percentages, times and return dates are gone
+- Arrival dates come only from the courier or a delivery message you add. Estimated percentages, times and return dates are gone
 - A refresh reports how many packages updated, failed or were skipped, and shows how old a status is after a failure
 - The last scanned place is labeled "Last seen" instead of "Next stop"
 - New line icons, a full teal palette, more even spacing and smoother screen transitions

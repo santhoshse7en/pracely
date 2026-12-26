@@ -40,6 +40,8 @@ data class AddShipmentUiState(
     val merchant: Merchant? = null,
     /** Merchant order number recognized from pasted/shared text. */
     val orderId: String? = null,
+    /** The arrival the pasted message promises. Belongs to its number, so another number drops it. */
+    val promisedArrivalEpochMillis: Long? = null,
     val isSaving: Boolean = false,
     val error: String? = null,
 ) {
@@ -95,7 +97,7 @@ class AddShipmentViewModel @Inject constructor(
         }
         val best = courierRegistry.detect(TrackingNumber(value)).firstOrNull()
         _uiState.update {
-            it.copy(trackingNumber = value.uppercase(), error = null)
+            it.withNumber(value.uppercase()).copy(error = null)
                 .withDetection(best?.courierId, best?.confidence ?: DetectionConfidence.NONE)
         }
     }
@@ -106,20 +108,27 @@ class AddShipmentViewModel @Inject constructor(
         if (candidate.trackingNumber == null && candidate.isEmpty) {
             // Nothing recognizable: fall back to treating it as a raw number.
             _uiState.update {
-                it.copy(trackingNumber = text.trim().uppercase()).withDetection(null, DetectionConfidence.NONE)
+                it.withNumber(text.trim().uppercase()).withDetection(null, DetectionConfidence.NONE)
             }
             return
         }
         _uiState.update { state ->
-            state.copy(
-                trackingNumber = candidate.trackingNumber?.value ?: state.trackingNumber,
+            val numbered = state.withNumber(candidate.trackingNumber?.value ?: state.trackingNumber)
+            numbered.copy(
                 packageName = state.packageName.ifBlank { candidate.suggestedTitle.orEmpty() },
                 merchant = candidate.merchant ?: state.merchant,
                 orderId = candidate.orderId ?: state.orderId,
+                promisedArrivalEpochMillis = candidate.promisedArrivalEpochMillis
+                    ?: numbered.promisedArrivalEpochMillis,
                 error = null,
             ).withDetection(candidate.courierId, candidate.courierConfidence)
         }
     }
+
+    private fun AddShipmentUiState.withNumber(number: String) = copy(
+        trackingNumber = number,
+        promisedArrivalEpochMillis = promisedArrivalEpochMillis.takeIf { number == trackingNumber },
+    )
 
     /**
      * Only a certain match selects a courier. Otherwise the user's own pick stays, and
@@ -190,6 +199,7 @@ class AddShipmentViewModel @Inject constructor(
                     title = state.packageName.trim().ifBlank { null },
                     merchantId = state.merchant?.id,
                     orderId = state.orderId,
+                    promisedArrivalEpochMillis = state.promisedArrivalEpochMillis,
                 )
             ) {
                 is Outcome.Failure -> {

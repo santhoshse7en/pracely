@@ -45,6 +45,7 @@ import com.pracely.android.feature.packages.PackageListState
 import com.pracely.android.feature.packages.PackageRow
 import com.pracely.android.feature.packages.SwipeablePackage
 import com.pracely.android.feature.packages.packageBoardLine
+import com.pracely.android.feature.packages.packageHeadline
 import com.pracely.android.feature.packages.packageRowTitle
 import com.pracely.android.feature.packages.packageStatusColor
 import com.pracely.android.ui.format.failedRefreshLine
@@ -61,11 +62,10 @@ import com.pracely.core.ui.component.SectionHeading
 import com.pracely.core.ui.theme.PracelyMotion
 import com.pracely.core.ui.theme.PracelySpacing
 import com.pracely.core.ui.theme.PracelyThemeTokens
-import com.pracely.domain.arrivals.ArrivalBoardCopy
 import com.pracely.domain.arrivals.ArrivalGroup
 import com.pracely.domain.arrivals.DeliveryStep
 import com.pracely.domain.arrivals.showsRoute
-import com.pracely.domain.journey.FacilityCatalog
+import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.Shipment
 
 data class Freshness(val refreshedAt: Long?, val isRefreshing: Boolean, val onRefresh: () -> Unit)
@@ -151,6 +151,7 @@ private fun LazyListScope.packageSection(
                     PackageRow(
                         shipment = shipment,
                         courierName = rows.packages.courierName(shipment.courierId),
+                        websiteOnly = rows.packages.isWebsiteOnly(shipment.courierId),
                         onClick = onClick,
                         onLongClick = onHold,
                         modifier = row,
@@ -238,16 +239,20 @@ private fun LeadPackage(
                 )
                 .semantics(mergeDescendants = true) { this.selected = selected },
         ) {
-            LeadText(shipment, group, packages.courierName(shipment.courierId))
+            LeadText(
+                shipment,
+                group,
+                packages.courierName(shipment.courierId),
+                packages.isWebsiteOnly(shipment.courierId),
+            )
         }
     }
 }
 
 @Composable
-private fun LeadText(shipment: Shipment, group: ArrivalGroup?, courierName: String) {
+private fun LeadText(shipment: Shipment, group: ArrivalGroup?, courierName: String, websiteOnly: Boolean) {
     val board = PracelyThemeTokens.board
-    val place = shipment.lastKnownLocation?.takeIf { it.isNotBlank() }?.let(FacilityCatalog::displayLabel)
-    val words = remember(shipment) { ArrivalBoardCopy.headline(shipment.status, shipment.etaEpochMillis, place) }
+    val words = remember(shipment) { packageHeadline(shipment, courierName, websiteOnly) }
     val overline = group?.takeIf { it != ArrivalGroup.LATER }?.title?.takeIf { it != words.headline }
     Column {
         if (overline != null) {
@@ -259,7 +264,8 @@ private fun LeadText(shipment: Shipment, group: ArrivalGroup?, courierName: Stri
         }
         BoardHeadlineText(words.headline, words.detail)
     }
-    if (shipment.status.showsRoute) {
+    val statusIsElsewhere = websiteOnly && shipment.status == CanonicalStatus.UNKNOWN
+    if (shipment.status.showsRoute && !statusIsElsewhere) {
         RouteLine(
             reached = DeliveryStep.reached(shipment.status),
             color = packageStatusColor(shipment, plain = board.ink),
@@ -280,7 +286,7 @@ private fun LeadText(shipment: Shipment, group: ArrivalGroup?, courierName: Stri
                 if (shipment.isFavorite) FavoriteMark(tint = board.quiet)
             }
             Text(
-                packageBoardLine(shipment, words.headline, courierName),
+                packageBoardLine(shipment, words.headline, courierName, websiteOnly),
                 style = MaterialTheme.typography.bodyMedium,
                 color = board.quiet,
             )

@@ -185,6 +185,7 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
         title: String?,
         merchantId: MerchantId?,
         orderId: String?,
+        promisedArrivalEpochMillis: Long?,
     ): Outcome<ShipmentId> {
         if (trackingNumber.value.isBlank()) {
             return Outcome.Failure(DomainError.Validation("Enter a tracking number"))
@@ -201,7 +202,7 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
             successorTrackingNumber = null,
             previousTrackingNumber = null,
             status = CanonicalStatus.UNKNOWN,
-            etaEpochMillis = null,
+            etaEpochMillis = promisedArrivalEpochMillis,
             isFavorite = false,
             notes = null,
             lastRefreshedAtEpochMillis = null,
@@ -220,15 +221,15 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
         // A replacement AWB must never spawn a second card: if another shipment
         // already owns this number as successor or previous, fold into it.
         shipmentDao.findBySuccessor(courierId.value, trackingNumber.value)?.let {
-            return Outcome.Success(ShipmentId(it.id))
+            return alreadyTracked(it.id, promisedArrivalEpochMillis)
         }
         shipmentDao.findByPrevious(courierId.value, trackingNumber.value)?.let {
-            return Outcome.Success(ShipmentId(it.id))
+            return alreadyTracked(it.id, promisedArrivalEpochMillis)
         }
 
         // The unique index is case-sensitive, so it misses numbers older versions saved in small letters.
         shipmentDao.findByTracking(trackingNumber.value, courierId.value)?.let {
-            return Outcome.Success(ShipmentId(it.id))
+            return alreadyTracked(it.id, promisedArrivalEpochMillis)
         }
 
         // IGNORE + unique (courier_id, tracking_number) index resolves duplicate races
@@ -237,9 +238,14 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
         if (rowId == -1L) {
             val existing = shipmentDao.findByTracking(trackingNumber.value, courierId.value)
                 ?: return Outcome.Failure(DomainError.Unknown("Couldn't save shipment"))
-            return Outcome.Success(ShipmentId(existing.id))
+            return alreadyTracked(existing.id, promisedArrivalEpochMillis)
         }
         return Outcome.Success(id)
+    }
+
+    private suspend fun alreadyTracked(id: String, promisedArrivalEpochMillis: Long?): Outcome<ShipmentId> {
+        promisedArrivalEpochMillis?.let { shipmentDao.setPromisedArrival(id, it) }
+        return Outcome.Success(ShipmentId(id))
     }
 
     override suspend fun updateNotes(id: ShipmentId, notes: String?): Outcome<Unit> =

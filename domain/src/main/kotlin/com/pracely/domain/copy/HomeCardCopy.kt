@@ -41,7 +41,7 @@ object HomeCardCopy {
         CanonicalStatus.CREATED -> "Awaiting pickup"
         CanonicalStatus.CANCELLED -> "Cancelled"
         CanonicalStatus.LOST -> "Reported lost"
-        CanonicalStatus.UNKNOWN -> place?.let { "Near $it" } ?: "No status yet"
+        CanonicalStatus.UNKNOWN -> place?.let { "Near $it" } ?: "Waiting for the first update"
     }
 
     private fun statusLineUsesPlace(status: CanonicalStatus): Boolean = when (status) {
