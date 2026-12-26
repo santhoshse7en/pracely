@@ -186,15 +186,14 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
         merchantId: MerchantId?,
         orderId: String?,
     ): Outcome<ShipmentId> {
-        val normalized = TrackingNumber(trackingNumber.value.trim())
-        if (normalized.value.isBlank()) {
+        if (trackingNumber.value.isBlank()) {
             return Outcome.Failure(DomainError.Validation("Enter a tracking number"))
         }
         val now = System.currentTimeMillis()
         val id = ShipmentId(UUID.randomUUID().toString())
         val entity = Shipment(
             id = id,
-            trackingNumber = normalized,
+            trackingNumber = trackingNumber,
             courierId = courierId,
             title = title?.trim()?.ifBlank { null },
             merchantId = merchantId,
@@ -220,10 +219,15 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
 
         // A replacement AWB must never spawn a second card: if another shipment
         // already owns this number as successor or previous, fold into it.
-        shipmentDao.findBySuccessor(courierId.value, normalized.value)?.let {
+        shipmentDao.findBySuccessor(courierId.value, trackingNumber.value)?.let {
             return Outcome.Success(ShipmentId(it.id))
         }
-        shipmentDao.findByPrevious(courierId.value, normalized.value)?.let {
+        shipmentDao.findByPrevious(courierId.value, trackingNumber.value)?.let {
+            return Outcome.Success(ShipmentId(it.id))
+        }
+
+        // The unique index is case-sensitive, so it misses numbers older versions saved in small letters.
+        shipmentDao.findByTracking(trackingNumber.value, courierId.value)?.let {
             return Outcome.Success(ShipmentId(it.id))
         }
 
@@ -231,7 +235,7 @@ class ShipmentWriteRepositoryImpl @Inject constructor(
         // atomically: -1 means the shipment already exists, so return the existing id.
         val rowId = shipmentDao.insert(entity)
         if (rowId == -1L) {
-            val existing = shipmentDao.findByTracking(normalized.value, courierId.value)
+            val existing = shipmentDao.findByTracking(trackingNumber.value, courierId.value)
                 ?: return Outcome.Failure(DomainError.Unknown("Couldn't save shipment"))
             return Outcome.Success(ShipmentId(existing.id))
         }

@@ -3,6 +3,7 @@ package com.pracely.android.feature.packages
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +46,7 @@ import com.pracely.domain.merchant.MerchantRegistry
 import com.pracely.domain.model.CanonicalStatus
 import com.pracely.domain.model.Shipment
 
-/** One package as a line on the board: when, what, where, who. */
+/** One package as a line on the board: who carries it, what, where, when. */
 @Composable
 fun PackageRow(
     shipment: Shipment,
@@ -70,10 +71,14 @@ fun PackageRow(
         .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
         .semantics(mergeDescendants = true) { if (selected) this.selected = true }
         .padding(horizontal = PracelySpacing.screen, vertical = PracelySpacing.sm)
-    if (isLargeText()) {
-        // A narrow column can't hold a date at this size, so it goes above.
-        Column(clickable, verticalArrangement = Arrangement.spacedBy(PracelySpacing.xxs)) {
-            if (date != null) {
+    val largeText = isLargeText()
+    Row(clickable, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(PracelySpacing.leadingColumn)) {
+            CourierLogo(courierId = shipment.courierId, size = 36.dp)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(PracelySpacing.xxs)) {
+            // A narrow column can't hold a date at this size, so it goes above.
+            if (date != null && largeText) {
                 Text(
                     listOfNotNull(date.label, date.value).joinToString(" ").replaceFirstChar(Char::uppercase),
                     style = MaterialTheme.typography.titleMedium,
@@ -81,30 +86,18 @@ fun PackageRow(
             }
             PackageRowText(shipment, courierName, highlight)
         }
-    } else {
-        Row(clickable, verticalAlignment = Alignment.CenterVertically) {
-            LeadingColumn(shipment, date)
-            PackageRowText(shipment, courierName, highlight, Modifier.weight(1f))
-        }
+        if (date != null && !largeText) DateText(date, Modifier.padding(start = PracelySpacing.sm))
     }
 }
 
-/** When it arrives; when it arrived, for finished packages; the courier when nobody knows. */
+/** When it arrives, or when it arrived for finished packages. */
 @Composable
-private fun LeadingColumn(shipment: Shipment, date: ArrivalDate?) {
-    Column(Modifier.width(PracelySpacing.leadingColumn + PracelySpacing.xs)) {
-        if (date == null) {
-            CourierLogo(courierId = shipment.courierId, size = 36.dp)
-        } else {
-            DateText(date)
-        }
-    }
-}
-
-@Composable
-private fun DateText(date: ArrivalDate) {
+private fun DateText(date: ArrivalDate, modifier: Modifier = Modifier) {
     val spoken = listOfNotNull(date.label, date.value).joinToString(" ")
-    Column(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+    Column(
+        modifier.clearAndSetSemantics { contentDescription = spoken },
+        horizontalAlignment = Alignment.End,
+    ) {
         date.label?.let {
             Text(
                 it,

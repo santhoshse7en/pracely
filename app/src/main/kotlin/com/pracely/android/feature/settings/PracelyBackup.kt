@@ -197,9 +197,9 @@ private fun BackupShipment.toShipmentDetail(index: Int): ShipmentDetail {
         merchantId = merchantId?.trim()?.ifBlank { null }?.let(::MerchantId),
         orderId = orderId?.trim()?.ifBlank { null },
         successorTrackingNumber = successorTrackingNumber?.trim()?.ifBlank { null }
-            ?.let(::TrackingNumber),
+            ?.let(TrackingNumber::of),
         previousTrackingNumber = previousTrackingNumber?.trim()?.ifBlank { null }
-            ?.let(::TrackingNumber),
+            ?.let(TrackingNumber::of),
         status = status,
         etaEpochMillis = etaAt,
         isFavorite = isFavorite,

@@ -6,8 +6,15 @@ package com.pracely.domain.model
 @JvmInline
 value class ShipmentId(val value: String)
 
+/** Always trimmed and in capitals, however it was typed, pasted, shared or imported. */
 @JvmInline
-value class TrackingNumber(val value: String)
+value class TrackingNumber private constructor(val value: String) {
+    companion object {
+        fun of(raw: String): TrackingNumber = TrackingNumber(raw.trim().uppercase())
+
+        operator fun invoke(raw: String): TrackingNumber = of(raw)
+    }
+}
 
 @JvmInline
 value class CourierId(val value: String) {

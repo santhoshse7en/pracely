@@ -93,9 +93,9 @@ class AddShipmentViewModel @Inject constructor(
             onUniversalInput(value)
             return
         }
-        val best = courierRegistry.detect(TrackingNumber(value.trim())).firstOrNull()
+        val best = courierRegistry.detect(TrackingNumber(value)).firstOrNull()
         _uiState.update {
-            it.copy(trackingNumber = value, error = null)
+            it.copy(trackingNumber = value.uppercase(), error = null)
                 .withDetection(best?.courierId, best?.confidence ?: DetectionConfidence.NONE)
         }
     }
@@ -106,7 +106,7 @@ class AddShipmentViewModel @Inject constructor(
         if (candidate.trackingNumber == null && candidate.isEmpty) {
             // Nothing recognizable: fall back to treating it as a raw number.
             _uiState.update {
-                it.copy(trackingNumber = text.trim()).withDetection(null, DetectionConfidence.NONE)
+                it.copy(trackingNumber = text.trim().uppercase()).withDetection(null, DetectionConfidence.NONE)
             }
             return
         }
@@ -143,7 +143,7 @@ class AddShipmentViewModel @Inject constructor(
 
     /** [hint] goes first: the message text or merchant pointed at it. */
     private fun likelyCouriers(number: String, hint: CourierId?): List<CourierOption> {
-        val matches = courierRegistry.detect(TrackingNumber(number.trim()))
+        val matches = courierRegistry.detect(TrackingNumber(number))
             .filter { it.confidence == DetectionConfidence.MEDIUM }
             .map { it.courierId }
         return (listOfNotNull(hint.takeIf { it in matches }) + matches)
@@ -172,7 +172,7 @@ class AddShipmentViewModel @Inject constructor(
     fun save() {
         viewModelScope.launch {
             val state = _uiState.value
-            val number = TrackingNumber(state.trackingNumber.trim())
+            val number = TrackingNumber(state.trackingNumber)
             if (number.value.isBlank()) {
                 _uiState.update { it.copy(error = "Enter a tracking number") }
                 return@launch

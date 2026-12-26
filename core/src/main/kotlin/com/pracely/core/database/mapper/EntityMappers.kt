@@ -17,8 +17,8 @@ fun ShipmentEntity.toDomain(): Shipment = Shipment(
     title = title,
     merchantId = merchantId?.let(::MerchantId),
     orderId = orderId,
-    successorTrackingNumber = successorTrackingNumber?.let(::TrackingNumber),
-    previousTrackingNumber = previousTrackingNumber?.let(::TrackingNumber),
+    successorTrackingNumber = successorTrackingNumber?.let(TrackingNumber::of),
+    previousTrackingNumber = previousTrackingNumber?.let(TrackingNumber::of),
     status = runCatching { CanonicalStatus.valueOf(canonicalStatus) }
         .getOrDefault(CanonicalStatus.UNKNOWN),
     etaEpochMillis = etaAt,

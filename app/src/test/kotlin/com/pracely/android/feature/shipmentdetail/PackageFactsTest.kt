@@ -79,6 +79,23 @@ class PackageFactsTest {
     }
 
     @Test
+    fun notices_anUnknownNumberIsNotShownAsAConnectionProblem() {
+        val failed = sampleShipment("a").copy(lastErrorMessage = "No answer", lastAttemptAtEpochMillis = now)
+
+        assertEquals(
+            listOf(PackageNotice.NUMBER_NOT_FOUND),
+            facts(failed.copy(lastErrorCode = ERROR_NOT_FOUND)).notices(),
+        )
+        assertEquals(listOf(PackageNotice.REFRESH_FAILED), facts(failed.copy(lastErrorCode = "network")).notices())
+    }
+
+    @Test
+    fun numberNotFound_asksToCheckTheNumberOnlyIfItNeverWorked() {
+        assertTrue(numberNotFoundMessage(updatedBefore = false).startsWith("Check that the number"))
+        assertFalse(numberNotFoundMessage(updatedBefore = true).contains("Check"))
+    }
+
+    @Test
     fun notices_aHealthyPackageHasNone() {
         assertEquals(emptyList<PackageNotice>(), facts(sampleShipment("a"), listOf(scan(now))).notices())
     }

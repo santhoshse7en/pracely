@@ -224,7 +224,7 @@ class ShipmentDetailViewModel @Inject constructor(
     fun continueTrackingSuccessor() {
         val shipment = detail.value?.shipment ?: return
         val successor = shipment.successorTrackingNumber
-            ?: _uiState.value.redirectTrackingNumber?.let(::TrackingNumber)
+            ?: _uiState.value.redirectTrackingNumber?.let(TrackingNumber::of)
             ?: return
         handoffJob?.cancel()
         handoffJob = viewModelScope.launch {

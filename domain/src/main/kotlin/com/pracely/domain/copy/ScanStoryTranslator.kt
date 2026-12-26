@@ -100,6 +100,10 @@ object ScanStoryTranslator {
 
     @Suppress("CyclomaticComplexMethod", "LongMethod") // Ordered keyword table; first match wins.
     private fun smartExplanation(lower: String, place: String?, next: String?): ScanStory? = when {
+        "prohibited area" in lower || "entry restricted" in lower -> ScanStory(
+            title = "Couldn't deliver",
+            subtitle = "The courier wasn't allowed into the area.",
+        )
         ("shifted" in lower && "address" in lower) ||
             "address changed" in lower ||
             "address change" in lower ||

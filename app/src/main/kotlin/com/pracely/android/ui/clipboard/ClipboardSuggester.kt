@@ -32,7 +32,7 @@ class ClipboardSuggester @Inject constructor(
         val text = copied.trim()
         val candidate = extractor.extract(text)
         val number = candidate.trackingNumber.takeIf { text.length > SHORT_TEXT_LENGTH }
-            ?: text.takeIf { it.matches(TRACKING_LIKE) }?.let(::TrackingNumber)
+            ?: text.takeIf { it.matches(TRACKING_LIKE) }?.let(TrackingNumber::of)
             ?: return null
         return suggestion(text, candidate, number)
     }

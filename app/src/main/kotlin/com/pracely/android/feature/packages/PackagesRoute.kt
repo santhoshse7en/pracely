@@ -227,7 +227,7 @@ private fun LazyListScope.packageRows(
                 if (index > 0) {
                     Rule(
                         Modifier.padding(
-                            start = PracelySpacing.screen + PracelySpacing.leadingColumn + PracelySpacing.xs,
+                            start = PracelySpacing.screen + PracelySpacing.leadingColumn,
                             end = PracelySpacing.screen,
                         ),
                     )

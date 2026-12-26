@@ -30,6 +30,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - A new design for every screen, based on a station arrivals board: dates lead, one panel marks what matters most, and everything else is plain rows
 - A package shows its journey as one line, with each place's scans and times beside it, instead of repeating the current place in several cards
 - Favorites, finished and archived packages moved from Home to "All packages", which also has search
+- Every package in a list shows its courier's icon, with the date on the right
 - "Insights" is now "Delivery times": how long each courier takes, without the counts of airports and hubs
 - Swiping a package all the way to the left archives it instead of deleting it. Delete is still offered, with Undo
 - You can name a package while adding it without opening "Advanced"
@@ -40,6 +41,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - A refresh reports how many packages updated, failed or were skipped, and shows how old a status is after a failure
 - The last scanned place is labeled "Last seen" instead of "Next stop"
 - New line icons, a full teal palette, more even spacing and smoother screen transitions
+- Tracking numbers are always shown, saved and sent in capital letters, however you type or paste them
 - Wallpaper colors are off by default. You can turn them on in Settings
 - New logo: one flat shape that is a P, a map pin and a parcel, the same in the app icon, launch screen, notifications and app, with the name in matching rounded lettering
 - Titles, headings and big numbers use Quicksand, a rounded font that matches the logo. It is built into the app
@@ -48,6 +50,8 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 ### Fixed
 
 - Ekart packages update in the app again, after Ekart moved its tracking service
+- When a courier doesn't know a number, the package screen says so instead of blaming the connection
+- Blue Dart's "Prohibited area" scan reads as a failed delivery, with the reason in plain words
 - TalkBack no longer goes silent on the package screen or repeats packages on Home
 - Labels, icons and package names on Home fit at large text sizes, and weak text has more contrast
 - Backups are checked after saving, and rotating the phone during an export no longer leaves an empty file

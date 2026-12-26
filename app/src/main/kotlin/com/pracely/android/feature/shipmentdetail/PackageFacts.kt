@@ -11,6 +11,9 @@ import com.pracely.domain.model.canUnmarkDelivered
 private const val MARK_DELIVERED_AFTER_MS = 48L * 60 * 60 * 1000
 internal const val ERROR_UNSUPPORTED = "unsupported"
 
+/** The courier answered, but has nothing for this number. */
+internal const val ERROR_NOT_FOUND = "not_found"
+
 /** Everything the package screen shows, worked out once per change. */
 internal data class PackageFacts(
     val shipment: Shipment,

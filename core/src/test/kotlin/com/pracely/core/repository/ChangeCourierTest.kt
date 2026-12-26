@@ -64,6 +64,18 @@ class ChangeCourierTest {
     }
 
     @Test
+    fun numberSavedInSmallLettersByAnOlderVersion_isNotAddedTwice() = runBlocking {
+        val id = add(CourierId.Ekart)
+        val saved = db.shipmentDao().getById(id.value)!!
+        db.shipmentDao().delete(id.value)
+        db.shipmentDao().insert(saved.copy(trackingNumber = "fmpc0000000001"))
+
+        val again = repository.addShipment(TrackingNumber("FMPC0000000001"), CourierId.Ekart, null, null, null)
+
+        assertEquals(Outcome.Success(id), again)
+    }
+
+    @Test
     fun packageTheUserMarkedDelivered_staysDelivered() = runBlocking {
         val id = add(CourierId.Delhivery)
         db.shipmentDao().markDeliveredLocally(id.value, now = 500L)

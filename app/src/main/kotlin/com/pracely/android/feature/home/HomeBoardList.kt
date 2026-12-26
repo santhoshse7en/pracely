@@ -143,7 +143,7 @@ private fun LazyListScope.packageSection(
                 Rule(
                     Modifier
                         .padding(start = PracelySpacing.screen, end = PracelySpacing.screen)
-                        .padding(start = if (index == 0) 0.dp else PracelySpacing.leadingColumn + PracelySpacing.xs),
+                        .padding(start = if (index == 0) 0.dp else PracelySpacing.leadingColumn),
                 )
                 SwipeablePackage(shipment, rows.packages, onOpen = {
                     rows.onOpen(shipment.id.value)

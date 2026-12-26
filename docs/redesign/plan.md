@@ -62,7 +62,7 @@ Not touched: couriers, refresh rules, notifications, database, preferences, back
 
 ## How it works now
 
-- **Home: arrivals.** Sections in order: Out for delivery, Needs attention, Today, Tomorrow, Later, No date yet, Going back. The first package is the board. The others are ruled rows with the date in a column on the left. After them, up to three packages that arrived in the last week, then one row each for All packages and Delivery times.
+- **Home: arrivals.** Sections in order: Out for delivery, Needs attention, Today, Tomorrow, Later, No date yet, Going back. The first package is the board. The others are ruled rows with the courier's mark on the left and the date, when there is one, on the right. After them, up to three packages that arrived in the last week, then one row each for All packages and Delivery times.
 - **The dock.** Always at the bottom: "Track package". After copying a number it reads "Found Delhivery tracking number" with **Track it**, which saves and opens the package in one tap when the courier is certain. Otherwise it opens Add with the number filled in. On a phone held sideways the button moves to the top bar, so the list keeps the height.
 - **Package.** The board says when. Below it is any notice that needs action. Then one line: what comes next, where it is now, where it has been, each place with its scans and times. Then the map, the number, the courier, and your note and alert. "Mark as delivered" is offered when the courier says it is out for delivery, or can't say it has arrived.
 - **All packages.** Search on top; All, Finished, Favorites, Archived below.
@@ -73,7 +73,7 @@ Not touched: couriers, refresh rules, notifications, database, preferences, back
 
 A station arrivals board answers "when, and where from?" at a glance, for anyone, from a distance. That is this app's first job, so the board is the design and not a theme on top of it.
 
-- **Time leads.** The date is the largest thing on the screen and always sits in the same column.
+- **Time leads.** The date is the largest thing on the screen, and in a list it always sits at the right edge.
 - **One board.** A solid deep-teal panel marks the package that matters most. There is one per screen, so it always means the same thing.
 - **Rules, not cards.** Everything else sits on a plain field, separated by hairlines and space. Boxes are for things that need action.
 - **One line.** The route is drawn like a transit line: solid behind, hollow ahead, one filled stop for now.

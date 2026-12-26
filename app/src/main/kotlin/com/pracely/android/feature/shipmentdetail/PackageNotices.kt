@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +26,7 @@ import com.pracely.domain.intelligence.ReturnInsight
 import com.pracely.domain.intelligence.ReturnInsightBuilder
 
 /** Things to know or do about this package, most pressing first. */
-internal enum class PackageNotice { NEW_NUMBER, ONLY_ON_WEBSITE, RETURN, REFRESH_FAILED }
+internal enum class PackageNotice { NEW_NUMBER, ONLY_ON_WEBSITE, RETURN, NUMBER_NOT_FOUND, REFRESH_FAILED }
 
 internal fun PackageFacts.notices(): List<PackageNotice> = buildList {
     if (newNumber != null) add(PackageNotice.NEW_NUMBER)
@@ -33,7 +34,9 @@ internal fun PackageFacts.notices(): List<PackageNotice> = buildList {
     if (returnInsight()?.isWorthSaying() == true) add(PackageNotice.RETURN)
     when {
         onlyOnWebsite || shipment.lastErrorCode == ERROR_UNSUPPORTED -> add(PackageNotice.ONLY_ON_WEBSITE)
-        failedRefreshLine(shipment) != null -> add(PackageNotice.REFRESH_FAILED)
+        failedRefreshLine(shipment) == null -> Unit
+        shipment.lastErrorCode == ERROR_NOT_FOUND -> add(PackageNotice.NUMBER_NOT_FOUND)
+        else -> add(PackageNotice.REFRESH_FAILED)
     }
 }
 
@@ -58,6 +61,13 @@ internal fun PackageNoticeCard(
         PackageNotice.NEW_NUMBER -> NewNumberNotice(facts, onContinue, modifier)
         PackageNotice.ONLY_ON_WEBSITE -> WebsiteNotice(facts, modifier)
         PackageNotice.RETURN -> ReturnNotice(facts, modifier)
+        PackageNotice.NUMBER_NOT_FOUND -> Notice(
+            icon = Icons.Outlined.SearchOff,
+            title = "${facts.courierName} can't find this number",
+            message = numberNotFoundMessage(updatedBefore = facts.shipment.lastRefreshedAtEpochMillis != null),
+            modifier = modifier,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        ) { NoticeLink("Report a problem", onReport) }
         PackageNotice.REFRESH_FAILED -> Notice(
             icon = Icons.Outlined.CloudOff,
             title = "Couldn't get an update from ${facts.courierName}",
@@ -66,6 +76,13 @@ internal fun PackageNoticeCard(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         ) { NoticeLink("Report a problem", onReport) }
     }
+}
+
+/** A number that worked before isn't mistyped, so only a new one is worth checking. */
+internal fun numberNotFoundMessage(updatedBefore: Boolean): String = if (updatedBefore) {
+    "It worked before, so what you see here is the last update Pracely got."
+} else {
+    "Check that the number and the courier are right. A new package can take a while to show up."
 }
 
 @Composable

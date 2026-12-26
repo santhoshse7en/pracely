@@ -70,6 +70,15 @@ class AddShipmentViewModelTest {
     }
 
     @Test
+    fun smallLetters_becomeCapitals_whileTyping_andWhenShared() = runTest {
+        val vm = viewModel()
+        vm.onTrackingNumberChanged("abcd0000000001")
+        assertEquals("ABCD0000000001", vm.uiState.value.trackingNumber)
+
+        assertEquals("ABCD0000000001", viewModel(sharedText = "abcd0000000001").uiState.value.trackingNumber)
+    }
+
+    @Test
     fun unrecognizedNumber_selectsNoCourier_andIsNeverSavedAsAGuess() = runTest {
         val vm = viewModel()
         vm.onTrackingNumberChanged("ZZ-??")
