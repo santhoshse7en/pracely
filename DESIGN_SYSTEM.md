@@ -78,7 +78,7 @@ Use a named style, never a size in `sp`. Text must still fit at the largest syst
 | `PracelyEmptyState` | An empty list, with what to do next |
 | `SlowLoading` | Loading that only appears when it takes long enough to notice |
 | `StatusVisuals` | Status colour |
-| `CourierLogo` | Courier mark, drawn in code |
+| `CourierLogo` | Courier icon, bundled in the app and never downloaded; initials when there is none |
 
 For everything else, use Material 3 directly.
 

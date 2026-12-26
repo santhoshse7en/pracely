@@ -7,8 +7,9 @@ Operator docs to finish Google Play production.
 | Doc | Purpose |
 |-----|---------|
 | [`PLAY_CONSOLE_PACK.md`](./PLAY_CONSOLE_PACK.md) | Paste pack: privacy URL, listing, Data Safety summary |
-| [`SHIP_CRITERIA.md`](./SHIP_CRITERIA.md) | v1.0 ship bar: trust · reliability · polish |
+| [`SHIP_CRITERIA.md`](./SHIP_CRITERIA.md) | Ship bar: trust · reliability · polish |
 | [`LAUNCH_CHECKLIST.md`](./LAUNCH_CHECKLIST.md) | End-to-end gate before Production |
+| [`WINDOWS_CHECKS.md`](./WINDOWS_CHECKS.md) | What must be checked before 2.0.0, step by step |
 | [`DEVICE_QA.md`](./DEVICE_QA.md) | Physical-phone smoke after Internal testing |
 | [`STORE_LISTING.md`](./STORE_LISTING.md) | Title, descriptions, what’s new |
 | [`DATA_SAFETY.md`](./DATA_SAFETY.md) | Play Data Safety form answers |

@@ -16,7 +16,7 @@ People in India who shop online get packages from many couriers. Each courier ha
 4. **Tell me when it matters.** Notifications for milestones only.
 5. **Keep it mine.** History stays on the phone. It can be exported, imported and deleted.
 
-What the code adds to that: nine couriers are tracked in the app and four open their website, so "open the courier's site" is a main path, not an error. Couriers often send no arrival date, so "no date" is a normal state. Locations are scans, never live positions.
+What the code adds to that: ten couriers are tracked in the app and four open their website, so "open the courier's site" is a main path, not an error. Couriers often send no arrival date, so "no date" is a normal state. Locations are scans, never live positions.
 
 ## What was wrong
 

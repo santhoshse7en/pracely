@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Usage: release-notes.sh v1.0.7
+# Usage: release-notes.sh v2.0.0
 # Prints that version's CHANGELOG.md section. Fails if the tag doesn't match
 # versionName in app/build.gradle.kts, or if the changelog has no notes for it.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-tag="${1:?Usage: release-notes.sh v1.0.7}"
+tag="${1:?Usage: release-notes.sh v2.0.0}"
 version="${tag#v}"
 
 app_version="$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' "$root/app/build.gradle.kts")"

@@ -132,6 +132,6 @@ Targets on a mid-range phone: first list within 500 ms and usable within 1 secon
 | No accounts or server history | Privacy; nothing to leak |
 | WorkManager only | Battery, and Play's rules on background work |
 | Few modules, many packages | One developer; build time isn't a problem yet |
-| Kotlin Serialization, no image loader | Smaller app; courier marks are drawn in code |
+| Kotlin Serialization, no image loader | Smaller app; courier icons are bundled, with initials as the fallback |
 | No certificate pinning of couriers | A rotated certificate would break the app until an update |
 | English text lives in code, not in resources | Simple for now; must change before the app is translated |

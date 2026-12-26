@@ -38,7 +38,7 @@ It is designed, built and maintained by one independent developer, with AI codin
 
 ## Features
 
-- **Paste or share to track.** Drop in a tracking number, a link or a whole delivery message. Pracely finds the courier, merchant and order ID on the device.
+- **Paste or share to track.** Drop in a tracking number, a link or a whole delivery message. Pracely finds the courier, merchant and order ID on the device, and the arrival date when the message promises one.
 - **A timeline you can read.** Raw courier scans become plain language, with a journey replay and a map of the facilities your package passed through.
 - **Quiet notifications.** Updates when a delivery moves, with details hidden on the lock screen by default.
 - **Arrivals first.** Home answers "when?" without a tap: today, tomorrow, later, and anything that needs attention.

@@ -7,7 +7,6 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 ### Added
 
 - Home shows when each package arrives without opening it: out for delivery, needs attention, today, tomorrow, later. The next arrival is on a board at the top
-- Track a number you just copied with one tap, when Pracely is certain of the courier
 - A package with no arrival date shows how long that courier usually takes to reach you, once you have enough finished deliveries
 - On tablets and unfolded phones, Home and a package sit side by side
 - "Notify me" on a package opens the right system page when Android is blocking notifications
@@ -17,7 +16,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - Notes on a package, which search also finds
 - A notification switch for each package
 - Choose which delivery updates you get, such as only "Out for delivery" and "Delivered"
-- Home offers to track a tracking number or delivery message you just copied
+- Home offers to track a number or delivery message you just copied, with one tap when Pracely is certain of the courier
 - A "Track package" tile for Quick Settings
 - "Share timeline" shares every scan with its date and time
 - Packages in a list offer their swipe actions, such as archive and delete, in the TalkBack actions menu
@@ -54,7 +53,7 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 
 ### Fixed
 
-- Ekart packages update in the app again, after Ekart moved its tracking service
+- Ekart lookups work again, after Ekart moved its tracking service
 - When a courier doesn't know a number, the package screen says so instead of blaming the connection
 - Blue Dart's "Prohibited area" scan reads as a failed delivery, with the reason in plain words
 - TalkBack no longer goes silent on the package screen or repeats packages on Home
@@ -70,7 +69,6 @@ What changed for people using Pracely. The format follows [Keep a Changelog](htt
 - The journey map credits OpenFreeMap and OpenMapTiles as well as OpenStreetMap
 - The journey map says when it couldn't load and offers to try again, instead of staying blank
 - "Contact" no longer crashes the app on phones without an email app
-- Insights no longer shows 100% as the share for every courier
 
 ## [1.0.6] - 2026-12-24
 

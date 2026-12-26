@@ -5,7 +5,7 @@
 **Build the trust standard for delivery tracking in India—phase by phase.**
 
 **Current release:** `1.0.6`, live on [Google Play](https://play.google.com/store/apps/details?id=com.pracely.android).  
-**Now:** close the remaining device QA and performance checks, then start V1.  
+**Now:** finish the phone checks in [`docs/play/WINDOWS_CHECKS.md`](./docs/play/WINDOWS_CHECKS.md), release `2.0.0`, then start V1.  
 See `README.md` for a feature overview.
 
 Quality and privacy beat feature count. Relative sequencing until a launch calendar is set.
@@ -33,7 +33,7 @@ MVP ──► V1 ──► V2 ──► Long-term
  └─ Reliable local tracking users trust (live on Google Play; QA follow-ups open)
 ```
 
-**Shipped ahead of schedule:** Share target · JSON export + import · Theme picker · Refresh frequency · Archive IA · Delivery Insights · Journey replay · In-app facility map · Order Inbox extraction · `:baselineprofile` module · `benchmark` build type.
+**Shipped ahead of schedule:** Share target · JSON export + import · Theme picker · Refresh frequency · Archive IA · Delivery times · Journey replay · In-app facility map · Order Inbox extraction · `:baselineprofile` module · `benchmark` build type.
 
 ---
 
@@ -62,6 +62,8 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Share target | ✅ `ACTION_SEND` text/plain → Add prefill |
 | Universal paste | ✅ SMS / URL / AWB via `ShipmentExtractor` |
 | Courier detect | ✅ Heuristics + confirm; merchant tie-break |
+| Arrival dates | ✅ From the courier, or from a pasted delivery message until the courier has news |
+| Notes | ✅ On each package; search finds them |
 | Timeline | ✅ Canonical statuses + human scan copy |
 | Journey replay | ✅ In-app facility map (MapLibre) + Open in Maps (external) |
 | Organization | ✅ Home by arrival day; All packages with Finished/Favorites/**Archived** |
@@ -69,7 +71,7 @@ Indian shoppers add a tracking number, see a correct timeline for **ship-gate co
 | Detail actions | ✅ Copy, share, open site, mark delivered, rename, archive, notify toggle |
 | Delivery times | ✅ Average per courier, on the phone |
 | Scanner | ❌ Not implemented |
-| Notifications | ✅ Milestones/exceptions; grouping; lock-screen redaction |
+| Notifications | ✅ Milestones/exceptions; grouping; lock-screen redaction; choice of updates; switch per package |
 | Background refresh | ✅ WorkManager periodic + parallel per-courier coordinator; frequency in Settings |
 | Theme | ✅ Light/Dark/System picker + dynamic color toggle |
 | Privacy | ⚠️ Distributed (“Your privacy” in Settings, and About); no dedicated screen |
@@ -103,7 +105,7 @@ Best-effort later: Amazon Logistics, Flipkart Logistics, Professional Couriers.
 ### Non-Goals (MVP)
 
 - Labels / collections (beyond favorites)  
-- Widgets, QS tile  
+- Widgets  
 - SQLCipher  
 - Accounts, sync, AI, SMS/email ingestion  
 - Ads, analytics SDKs  
@@ -111,14 +113,14 @@ Best-effort later: Amazon Logistics, Flipkart Logistics, Professional Couriers.
 - Wear / Desktop / CMP  
 - Root detection  
 
-*Share target, export, archive and insights were originally V1/V2, and in-app maps were an MVP non-goal. All have shipped; see Features above.*
+*Share target, export, archive, the Quick Settings tile and delivery times were originally V1/V2, and in-app maps were an MVP non-goal. All have shipped; see Features above.*
 
 ### Exit Criteria
 
 Ship bar: **trust · reliability · polish** — see [`docs/play/SHIP_CRITERIA.md`](./docs/play/SHIP_CRITERIA.md).  
 Hero metric: **% of shipments refreshed without user intervention** (not courier count).
 
-- [x] ≥3 DIRECT ship-gate adapters with fixtures (9 shipped); DTDC, India Post, ST Courier and Xpressbees use the website fallback
+- [x] ≥3 DIRECT ship-gate adapters with fixtures (10 shipped); DTDC, India Post, ST Courier and Xpressbees use the website fallback
 - [x] Offline read after first successful fetch
 - [x] No central personal history DB; backup rules exclude shipment DB
 - [x] Notifications meaningful + redaction mode works
@@ -191,12 +193,12 @@ Richer organization, **on-device** insights, optional E2E sync, cautious AI—de
 ### Features
 
 - Collections, advanced filters, returns-focused views  
-- Local insights — **partially shipped** (`Delivery Insights` screen; progressive unlock)  
+- Local insights — **partially shipped** (the `Delivery times` screen)  
 - Optional E2E encrypted multi-device sync (Pracely cannot read plaintext)  
 - AI summaries/ETA assist **default off**; redacted payloads if cloud ever used  
 - SMS detection only if alternatives fail—and only opt-in with strong rationale  
 - Notification listener discovery (opt-in, on-device)  
-- Tablet/fold layout polish; richer widgets  
+- Richer widgets (two panes on tablets and foldables already shipped)  
 
 ### Non-Goals (V2)
 
@@ -259,11 +261,11 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 
 ### M3 — Ship-gate Couriers + Closed Beta
 
-- [x] 13 providers registered (10 DIRECT, 2 `PROXY_REQUIRED`, 1 website only); DIRECT providers have fixtures (Allcargo shares Gati's)  
+- [x] 14 providers registered (10 DIRECT, 2 `PROXY_REQUIRED`, 2 website only); DIRECT providers have fixtures (Allcargo shares Gati's)  
 - [x] RefreshCoordinator + background worker  
 - [x] Clipboard assist, copy, share-out, Share target, duplicates  
 - [x] Order Inbox extraction + merchant catalog  
-- [x] Journey replay, Delivery Insights, archive IA, JSON export  
+- [x] Journey replay, Delivery times, archive IA, JSON export  
 - [ ] Dedicated privacy screen  
 - [ ] Proxy for DTDC / India Post (DTDC code is in `proxy/`; not used by the store build)
 
@@ -275,6 +277,7 @@ Non-goals: enterprise logistics as primary identity; data-broker monetization.
 - [x] [Consumer privacy policy](https://santhoshse7en.github.io/pracely-pages/privacy/) deployed  
 - [x] Release signing + AAB runbook (`docs/play/RELEASE_SIGNING.md`)  
 - [x] `versionName` `1.0.0` or later  
+- [ ] `2.0.0` on Google Play  
 - [ ] Baseline profile pass on mid-range  
 - [ ] Cold-start measurement
 

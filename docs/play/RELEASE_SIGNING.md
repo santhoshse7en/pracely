@@ -70,11 +70,11 @@ The workflow stops with an error if any of them is missing.
 ### Make a release
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. In `CHANGELOG.md`, rename **Unreleased** to `[1.0.7] - YYYY-MM-DD` and start a new, empty Unreleased section.
+2. In `CHANGELOG.md`, rename **Unreleased** to `[2.0.0] - YYYY-MM-DD` and start a new, empty Unreleased section.
 3. Merge to `main`, then tag that commit. The tag must be `v` plus the `versionName`:
 
 ```bash
-git tag -a v1.0.7 -m "Pracely 1.0.7" && git push origin v1.0.7
+git tag -a v2.0.0 -m "Pracely 2.0.0" && git push origin v2.0.0
 ```
 
 4. Check the draft on the Releases page and publish it.

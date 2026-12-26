@@ -1,4 +1,6 @@
-# Device QA — v1.0 smoke (physical phone)
+# Device QA (physical phone)
+
+For 2.0.0, follow [`WINDOWS_CHECKS.md`](./WINDOWS_CHECKS.md) and record the results there. The July 2026 results below are from an older version on an emulator and are kept as history.
 
 Run on a **real device** with network before promoting Internal → Production.
 
@@ -17,6 +19,8 @@ Run on a **real device** with network before promoting Internal → Production.
 | Blue Dart | PASS | PASS — In transit / LIVE facility | PASS | SKIP | [x] emulator |
 | Shadowfax | | | | | [ ] needs live AWB |
 
+On 26 December 2026, on a physical phone with a 2.0.0 development build, real Blue Dart, Delhivery and Shadowfax packages updated in the app. Ekart answered but didn't know the number tried. Trackon has not been tried with a real package.
+
 Evidence: [`DEVICE_QA_RESULTS.json`](./DEVICE_QA_RESULTS.json) · runner: [`run_device_qa.py`](./run_device_qa.py)
 
 ## Website-only (honest)
@@ -25,6 +29,7 @@ Evidence: [`DEVICE_QA_RESULTS.json`](./DEVICE_QA_RESULTS.json) · runner: [`run_
 |---------|---------|---------------|------|
 | DTDC | | | [ ] |
 | India Post | | | [ ] |
+| ST Courier | | | [ ] |
 | Xpressbees | | | [ ] |
 
 ## Privacy / offline
@@ -46,6 +51,6 @@ Evidence: [`DEVICE_QA_RESULTS.json`](./DEVICE_QA_RESULTS.json) · runner: [`run_
 ## Sign-off
 
 Tester: emulator smoke (Auto)  Date: 2026-07-23  
-Build: debug (`com.pracely.android.debug`) — promote to Internal `1.0.0` / `versionCode 1` for final sign-off  
+Build: debug (`com.pracely.android.debug`) — needs a new sign-off on the Internal testing build of 2.0.0  
 
 **Blocker for full courier gate:** Ekart live refresh failed on emulator with a stale AWB. Re-run on a **physical phone** with a **current Ekart AWB** before Production.
